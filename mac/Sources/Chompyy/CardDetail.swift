@@ -78,11 +78,16 @@ struct CardDetail: View {
     private func permissionPlan(_ plan: [PlannedPermission]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("This run may need", systemImage: "lock.open").font(.headline)
+            // One click for the whole list. Shows a dash when only some are ticked.
+            if plan.count > 1 {
+                Toggle(sources: plan.map(tick), isOn: \.self) {
+                    Text("Allow all \(plan.count)").fontWeight(.medium)
+                }
+                .toggleStyle(.checkbox)
+                Divider()
+            }
             ForEach(plan) { item in
-                Toggle(isOn: Binding(
-                    get: { allowed.contains(item.id) },
-                    set: { on in if on { allowed.insert(item.id) } else { allowed.remove(item.id) } }
-                )) {
+                Toggle(isOn: tick(item)) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.label)
                         Text(item.why).font(.caption).foregroundStyle(.secondary)
@@ -95,6 +100,13 @@ struct CardDetail: View {
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 10).fill(Brand.columnBackground))
+    }
+
+    private func tick(_ item: PlannedPermission) -> Binding<Bool> {
+        Binding(
+            get: { allowed.contains(item.id) },
+            set: { on in if on { allowed.insert(item.id) } else { allowed.remove(item.id) } }
+        )
     }
 
     /// An Advice card: approving applies a settings change (when no session is active), or tracks a habit.
