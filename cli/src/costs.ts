@@ -25,6 +25,8 @@ export interface RunRecord {
   weeklyPct: number | null;
   /** Exact tokens and API-value cost (tokens.ts); missing on runs before 2026-11-19 unless backfilled. */
   tokens?: RunTokens;
+  /** Whether taste.md was in the prompt; missing on runs before 2026-11-29. */
+  tasteApplied?: boolean;
 }
 
 export function runsPath(): string {
@@ -209,4 +211,57 @@ export function trendLines(runs: RunRecord[], signals: Signal[], now: Date, days
   if (all.keepRate !== null) bits.push(`${Math.round(all.keepRate * 100)}% kept`);
   if (all.costPerRun !== null) bits.push(`~${fmtPct(all.costPerRun)}% of a 5h window per card`);
   return [`📈 So far: ${bits.join(' · ')} (trends once there are two weeks to compare)`];
+}
+
+// ---------- taste effect ----------
+
+export interface KeepGroup {
+  /** Decided cards (kept + undone). */
+  n: number;
+  kept: number;
+  undone: number;
+  keepRate: number | null;
+}
+
+export interface TasteEffect {
+  withTaste: KeepGroup;
+  withoutTaste: KeepGroup;
+  /** Decided cards whose run never recorded tasteApplied (runs before the field existed). */
+  unrecorded: KeepGroup;
+}
+
+/**
+ * Keep rate split by whether taste.md was in the prompt. The last decision per card counts (as periodStats),
+ * matched to that card's latest run at or before the decision. Decided cards with no run are left out.
+ */
+export function tasteEffect(runs: RunRecord[], signals: Signal[]): TasteEffect {
+  const decided = new Map<string, { outcome: string; at: number }>();
+  for (const s of signals) if (s.kind === 'outcome' && s.card) decided.set(s.card, { outcome: String(s.raw.outcome), at: Date.parse(s.at) });
+  const group = (): KeepGroup => ({ n: 0, kept: 0, undone: 0, keepRate: null });
+  const out: TasteEffect = { withTaste: group(), withoutTaste: group(), unrecorded: group() };
+  for (const [card, d] of decided) {
+    if (d.outcome !== 'kept' && d.outcome !== 'undone') continue;
+    let last: RunRecord | undefined;
+    for (const r of runs) {
+      if (r.card !== card || Date.parse(r.at) > d.at) continue;
+      if (!last || Date.parse(r.at) >= Date.parse(last.at)) last = r;
+    }
+    if (!last) continue;
+    const g = last.tasteApplied === true ? out.withTaste : last.tasteApplied === false ? out.withoutTaste : out.unrecorded;
+    g.n++;
+    if (d.outcome === 'kept') g.kept++;
+    else g.undone++;
+  }
+  for (const g of [out.withTaste, out.withoutTaste, out.unrecorded]) g.keepRate = g.n ? g.kept / g.n : null;
+  return out;
+}
+
+/** One line for `chompyy trends`: both keep rates, or "not enough data" while a group is under MIN_POINTS. */
+export function tasteEffectLine(e: TasteEffect): string {
+  const old = e.unrecorded.n ? ` · ${e.unrecorded.n} older card${e.unrecorded.n === 1 ? '' : 's'} not counted` : '';
+  if (e.withTaste.n < MIN_POINTS || e.withoutTaste.n < MIN_POINTS) {
+    return `Taste effect: not enough data (need ${MIN_POINTS}+ decided cards per group; with taste ${e.withTaste.n}, without ${e.withoutTaste.n})${old}`;
+  }
+  const pct = (g: KeepGroup) => `${Math.round(g.keepRate! * 100)}%`;
+  return `Taste effect: keep rate with taste ${pct(e.withTaste)} (n=${e.withTaste.n}) vs without ${pct(e.withoutTaste)} (n=${e.withoutTaste.n})${old}`;
 }
