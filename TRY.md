@@ -37,6 +37,30 @@ command -v claude && node -v    # want: a path, then v20 or higher
 - **No `claude`?** The Claude desktop app doesn't add `claude` to Terminal, so desktop-app-only Macs need the command-line version too. Install it with `curl -fsSL https://claude.ai/install.sh | bash`, or `brew install --cask claude-code` (see [Claude Code's setup page](https://code.claude.com/docs/en/setup)), open a new Terminal window, run `claude` once and log in with the same account.
 - **No `node`, or older than v20?** Get the LTS installer from [nodejs.org](https://nodejs.org), or `brew install node` if you use Homebrew.
 
+## Before you install
+
+**Prerequisites**
+- macOS 14 or later.
+- Node.js 20 or later, for the `chompyy` command.
+- `claude` working in Terminal: away runs start it. Chompyy doesn't check your plan.
+
+**What it reads**
+- Your Claude Code sessions in `~/.claude/projects`, on your Mac. Secrets are removed before anything is shown or sent.
+- Claude Code's saved login in your Keychain, only after you press **Allow**. It's used only to ask Anthropic how much quota is left.
+- Claude Code's status line, if you set it up as the quota fallback.
+
+**What it writes**
+- Its own folder, `~/.chompyy/`: board, config, logs.
+- One working copy per card in `~/.chompyy/worktrees/<id>`, on a new branch `chompyy/<id>` in your repo.
+- `~/Applications/Chompyy.app`, when you run `chompyy app`. It downloads from GitHub and checks the SHA-256 and code signature before opening.
+- `~/.claude/settings.json`, only when you turn on live suggestions, press **Keep a year of history**, or approve a savings card. It saves a backup first.
+- `~/Library/LaunchAgents/dev.chompyy.tick.plist`, only if you run `chompyy triggers on`.
+
+**What it asks first**
+- Keychain: press **Allow**, or run `chompyy quota --allow-keychain`. One exception: if an earlier version already read it because you chose **Always Allow**, Chompyy counts that as yes.
+- Web search in away runs: off until you set `"awayWeb": true` in `~/.chompyy/config.json`.
+- Away runs on a timer: off until you run `chompyy triggers on`.
+
 ## Install (about 5 minutes)
 
 ```bash
