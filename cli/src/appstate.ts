@@ -94,6 +94,7 @@ export function appState(board: BoardData, snap: Snapshot | null, config: Config
     tasteQuestion: tasteQuestion(),
     taste: tasteState(),
     dream: dreamState(config, now),
+    pictures: config.pictures,
     triggers: { installed: agentInstalled(), lastHour: config.lastHourTrigger, bedtime: config.bedtime, ...loadTriggerState() },
   };
 }
