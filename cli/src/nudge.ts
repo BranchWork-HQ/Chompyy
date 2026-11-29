@@ -452,14 +452,29 @@ const ours = (g: HookGroup) => (g.hooks ?? []).some((h) => h.command?.includes(M
 
 const nudgeInstalledBefore = (raw: string | null) => Boolean(raw?.includes(MARK));
 
-/** When live suggestions were turned on: recorded since this version; before that, the settings backup `nudge on` made, else the first event. */
+/**
+ * When live suggestions were turned on: the "before" for did-it-work, so it must never move.
+ *
+ * Recorded at `nudge on` since 0.4.2. Older installs have only clues: the settings backup (but every later settings
+ * change rewrites it, so its date only moves later) and the first event. Take the earliest, and while the hook is on,
+ * write it down so a later change can't move it.
+ */
 export function nudgeOnSince(events = loadNudges(), path = settingsPath()): number | null {
-  const at = Date.parse(loadPrefs().onAt ?? '');
+  const prefs = loadPrefs();
+  const at = Date.parse(prefs.onAt ?? '');
   if (at) return at;
+  const clues: number[] = [];
   try {
-    return statSync(`${path}.chompyy-backup`).mtimeMs;
+    clues.push(statSync(`${path}.chompyy-backup`).mtimeMs);
   } catch {}
-  return events.length ? Date.parse(events[0]!.at) : null;
+  if (events.length) clues.push(Date.parse(events[0]!.at));
+  const since = clues.filter(Number.isFinite).reduce<number | null>((a, b) => (a === null ? b : Math.min(a, b)), null);
+  if (since !== null && nudgeInstalled(path)) {
+    try {
+      savePrefs({ ...prefs, onAt: new Date(since).toISOString() });
+    } catch {}
+  }
+  return since;
 }
 
 export function nudgeInstalled(path = settingsPath()): boolean {

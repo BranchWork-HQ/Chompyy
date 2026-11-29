@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFile
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { coldWarningText, impact, learnedQuiet, quietText, warnOutcomes, decide, goingCold, takeGoingCold, hookCommand, loadNudges, nudgeInstalled, nudgeText, outcomes, runHook, setNudge, type NudgeEvent } from '../src/nudge.js';
+import { coldWarningText, impact, learnedQuiet, quietText, warnOutcomes, decide, goingCold, takeGoingCold, hookCommand, loadNudges, loadPrefs, nudgeInstalled, nudgeOnSince, nudgeText, outcomes, runHook, setNudge, type NudgeEvent } from '../src/nudge.js';
 
 const MIN = 60_000;
 const T0 = Date.parse('2026-11-26T09:00:00Z');
@@ -97,6 +97,30 @@ describe('installing the hook', () => {
     expect(on.model).toBe('opus');
     setNudge(false, undefined, path);
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual(theirs);
+  });
+
+  it("keeps the day it was turned on, even after a later settings change rewrites the backup", () => {
+    // An install from before the day was recorded: only the backup's date and the first event say when.
+    const path = join(dir(), 'settings.json');
+    writeFileSync(path, JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: '"node" "/x/cli.js" hook prompt # chompyy nudge' }] }] } }));
+    writeFileSync(`${path}.chompyy-backup`, '{}');
+    const backup = new Date('2026-11-26T12:20:00Z');
+    utimesSync(`${path}.chompyy-backup`, backup, backup);
+    const events = [{ at: '2026-11-27T10:46:00Z', kind: 'stopped' }] as NudgeEvent[];
+    expect(nudgeOnSince(events, path)).toBe(backup.getTime());
+    expect(loadPrefs().onAt).toBe(backup.toISOString());
+    // Applying advice later rewrites the backup: the start stays.
+    writeFileSync(`${path}.chompyy-backup`, '{"later":true}');
+    expect(nudgeOnSince(events, path)).toBe(backup.getTime());
+  });
+
+  it('takes the first event when the backup is newer, and writes nothing down while the hook is off', () => {
+    const path = join(dir(), 'settings.json');
+    writeFileSync(path, '{}');
+    writeFileSync(`${path}.chompyy-backup`, '{}');
+    const events = [{ at: '2026-11-27T10:46:00Z', kind: 'stopped' }] as NudgeEvent[];
+    expect(nudgeOnSince(events, path)).toBe(Date.parse('2026-11-27T10:46:00Z'));
+    expect(loadPrefs().onAt).toBeUndefined();
   });
 
   it('refuses to point the hook at a one-off npx copy', () => {

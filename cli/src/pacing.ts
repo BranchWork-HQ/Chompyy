@@ -179,7 +179,7 @@ export interface WeekForecast {
   runsOutAt?: number;
   /** One full 5-hour window, as % of the week (your plan, from your readings). */
   windowPct: number | null;
-  /** The spare, in full 5-hour windows. */
+  /** The spare, in full 5-hour windows: no more than fit before the reset. */
   spareWindows: number | null;
   /** Running every window left flat out: the most of the week you could still use. Under 100 = some is lost anyway. */
   maxReachablePct: number | null;
@@ -200,8 +200,11 @@ export function weekForecast(snap: Snapshot | null, samples: Sample[], now: Date
   const projected = v.usedPct + rate * v.msLeft;
   const windowPct = windowShareOfWeek(samples);
   const unusedPct = Math.max(0, 100 - projected);
-  const spareWindows = windowPct ? unusedPct / windowPct : null;
-  const maxReachablePct = windowPct ? Math.min(100, v.usedPct + (v.msLeft / FIVE_HOURS) * windowPct) : null;
+  const windowsLeft = v.msLeft / FIVE_HOURS;
+  // Time runs out before the spare does: only the windows that fit count.
+  const timeBound = windowPct !== null && windowsLeft * windowPct < unusedPct;
+  const spareWindows = windowPct ? Math.min(unusedPct / windowPct, windowsLeft) : null;
+  const maxReachablePct = windowPct ? Math.min(100, v.usedPct + windowsLeft * windowPct) : null;
   const resets = v.resetsAt * 1000;
   const head = `Week ${Math.round(v.usedPct)}% used.`;
   let line: string;
@@ -210,9 +213,12 @@ export function weekForecast(snap: Snapshot | null, samples: Sample[], now: Date
     runsOutAt = now.getTime() + (100 - v.usedPct) / rate;
     line = `${head} At your pace it runs out ~${dayClock(runsOutAt)}, before the reset ${dayClock(resets)}.`;
   } else {
-    const spare = spareWindows !== null && spareWindows >= 1 ? `: about ${Math.floor(spareWindows)} full 5-hour window${Math.floor(spareWindows) === 1 ? '' : 's'}` : '';
-    line = `${head} At your pace ~${Math.round(unusedPct)}% resets unused on ${dayClock(resets)}${spare}.`;
-    if (maxReachablePct !== null && maxReachablePct < 99) line += ` Even running every window flat out, you'd reach ~${Math.round(maxReachablePct)}%.`;
+    const n = spareWindows !== null ? Math.floor(spareWindows) : 0;
+    const windows = `${n} full 5-hour window${n === 1 ? '' : 's'}`;
+    line = `${head} At your pace ~${Math.round(unusedPct)}% resets unused on ${dayClock(resets)}`;
+    if (!timeBound) line += n >= 1 ? `: about ${windows}.` : '.';
+    else if (n >= 1) line += `. Time left for ${windows}: flat out, you'd use ~${Math.round(maxReachablePct!)}% of the week.`;
+    else line += '. Less than one 5-hour window left before then.';
   }
   const short = line.slice(head.length + 1);
   return { usedPct: v.usedPct, resetsAt: v.resetsAt, unusedPct, ...(runsOutAt ? { runsOutAt } : {}), windowPct, spareWindows, maxReachablePct, line, short };

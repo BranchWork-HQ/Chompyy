@@ -172,11 +172,18 @@ describe('the week: will it reset unused?', () => {
     expect(f.short).toBe(`At your pace ~65% resets unused on ${when}: about 5 full 5-hour windows.`);
   });
 
-  it("says when even running every window flat out can't use the week", () => {
+  it('counts only the windows that fit before the reset, and says how far flat out gets you', () => {
+    // 10 hours left: ~89% would reset unused (7+ windows' worth), but only 2 windows fit.
     const late = { ...(snap(10) as object), sevenDay: { usedPct: 10, resetsAt: (at + 10 * H) / 1000 } } as never;
     const f = weekForecast(late, samples.map((s) => ({ ...s, week: { ...s.week, resetsAt: (at + 10 * H) / 1000 } })), new Date(at))!;
+    expect(Math.round(f.unusedPct)).toBe(89);
+    expect(f.spareWindows).toBe(2);
     expect(Math.round(f.maxReachablePct!)).toBe(33);
-    expect(f.line).toContain("Even running every window flat out, you'd reach ~33%.");
+    expect(f.short).toMatch(/^At your pace ~89% resets unused on .+\. Time left for 2 full 5-hour windows: flat out, you'd use ~33% of the week\.$/);
+    // Under 5 hours left: no full window fits.
+    const last = { ...(snap(10) as object), sevenDay: { usedPct: 10, resetsAt: (at + 3 * H) / 1000 } } as never;
+    const g = weekForecast(last, samples.map((s) => ({ ...s, week: { ...s.week, resetsAt: (at + 3 * H) / 1000 } })), new Date(at))!;
+    expect(g.short).toMatch(/Less than one 5-hour window left before then\.$/);
   });
 
   it('says when the week runs out first, and stays quiet early in the week or without readings', () => {
