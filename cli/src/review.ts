@@ -2,7 +2,7 @@
 // Every git card works on its own branch, so undo is just removing that branch.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import type { Card } from './board.js';
 import { homePath } from './home.js';
 import { commitLeftovers, gitRoot, uncommittedWork } from './workspace.js';
@@ -106,6 +106,23 @@ export function overlaps(card: Card, others: Card[], changed: (c: Card) => strin
       return { id: o.id, title: o.title, files: theirs.filter((f) => mine.has(f)) };
     })
     .filter((o) => o.files.length);
+}
+
+/**
+ * What approving a run card says: two lines at most (cli/STYLE.md). Overlaps get one line, not one per card: they
+ * need nothing from you now, because when a Keep makes another card clash, refresh fits it onto the new main.
+ */
+export function approvedText(id: string, overlapping: { files: string[] }[]): string {
+  const lines = [`✅ #${id} approved. Runs when you're away.`];
+  if (overlapping.length) {
+    const count = new Map<string, number>();
+    for (const o of overlapping) for (const f of new Set(o.files)) count.set(f, (count.get(f) ?? 0) + 1);
+    const top = [...count.entries()].sort((a, b) => b[1] - a[1]).map(([f]) => basename(f));
+    const files = top.length > 2 ? `${top.slice(0, 2).join(', ')} and more` : top.join(' and ');
+    const n = overlapping.length;
+    lines.push(`Shares ${files} with ${n} waiting card${n === 1 ? '' : 's'}. If they clash at Keep, Chompyy fits them together.`);
+  }
+  return lines.join('\n');
 }
 
 export function diffCard(card: Card): string {
