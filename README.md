@@ -4,7 +4,7 @@
 
 The home of Chompyy, spun out of [BranchWork](https://github.com/BranchWork-HQ/branchwork). For now it holds the research behind it: how to get more done per token with coding agents such as Claude Code, what exists, what actually works when measured, and where there's room left.
 
-> **Status: early test version.** A CLI ([cli/](cli/README.md)) and a Mac menu bar app ([mac/](mac/README.md)): live quota, board, picture-first blueprints, away runs, review and rating. Taste learning and suggested tasks are next.
+> **Status: early test version.** A CLI ([cli/](cli/README.md)) and a Mac menu bar app ([mac/](mac/README.md)): live quota, board, picture-first blueprints, away runs, review and rating, a taste distiller, and a history cold start that proposes a first taste.md and suggested cards. Next: learning from which suggestions you approve, and suggestions tied to what you're working on now.
 
 **Try it:** `npm install -g chompyy && chompyy status && chompyy app` (macOS 14+, Claude Code on a Pro/Max/Ultra plan, Node 20+). The tester guide is **[TRY.md](TRY.md)**.
 
@@ -57,7 +57,7 @@ Token saving only, in every direction. Utilization comes first; the rest follow:
 
 | Path | What's there |
 |---|---|
-| [cli/](cli/README.md) | The Chompyy MVP CLI (TypeScript): quota snapshot from the status line, board, blueprints, away runs in worktrees, report and rating, plus `/later`, `/eat-tokens`, `/away`, `/taste` skills |
+| [cli/](cli/README.md) | The Chompyy MVP CLI (TypeScript): quota from Anthropic's usage endpoint by default (status line as fallback), board, blueprints, away runs in worktrees, report and rating, plus `/later`, `/eat-tokens`, `/away`, `/taste` skills |
 | [FEATURES.md](FEATURES.md) | Every Chompyy feature, built and planned, with status and build order |
 | [research/foundation-codeburn-codexbar.md](research/foundation-codeburn-codexbar.md) | What codeburn and CodexBar do, feature by feature, and which language each part is in |
 | [research/boundary-test-2026-11-16.md](research/boundary-test-2026-11-16.md) | Ten cards pushing Chompyy's edges (network, outside folder, vague, conflicts): what worked, what broke, what changed |
