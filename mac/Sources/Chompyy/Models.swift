@@ -13,6 +13,8 @@ struct AppState: Decodable {
     let dream: DreamState?
     /// Set only after a forced refresh: what the live quota check did.
     let quotaRefresh: QuotaRefresh?
+    /// Whether cards get a picture after their blueprint (config `pictures`). Missing from older CLIs: on.
+    let pictures: Bool?
 }
 
 struct DreamState: Decodable {
