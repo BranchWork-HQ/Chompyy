@@ -79,6 +79,33 @@ main it started from (both sandboxed; main's results cached per commit). It comp
 a planted failing test was reported as "this change broke cli: npm test (test/planted.test.ts > planted
 break); it passes on main", with typecheck and swift build passing.
 
+## Step 4 fix: confirm alone (2026-11-30)
+Comparing names wasn't enough on a busy Mac. During a full run, macOS's launch check (`syspolicyd`) slowed every
+Node start from ~27 ms to 0.4–2 s, so a different handful of slow git tests hit their 30 s limit each run. Main
+itself failed 11 tests. All four cards in Review (#40–#43) were blamed for whichever ones timed out only on their
+run, though #42 and #43 never touched that code and the blamed tests pass on their copies.
+
+The busy Mac was Chompyy's own doing. Node launched git by bare name, trying each PATH folder first, and every
+miss made a throwaway process that macOS vets one at a time. That's fixed separately by launching programs by
+full path (`cli/src/exe.ts`). This fix keeps a slow or flaky test from blaming a card whatever the cause.
+
+Now, when vitest's output names every failure, Chompyy re-runs just the failing tests on their own: on the card,
+then the ones still failing on main. A test is the card's fault only if it fails alone on the card and passes
+alone on main. These are the fallbacks:
+- A failure the output doesn't name (a test file that failed to load, an unhandled error other than vitest's own
+  worker timeout), or a runner other than vitest: the full re-run and name comparison as before.
+- A re-run that doesn't show the tests ran: compare with main's full run.
+
+This replaces both full re-runs: a failing card's check went from about 4 full suites (~20 min) to 1 plus a
+short re-run. Real run on card #42: 5 tests timed out in the full run, all 5 passed alone, and the check took
+5 minutes (it took 19 before and said "broke").
+
+Two smaller fixes came with it:
+- Chompyy reads up to 2 MB of output, not the last 20k characters. A run with 5 failures printed 15.8k, so one
+  with a dozen could lose its first failures' names.
+- "Its output doesn't name tests" was decided from the 12-line tail, which never holds names, so every
+  same-as-main card said it (#44, #46). It now says it only when the run named no failing test.
+
 ## Prior art
 - OpenAI Codex cloud: a setup script runs with internet, then the agent works with internet off.
 - Cursor background agents: a per-repo environment file with install and start commands.
