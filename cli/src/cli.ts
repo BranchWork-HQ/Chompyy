@@ -48,13 +48,15 @@ import { addSuggested, suggestTasks, suggestText } from './suggest.js';
 import { coldWarningText, hookCommand, impact, loadNudges, nudgeInstalled, nudgeText, outcomes, runHook, setNudge, setProjectMode, takeGoingCold } from './nudge.js';
 import { withKeepLock } from './keeplock.js';
 import { sendKept } from './send.js';
+import { cacheText, composeLine, setStatusline, statuslineInstalled, statusLineOutput, wrappedCommand } from './statusline.js';
 import { formatLive, keepAffectsLive, liveOff, liveSet, liveUpdateLocked, loadLive, startLiveUpdate } from './live.js';
 import { agentInstalled, awayRunning, bedtimeKey, decideTrigger, installAgent, loadTriggerState, markFired, noteTick, parseClock, takeAwayLock, uninstallAgent } from './triggers.js';
 
 const HELP = `chompyy: use the 5-hour window capacity that would reset unused
 
 Quota
-  chompyy statusline            Claude Code statusLine command: reads JSON on stdin, saves a snapshot
+  chompyy statusline            Claude Code statusLine command: reads JSON on stdin, saves a snapshot, shows the cache timer
+  chompyy statusline on|off     use it as Claude Code's status line (the one you had keeps running above it)
   chompyy status                % left, time to reset, pace, weekly used, staleness
   chompyy quota [--refresh]     read live quota from Anthropic now (uses Claude Code's saved login; sends no message)
   chompyy quota --allow-keychain | --no-keychain   allow (or stop) reading that login from the macOS Keychain
@@ -527,15 +529,22 @@ async function main(argv: string[]): Promise<void> {
 
   switch (command) {
     case 'statusline': {
+      const sub = args[0];
+      if (sub === 'on' || sub === 'off') return console.log(setStatusline(sub === 'on'));
+      if (process.stdin.isTTY) return console.log(statuslineInstalled() ? 'Cache timer on in Claude Code\'s status line. Turn it off: chompyy statusline off' : 'Show the cache timer in Claude Code\'s status line: chompyy statusline on');
       // Must never fail loudly: it runs on every status bar refresh.
+      let stdin = '';
+      let ours = '🍪';
       try {
-        const parsed = parseStatusline(await readStdin(), now);
+        stdin = await readStdin();
+        const parsed = parseStatusline(stdin, now);
         const snap = mergeSnapshot(loadSnapshot(), { ...parsed, ...(parsed.fiveHour || parsed.sevenDay ? { source: 'statusline' as const } : {}) });
         saveSnapshot(snap);
-        console.log(statusLineText(snap, now, { samples: loadSamples(), color: true }));
+        ours = composeLine(statusLineText(snap, now, { samples: loadSamples(), color: true }), cacheText(stdin, now), true);
       } catch {
-        console.log('🍪');
+        /* the cookie alone */
       }
+      console.log(statusLineOutput(ours, wrappedCommand(), stdin));
       return;
     }
     case 'status': {

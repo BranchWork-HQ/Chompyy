@@ -42,28 +42,28 @@ By default Chompyy reads live quota with Claude Code's saved login (macOS Keycha
 
 The rate comes from a small history of quota readings (`quota-history.json`, 8 days), saved whenever the numbers change; no extra calls.
 
-## Set up the quota snapshot (fallback)
+## The status line: cache timer and quota
 
-Chompyy can also read quota from Claude Code's status line, never by sending a message (if no window is active, the first message would start a new 5-hour window). Add this to `~/.claude/settings.json`:
-
-```json
-{
-  "statusLine": {
-    "type": "command",
-    "command": "chompyy statusline"
-  }
-}
+```bash
+chompyy statusline on    # off gives your old status line back
 ```
 
-Each status line refresh writes `~/.chompyy/quota.json` and shows one line:
+Claude Code's status line then shows when the conversation's cache goes cold, and once it has, what your next message rewrites:
+
+```
+🍪 5h 62% left · 1h40m · ~43% unused at 20:55 | 7d 41% used | cache warm till 19:46
+🍪 /compact first: cache cold, next message rewrites 242k | 5h 62% left · 1h40m | 7d 41% used
+```
+
+The cache part needs Claude Code 2.1.251+, and shows only for conversations of 40k+ tokens (not right after a compaction). Claude Code re-runs the status line the moment the cache expires, so the clock time stays true. A status line you already had keeps running: Chompyy runs it on the same input and prints its line above Chompyy's. `on` backs up `~/.claude/settings.json` first.
+
+The same command also reads quota, never by sending a message (if no window is active, the first message would start a new 5-hour window). Each status line refresh writes `~/.chompyy/quota.json`:
 
 ```
 🍪 5h 62% left · 1h40m · ~37%/h | 7d 41% used
 ```
 
 That reads: 62% of the 5h window left, it resets in 1h40m, so about 37% per hour is available until then; 41% of the weekly limit is used. `rate_limits` only appears after the first reply of a session; until then the last snapshot is kept. Once the window's `resets_at` has passed, the snapshot is stale and Chompyy treats the window as unknown.
-
-If you already have a status line command, keep it and call Chompyy from a small wrapper: save stdin to a variable, pipe it to `chompyy statusline`, and print both.
 
 ## Get to know you (cold start)
 
@@ -106,7 +106,8 @@ Each card in a git repo runs in its own worktree at `~/.chompyy/worktrees/<id>` 
 
 | Command | What it does |
 |---|---|
-| `chompyy statusline` | Status line hook: reads Claude Code's JSON on stdin, saves the snapshot, prints one line |
+| `chompyy statusline` | Status line hook: reads Claude Code's JSON on stdin, saves the snapshot, prints one line with the cache timer |
+| `chompyy statusline on\|off` | Makes it Claude Code's status line, keeping the one you had running above it; off gives yours back |
 | `chompyy status` | % left in the 5h window, time to reset, weekly used, pace delta, forecast, today's allowance, per-model weekly windows |
 | `chompyy eat-tokens` | Read-only view of remaining 5h quota and approved/later cards; starts nothing |
 | `chompyy later "<idea>"` | New card in *later*, remembering the current directory. Drafts the blueprint in the background when `claude` is available (`--wait` to wait for it, `--no-blueprint` to skip). The card starts titled with the idea's first 60 characters; with the blueprint the same model writes a title of 10 words or fewer (one extra short call, no tools). If that call fails, the first title stays |

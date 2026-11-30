@@ -484,7 +484,7 @@ const settingsPath = claudeSettingsPath;
 
 type HookGroup = { matcher?: string; hooks?: { type?: string; command?: string; timeout?: number }[] };
 
-function readSettings(path: string): { settings: Record<string, unknown>; raw: string | null } {
+export function readSettings(path: string): { settings: Record<string, unknown>; raw: string | null } {
   if (!existsSync(path)) return { settings: {}, raw: null };
   const raw = readFileSync(path, 'utf8');
   try {
@@ -535,11 +535,16 @@ export function nudgeInstalled(path = settingsPath()): boolean {
   }
 }
 
-/** The command the hook runs: this CLI by absolute path. A copy npx unpacked for one run can vanish, so not that. */
-export function hookCommand(script = process.argv[1] ?? '', node = process.execPath): string {
+/** This CLI by absolute path, for Claude Code to run. A copy npx unpacked for one run can vanish, so not that. */
+export function selfCommand(script = process.argv[1] ?? '', node = process.execPath): string {
   const real = existsSync(script) ? realpathSync(script) : script;
-  if (/[\\/]_npx[\\/]/.test(real)) throw new Error('This is a one-off npx copy. Install Chompyy first (npm install -g chompyy), then run chompyy nudge on.');
-  return `"${node}" "${real}" hook prompt ${MARK}`;
+  if (/[\\/]_npx[\\/]/.test(real)) throw new Error('This is a one-off npx copy. Install Chompyy first (npm install -g chompyy), then run this again.');
+  return `"${node}" "${real}"`;
+}
+
+/** The command the hook runs. */
+export function hookCommand(script?: string, node?: string): string {
+  return `${selfCommand(script, node)} hook prompt ${MARK}`;
 }
 
 /** Add (or remove) the hook in ~/.claude/settings.json, keeping every other hook. Backs the file up first. */
