@@ -30,8 +30,8 @@ Source for A1–A12: Anthropic prompt-caching and cost-optimisation docs as bund
 | # | Fact | Conf. | Source | Harness rule |
 |---|---|---|---|---|
 | B1 | In a 500-session Claude Code bill: **42 % cache writes, 29 % output, 29 % reads + fresh input**. | C (one person's data) | codepointer replay [E4] | Optimise writes and output first; input compressors work on under a third. |
-| B2 | Plain Claude Code starts at **19.4k tokens** before your first word; own prompt + 4 tools = 3.8k; ~800 tokens per tool description. | M (our measurement) | BranchWork #116 | Every tool must earn its place in the prefix. |
-| B3 | On short tasks, the startup cache write was **~80 %** of default Claude Code's cost. | M (64 runs) | BranchWork PR #107 row 37 | For short tasks, startup *is* the bill. |
+| B2 | Plain Claude Code starts at **19.4k tokens** before your first word; own prompt + 4 tools = 3.8k; ~800 tokens per tool description. | M (our measurement) | BranchWork #116 (private) | Every tool must earn its place in the prefix. |
+| B3 | On short tasks, the startup cache write was **~80 %** of default Claude Code's cost. | M (64 runs) | BranchWork PR #107 (private) row 37 | For short tasks, startup *is* the bill. |
 | B4 | Input dominates agent cost; the same task varies **up to 30×** in tokens; models predict their own spend at r ≤ 0.39. | M | 2604.22750 | Quote ranges from history, not from the model's guess. |
 | B5 | Spend is predictable from **cheap signals**: one probe run (within 36 %), task spec + effort, a ~2B model's prefill (length predicts cost better than predicted success). Output length is heavy-tailed: predict a range. | M | 2608.25399, 2611.09028, 2604.07931 | Quote from a probe + history, as a range. Price routes by predicted length, not a fixed per-model cost. |
 | B6 | **The harness alone changes tokens per solved task up to 40×**; pass rates move 0–8 points. | M | 2607.22585; PR #107 (39×) | The harness is the biggest lever and the least reported. Always report harness + model as a pair. |

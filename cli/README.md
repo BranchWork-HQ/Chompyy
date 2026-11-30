@@ -1,8 +1,8 @@
 # chompyy (CLI)
 
-Uses the capacity in Claude Code's 5-hour window that would otherwise reset unused. You park ideas as cards, each card gets a short **blueprint** (the scope agreed before it runs), approved cards run headless while you're away, and a report shows what ran so you can rate it.
+Uses the capacity in Claude Code's 5-hour window that would otherwise reset unused. You park ideas as cards, each card gets a short **blueprint** (the scope agreed before it runs), approved cards run headless while you're away, and a report shows what ran so you can rate it, keep it and send it to GitHub.
 
-This is the MVP from [the spec](../research/spec-token-utilization.md) §10, CLI only. Node 20+, no runtime dependencies.
+This is the engine behind the [Mac app](../mac/README.md): everything the app does is a `chompyy` command, so it all works from Terminal too. Node 20+, no runtime dependencies. Design: [the spec](../research/spec-token-utilization.md).
 
 ## Install
 
@@ -122,6 +122,7 @@ Each card in a git repo runs in its own worktree at `~/.chompyy/worktrees/<id>` 
 | `chompyy diff <id>` | The change the card made on its branch |
 | `chompyy keep <id>` | Merge the card's branch into your current branch and remove its worktree. Refuses when you have unsaved changes in a file the card also changed, or anything staged; other unsaved work is left alone |
 | `chompyy undo <id>` | Throw the run away: remove its worktree and branch (or draft folder). Your own branches are never touched |
+| `chompyy send [--json]` | Open one pull request on GitHub per kept card your main has and GitHub's doesn't, from `chompyy/card-<id>` with just that card's commits (needs `gh`). Main itself is never pushed. Run it again after merging: once every card is on GitHub, your main moves to match GitHub's (only when that loses nothing; unsaved work is kept) |
 | `chompyy rate <id> <1-5> ["why"]` | Rate a result against its blueprint; moves it to *done* and logs a signal |
 | `chompyy taste` | Show `taste.md` |
 | `chompyy taste list` / `why <id>` | Every learned preference and its status / the cards, edits and quotes behind one |

@@ -1,6 +1,6 @@
 # Chompyy features
 
-Everything Chompyy does or is planned to do, in one list to build from. Collected from the [spec](research/spec-token-utilization.md), the [research](research/atomic-knowledge.md), the shipped CLI ([`cli/`](cli/README.md)), issue #2, and the design conversations. Updated 2026-11-23.
+Everything Chompyy does or is planned to do, in one list to build from. Collected from the [spec](research/spec-token-utilization.md), the [research](research/atomic-knowledge.md), the shipped CLI ([`cli/`](cli/README.md)), issue #2, and the design conversations. Updated 2026-12-01 (0.4.7).
 
 **Status:** ✅ built · 🔜 next · 📋 planned · 💭 idea (not decided)
 
@@ -138,7 +138,7 @@ Licence duty for anything copied: keep the MIT notices (a `THIRD_PARTY_NOTICES` 
 | **Never spill into paid extra usage**: close the gate at 100% even if extra credits would allow more | ✅ | 2026-11-17: closes at 100% of the 5h or weekly window whatever the settings say; checked before each card (a card already running isn't stopped mid-way). cship |
 | **Per-model weekly limits** (e.g. Opus 7-day vs all models) in the gate | ✅ | 2026-11-17: read from the usage endpoint, shown in `status`; the gate checks the run's model (with `runModel` unset: closes at 100% of any, notes the rest). Usage4Claude |
 | **Learn your away times** from a weekday × hour usage heatmap and propose away windows | 📋 | AgentLimits Note 2026-11-21 (research/monitoring): AgentLimits' heatmap is a daily calendar (now in Usage); the weekday × hour grid comes from codeburn's Punchcard idea. |
-| **Prompt-cache countdown** (`❄ 4m23s` until the next turn pays full price) | 💭 | claude-code-usage-bar (MIT). Display only; no automatic keep-alive pings without checking provider terms |
+| **Prompt-cache countdown** in the status line | ✅ | 2026-11-30 (#92, 0.4.7): `chompyy statusline on` shows "cache warm till 14:32" and, once cold, what the next message rewrites, from Claude Code's `prompt_cache` (2.1.251+); your own status line keeps running above it. Inspired by claude-code-usage-bar (MIT). Display only; no keep-alive pings |
 | Limits for other agents and providers | 📋 | Via CodexBar (Foundation) |
 
 ## 3. The board and capturing ideas
@@ -196,7 +196,7 @@ Licence duty for anything copied: keep the MIT notices (a `THIRD_PARTY_NOTICES` 
 | **Away readiness, step 1: `chompyy preflight`**: finds every check in a repo (tests, typecheck, swift build, in subfolders too), runs them on clean latest main in the away box *and* outside it, and calls each one ready, blocked by the box (with the cause from a failure catalog), or broken on main. Agents get the commands proven to pass in the box | ✅ | 2026-11-18. Design: research/away-readiness.md (steps 2–6 next) |
 | **Away readiness, step 2: fresh base + setup**: cards start from the latest main (fetched), Keep lands them on that branch (in the folder that has it open, or a temporary copy), and dependencies are cloned from your checkout or a snapshot installed once per lockfile, never per card | ✅ | 2026-11-18 |
 | **Away readiness, step 3: permission plan + research in drafting**: the approval stage asks what a 3 AM run can't: each card lists what its run may need beyond the box (from earlier runs' blocks, preflight, and the blueprint's Needs), unticked by default; you tick, it runs with exactly that. Drafting can search the web | ✅ | 2026-11-18 |
-| **Away readiness, step 4: verify main vs card**: Chompyy runs the repo's checks on the card and on the main it started from, compares failing tests by name, and reports only what the card broke; the app leads with this measurement and shows the agent's claim underneath | ✅ | 2026-11-18 |
+| **Away readiness, step 4: verify main vs card**: Chompyy runs the repo's checks on the card and on the main it started from, compares failing tests by name, and reports only what the card broke; the app leads with this measurement and shows the agent's claim underneath | ✅ | 2026-11-18. 2026-11-30 (#96): before blaming a card, vitest's failing tests are re-run on their own, on the card and then on main, so slow tests on a busy Mac don't count against it |
 | **The agent's checks agree with Chompyy's**: the agent's sandbox and Chompyy's own check box allow the same temp folders (one list), so a check that passes for one passes for the other; a check blocked by the sandbox is "not run", never "failed" | ✅ | 2026-11-19 (PR #32): five cards said "checks failed" while Chompyy's own check said nothing broke (`swift build` needed the macOS temp folder). Also fixed `npm test` failing on main with a test-runner timeout |
 | **Refresh: Chompyy handles clashes, not you**: after each Keep, every card in review that now clashes with main is brought up to date in the background (git merges it, or a short sandboxed agent fits both changes together), then Chompyy's own check runs again on the new main. Keep on a clashing card ("Update & keep") does the same and keeps it once the check passes. Chompyy checks the agent's merge itself (no conflict markers, merge finished, contains main) and undoes it otherwise. Waits instead of paid extra usage | ✅ | 2026-11-19 (PR #34), after #20 and #21 clashed with cards kept before them |
 | **Away readiness, step 5: self-test (lab only)**: a fake night that runs the whole pipeline (fresh base, setup, sandbox, run, verify, keep, refresh, live update) against a test repo, so a new bug fails a test instead of a night. A developer tool for Chompyy's own repo, not a user feature | ✅ | 2026-11-20: `npm run lab` (PR #38) |
@@ -231,6 +231,9 @@ Licence duty for anything copied: keep the MIT notices (a `THIRD_PARTY_NOTICES` 
 | Details on request: `show` (incl. what the agent said), `diff` | ✅ | |
 | `keep`: merge the card's branch (refuses on uncommitted changes, aborts cleanly on conflicts) | ✅ | |
 | `undo`: remove the card's branch and worktree | ✅ | The rollback |
+| **Keep queue**: press Keep on several cards and they merge one at a time | ✅ | 2026-11-30 (0.4.6) |
+| **Send kept cards to GitHub, one PR per card**: each kept card gets its own branch (`chompyy/card-<id>`) and pull request, so you merge, skip or revert it alone; once all are merged, your main moves to match GitHub's | ✅ | 2026-11-30: one PR for all (0.4.6), one per card (#98, 0.4.7). Main is never pushed |
+| **Undo after Keep**: revert one kept card on your Mac, or open a revert PR for it on GitHub | 📋 | Asked 2026-11-30 |
 | **Run again** (`redo`): throw the attempt away and re-run from your latest code, answers kept | ✅ | The way out of a keep conflict |
 | **Answer** a card's questions; it continues on the next away run | ✅ | Verified with a real run |
 | One commit per step with a clear message; undo a single step, not only the whole card | 📋 | aider (Apache-2.0). Since 2026-11-23 (#53) the agent can't write `.git`, so Chompyy makes one commit per card; per-step commits would need Chompyy to commit between steps |
@@ -384,7 +387,7 @@ Numbers that make the pitch convincing to people who doubt it. Eval projects: [f
 | **Taste works**: keep rate and corrections per card, with taste.md vs without | Same cards run both ways, user reviews blind | 📋 the answer to "normal agents can do that" |
 | Taste accuracy: share of proposed preferences you accept | From the one-tap questions | 📋 |
 | Cost per accepted card, and acceptance rate | From the board and runs | 📋 |
-| Harness cost on a public benchmark | Aider Polyglot, as in branchwork#107 | 📋 |
+| Harness cost on a public benchmark | Aider Polyglot, as in our earlier internal run (private repo) | 📋 |
 
 **Self-improvement experiments (switch, off by default).** When on, Chompyy uses capacity that would reset unused anyway to run small experiments: replay a past card with and without a taste rule, a skill, or a cheaper model, and compare. Results arrive as a comparison table in the report ("with the 'no extra tests' rule: kept 4/5 vs 2/5"). Never spends on-pace budget; stops with the same gates as away runs.
 
