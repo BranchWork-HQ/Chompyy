@@ -214,6 +214,31 @@ describe('worked --share', () => {
     expect(text).toContain('0 since (was 16 a week) · verdict Dec 10');
     expect(text).toContain('Heads-up instead of a stop in 1 project');
   });
+
+  it('leaks no prompt text, email, home path or project name from any card or proof field', () => {
+    const PROMPT = 'please refactor the billing webhook so Stripe retries stop double-charging';
+    const EMAIL = 'jane.doe@example.com';
+    const HOME = '/Users/janedoe';
+    const PROJECTS = ['acme-billing', 'secret-startup', 'zebra-ops'];
+    const priv = `${PROMPT} — ask ${EMAIL} — in ${HOME}/code/${PROJECTS[0]}`;
+    const card = (id: string, a: Partial<Advice>, result: AdviceResult): Card => ({
+      id, title: `${PROJECTS[0]}: ${PROMPT}`, idea: priv, blueprint: `## Goal\n${priv}\n## Scope\n${HOME}/code/${PROJECTS[1]}`, cwd: `${HOME}/code/${PROJECTS[0]}`, column: 'done', createdAt: '', updatedAt: '',
+      advice: { key: 'k', rule: 'S2', lane: 'settings', basis: 'estimated', check: priv, note: priv, baseline: { names: [EMAIL, PROJECTS[1]!] }, ...a, result: { ...result, line: priv, also: priv } },
+    } as Card);
+    const cards = [
+      card('1', {}, { at: '', verdict: 'worked', method: 'recount', line: '', before: 4_000, after: 1_200, saved: 2_800, per: 'session start' }),
+      card('2', { key: 'C1', rule: 'C1', lane: 'habit' }, { at: '', verdict: 'short', method: 'before-after', line: '', before: 10, after: 8, saved: 50_000, per: 'week' }),
+      card('3', { key: 'X9', rule: 'X9', lane: 'manual' }, { at: '', verdict: 'too-early', method: 'before-after', line: '', dueAt: new Date(SINCE + 7 * DAY).toISOString() }),
+    ];
+    // As nudgeProof builds it: the last path part of each quiet cwd.
+    const proof: NudgeProof = { since: new Date(SINCE).toISOString(), result: { at: '', verdict: 'worked', method: 'before-after', line: priv, before: 16, after: 4 }, counted: { stops: 3, compacted: 2, left: 1, sent: 0, saved: 120_000, measured: 80_000, rewritten: 0 }, quiet: PROJECTS.map((project, i) => ({ project, why: i ? 'learned' : 'you' })) };
+    const text = shareText(cards, proof, { version: '0.4.6', now: new Date(SINCE) });
+    for (const s of [EMAIL, HOME, '/Users', 'janedoe', '@', ...PROJECTS, 'billing', 'Stripe', 'refactor', 'webhook']) expect(text).not.toContain(s);
+    expect(text).toContain('- ✅ Long CLAUDE.md shortened: worked · ~4.0k → ~1.2k tokens per session start · re-counted');
+    expect(text).toContain('- 🟡 Cold returns (a habit): fell short · 10 → 8 a week (50k fewer tokens rewritten) · before vs after');
+    expect(text).toContain('- ⏳ Other fix: too early · before vs after · verdict Dec 3');
+    expect(text).toContain('Heads-up instead of a stop in 3 projects');
+  });
 });
 
 describe('a card marked done that is not done', () => {
