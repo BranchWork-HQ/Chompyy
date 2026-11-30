@@ -16,7 +16,7 @@ import { loadConfig, setConfig } from './config.js';
 import { formatDuration, parseDuration } from './duration.js';
 import { budgetGate } from './gate.js';
 import { chompyyHome, homePath } from './home.js';
-import { loadSnapshot, mergeSnapshot, parseStatusline, saveSnapshot, statusLineText, statusText as baseStatusText, windowView, type Snapshot } from './quota.js';
+import { loadSnapshot, saveSnapshot, statuslineSnapshot, statusLineText, statusText as baseStatusText, windowView, type Snapshot } from './quota.js';
 import { loadSamples } from './pacing.js';
 import { cardsSince, formatReport, lastReportAt, markReported, morningLine, rateCard, readTaste } from './report.js';
 import { approvedText, changedFiles, diffCard, keepCard, overlaps, questionsOf, undoCard } from './review.js';
@@ -537,9 +537,10 @@ async function main(argv: string[]): Promise<void> {
       let ours = '🍪';
       try {
         stdin = await readStdin();
-        const parsed = parseStatusline(stdin, now);
-        const snap = mergeSnapshot(loadSnapshot(), { ...parsed, ...(parsed.fiveHour || parsed.sevenDay ? { source: 'statusline' as const } : {}) });
-        saveSnapshot(snap);
+        const prev = loadSnapshot();
+        const fresh = statuslineSnapshot(stdin, now, prev);
+        if (fresh) saveSnapshot(fresh);
+        const snap = fresh ?? prev ?? { capturedAt: now.toISOString() };
         ours = composeLine(statusLineText(snap, now, { samples: loadSamples(), color: true }), cacheText(stdin, now), true);
       } catch {
         /* the cookie alone */
