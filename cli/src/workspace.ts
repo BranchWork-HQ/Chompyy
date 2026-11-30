@@ -6,6 +6,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import type { Card } from './board.js';
 import { setupDependencies, type DepsStep } from './deps.js';
 import { homePath } from './home.js';
+import { exe } from './exe.js';
 
 export interface Workspace {
   kind: 'worktree' | 'draft';
@@ -20,7 +21,7 @@ export interface Workspace {
 }
 
 function git(cwd: string, args: string[]): string {
-  return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  return execFileSync(exe('git'), ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
 const tryGit = (cwd: string, args: string[]): string | null => {
@@ -184,7 +185,7 @@ function neverCommit(f: string): boolean {
 
 /** Every changed or new (not ignored) file in a folder, exact paths (NUL-separated, so spaces and quotes are safe). */
 function changedPaths(dir: string): string[] {
-  const out = execFileSync('git', ['-C', dir, 'status', '--porcelain', '-z', '--untracked-files=all'], { encoding: 'utf8' });
+  const out = execFileSync(exe('git'), ['-C', dir, 'status', '--porcelain', '-z', '--untracked-files=all'], { encoding: 'utf8' });
   const parts = out.split('\0').filter(Boolean);
   const paths: string[] = [];
   for (let i = 0; i < parts.length; i++) {

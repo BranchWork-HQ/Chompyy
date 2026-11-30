@@ -51,6 +51,7 @@ import { sendKept } from './send.js';
 import { cacheText, composeLine, setStatusline, statuslineInstalled, statusLineOutput, wrappedCommand } from './statusline.js';
 import { formatLive, keepAffectsLive, liveOff, liveSet, liveUpdateLocked, loadLive, startLiveUpdate } from './live.js';
 import { agentInstalled, awayRunning, bedtimeKey, decideTrigger, installAgent, loadTriggerState, markFired, noteTick, parseClock, takeAwayLock, uninstallAgent } from './triggers.js';
+import { exe } from './exe.js';
 
 const HELP = `chompyy: use the 5-hour window capacity that would reset unused
 
@@ -413,7 +414,7 @@ function awayDeps(config: ReturnType<typeof loadConfig>, freshQuota: (force?: bo
             const root = gitRoot(card.cwd);
             const cacheDir = homePath('cache', 'tools');
             if (!root || ws.kind !== 'worktree') return undefined;
-            const baseCommit = ws.base?.commit ?? execFileSync('git', ['-C', root, 'merge-base', 'HEAD', ws.branch!], { encoding: 'utf8' }).trim();
+            const baseCommit = ws.base?.commit ?? execFileSync(exe('git'), ['-C', root, 'merge-base', 'HEAD', ws.branch!], { encoding: 'utf8' }).trim();
             return verifyCard({ root, dir: ws.dir, baseCommit, cacheDir, denyRead: config.denyReadPaths, timeoutMs: config.checkTimeoutMin * 60_000, now: () => new Date() });
           },
         }

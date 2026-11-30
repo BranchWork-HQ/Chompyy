@@ -20,6 +20,7 @@ import { appendJsonl, chompyyHome, homePath, readJson, writeJson } from './home.
 import type { Runner } from './runner.js';
 import { signalsPath } from './taste.js';
 import { addTokens, type RunTokens } from './tokens.js';
+import { exe } from './exe.js';
 
 export type WorkspaceKind = 'repo' | 'desktop' | 'folder';
 
@@ -116,7 +117,7 @@ function isRepo(dir: string, cache: Map<string, boolean>): boolean {
   if (!cache.has(dir)) {
     let ok = false;
     try {
-      execFileSync('git', ['-C', dir, 'rev-parse', '--git-dir'], { stdio: 'ignore' });
+      execFileSync(exe('git'), ['-C', dir, 'rev-parse', '--git-dir'], { stdio: 'ignore' });
       ok = true;
     } catch {}
     cache.set(dir, ok);

@@ -15,6 +15,7 @@ import { homePath, readJson, writeJson } from './home.js';
 import { detectCheck, run, sandboxProfile } from './verify.js';
 import { setupDependencies } from './deps.js';
 import { latestMain } from './workspace.js';
+import { exe } from './exe.js';
 export { latestMain };
 
 export interface RepoCheck {
@@ -96,7 +97,7 @@ export interface RepoProfile {
   needs?: RecordedNeed[];
 }
 
-const git = (cwd: string, args: string[]) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const git = (cwd: string, args: string[]) => execFileSync(exe('git'), ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const tryGit = (cwd: string, args: string[]) => {
   try {
     return git(cwd, args);

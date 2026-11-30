@@ -1,7 +1,8 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { afterEach, beforeEach } from 'vitest';
+import { exe } from '../src/exe.js';
 
 // Tests never touch the real ~/.chompyy: every test starts in a throwaway home, even one that forgets
 // useTempHome (which still sets its own). On 2026-11-21 three tests placed outside useTempHome's describe ran
@@ -25,3 +26,10 @@ afterEach(() => new Promise<void>((resolve) => setImmediate(resolve)));
 
 // Tests never edit the real ~/.claude/settings.json (`chompyy nudge on` adds a hook there).
 process.env.CHOMPYY_CLAUDE_SETTINGS ??= join(mkdtempSync(join(tmpdir(), 'chompyy-claude-settings-')), 'settings.json');
+
+// Tests run git by bare name hundreds of times. On macOS each PATH folder Node tries before git's costs a throwaway
+// process the system vets one at a time (src/exe.ts), and `npm test` puts more folders in front: under the full
+// run, git calls took 120-350 ms and git-heavy tests hit their 30 s limit (2026-11-30). git first on PATH: one try.
+const bin = mkdtempSync(join(tmpdir(), 'chompyy-test-bin-'));
+symlinkSync(exe('git'), join(bin, 'git'));
+process.env.PATH = `${bin}${delimiter}${process.env.PATH ?? ''}`;

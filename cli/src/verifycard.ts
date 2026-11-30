@@ -15,6 +15,7 @@ import { setupDependencies } from './deps.js';
 import { homePath, readJson, writeJson } from './home.js';
 import { detectChecks, type RepoCheck } from './preflight.js';
 import { run as runCmd, sandboxProfile, type Verified } from './verify.js';
+import { exe } from './exe.js';
 
 export interface CheckOutcome {
   label: string;
@@ -102,7 +103,7 @@ async function baseline(checks: RepoCheck[], opts: VerifyCardOptions, exec: Exec
   const missing = checks.filter((c) => !cached?.results[key(c)]);
   if (cached && !missing.length) return cached;
   const dir = homePath('baseline-copy', basename(path, '.json'));
-  const git = (args: string[]) => execFileSync('git', ['-C', opts.root, ...args], { stdio: 'ignore' });
+  const git = (args: string[]) => execFileSync(exe('git'), ['-C', opts.root, ...args], { stdio: 'ignore' });
   try {
     git(['worktree', 'remove', '--force', dir]);
   } catch {}

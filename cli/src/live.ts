@@ -11,6 +11,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, write
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { chompyyHome, homePath, readJson, writeJson } from './home.js';
+import { exe } from './exe.js';
 
 export interface LiveState {
   /** The repo the copy is made from (your checkout). */
@@ -36,7 +37,7 @@ export const livePath = () => homePath('live.json');
 export const liveDir = () => join(chompyyHome(), 'live');
 export const loadLive = (): LiveState | null => readJson<LiveState | null>(livePath(), null);
 
-const git = (cwd: string, args: string[]) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const git = (cwd: string, args: string[]) => execFileSync(exe('git'), ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 /** The repo's shared .git folder: the same for every worktree of one repo. */
 export function commonDir(dir: string): string | null {
@@ -84,12 +85,12 @@ export interface LiveDeps {
 
 const defaultDeps = (log: (line: string) => void): LiveDeps => ({
   run: (cmd, args, cwd) => {
-    execFileSync(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+    execFileSync(exe(cmd), args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
   },
   log,
   appRunning: () => {
     try {
-      execFileSync('pgrep', ['-x', 'Chompyy'], { stdio: 'ignore' });
+      execFileSync(exe('pgrep'), ['-x', 'Chompyy'], { stdio: 'ignore' });
       return true;
     } catch {
       return false;

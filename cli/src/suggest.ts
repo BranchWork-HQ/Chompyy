@@ -10,6 +10,7 @@ import { basename, join } from 'node:path';
 import { addCard, type BoardData, type Card } from './board.js';
 import type { Runner } from './runner.js';
 import { readTaste } from './taste.js';
+import { exe } from './exe.js';
 
 export interface SuggestedTask {
   title: string;
@@ -37,13 +38,13 @@ const MAX_DIGEST = 40_000;
  */
 function safeGit(repo: string, args: string[]): string {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
-  const r = spawnSync('git', ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', '-C', repo, ...args], { encoding: 'utf8', env, timeout: 15_000, maxBuffer: 4 << 20 });
+  const r = spawnSync(exe('git'), ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', '-C', repo, ...args], { encoding: 'utf8', env, timeout: 15_000, maxBuffer: 4 << 20 });
   return r.status === 0 ? r.stdout : '';
 }
 
 /** Open issues through your own `gh`, when the repo is on GitHub and gh is logged in. Optional: [] otherwise. */
 export function openIssues(repo: string): { number: number; title: string }[] {
-  const r = spawnSync('gh', ['issue', 'list', '--state', 'open', '--limit', '30', '--json', 'number,title'], { cwd: repo, encoding: 'utf8', timeout: 20_000 });
+  const r = spawnSync(exe('gh'), ['issue', 'list', '--state', 'open', '--limit', '30', '--json', 'number,title'], { cwd: repo, encoding: 'utf8', timeout: 20_000 });
   if (r.status !== 0) return [];
   try {
     return (JSON.parse(r.stdout) as { number: number; title: string }[]).filter((i) => Number.isInteger(i.number) && typeof i.title === 'string');
