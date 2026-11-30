@@ -8,9 +8,10 @@ import { resolve } from 'node:path';
 import type { Card } from './board.js';
 import { homePath, readJson, writeJson } from './home.js';
 import { gitRoot } from './workspace.js';
+import { exe } from './exe.js';
 
 const git = (dir: string, args: string[]) =>
-  execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  execFileSync(exe('git'), ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const tryGit = (dir: string, args: string[]) => {
   try {
     return git(dir, args);
@@ -127,7 +128,7 @@ export function outboxes(cards: Card[]): Outbox[] {
 /** Files where `tip` and GitHub's base change the same lines, or [] (git before 2.38 can't tell: then []). */
 export function clashFiles(repo: string, upstream: string, tip: string): string[] {
   try {
-    execFileSync('git', ['-C', repo, 'merge-tree', '--write-tree', '--name-only', upstream, tip], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    execFileSync(exe('git'), ['-C', repo, 'merge-tree', '--write-tree', '--name-only', upstream, tip], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     return [];
   } catch (e) {
     const err = e as { status?: number; stdout?: string };
@@ -183,7 +184,7 @@ export interface SendDeps {
 }
 
 const realGh: SendDeps['gh'] = (repo, args, input) =>
-  execFileSync('gh', args, { cwd: repo, encoding: 'utf8', input, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] }).trim();
+  execFileSync(exe('gh'), args, { cwd: repo, encoding: 'utf8', input, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] }).trim();
 
 export interface SendResult {
   message: string;

@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { homePath } from './home.js';
+import { exe } from './exe.js';
 
 // The snapshot only has package.json and the lockfile, so the repo's own scripts (e.g. "prepare": "npm run build")
 // can't run there: install with --ignore-scripts, then rebuild, which runs the dependencies' install steps only.
@@ -59,7 +60,7 @@ function hasModules(dir: string): boolean {
 function cloneModules(from: string, to: string): boolean {
   const dst = join(to, 'node_modules');
   if (existsSync(dst)) rmSync(dst, { recursive: true, force: true });
-  return spawnSync('cp', ['-cR', join(from, 'node_modules'), dst], { stdio: 'ignore', timeout: 180_000 }).status === 0;
+  return spawnSync(exe('cp'), ['-cR', join(from, 'node_modules'), dst], { stdio: 'ignore', timeout: 180_000 }).status === 0;
 }
 
 export interface DepsStep {
@@ -114,7 +115,7 @@ export function setupDependencies(checkout: string, worktree: string, repoKey: s
       copyFileSync(join(dir, lock.file), join(snap, lock.file));
       const ok = opts.install
         ? opts.install(lock.install, snap)
-        : lock.install.every((argv) => spawnSync(argv[0]!, argv.slice(1), { cwd: snap, stdio: 'ignore', timeout: opts.timeoutMs ?? 300_000, env: { ...process.env, ...opts.env } }).status === 0);
+        : lock.install.every((argv) => spawnSync(exe(argv[0]!), argv.slice(1), { cwd: snap, stdio: 'ignore', timeout: opts.timeoutMs ?? 300_000, env: { ...process.env, ...opts.env } }).status === 0);
       if (!ok || !hasModules(snap)) {
         rmSync(join(snap, 'node_modules'), { recursive: true, force: true });
         // Better something than nothing: your checkout's packages, flagged as a mismatch.

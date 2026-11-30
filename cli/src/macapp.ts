@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, w
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { exe } from './exe.js';
 
 export const REPO = 'BranchWork-HQ/Chompyy';
 
@@ -40,7 +41,7 @@ export interface AppDeps {
 const defaultDeps = (): AppDeps => ({
   fetch: (url) => fetch(url),
   exec: (cmd, args) => {
-    execFileSync(cmd, args, { stdio: 'ignore' });
+    execFileSync(exe(cmd), args, { stdio: 'ignore' });
   },
   platform: process.platform,
   appsDir: join(homedir(), 'Applications'),

@@ -23,6 +23,7 @@ import { loadProfile, preflightHosts } from './preflight.js';
 import { gitRoot } from './workspace.js';
 import { writeBlueprintFile } from './blueprint.js';
 import { outboxes } from './send.js';
+import { exe } from './exe.js';
 
 export interface CardView extends Card {
   files: string[];
@@ -68,7 +69,7 @@ function permissionPlanFor(card: Card): PlannedPermission[] {
 /** The branch a folder is on (what Keep merges into), or null. */
 export function currentBranch(cwd: string): string | null {
   try {
-    return execFileSync('git', ['-C', cwd, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null;
+    return execFileSync(exe('git'), ['-C', cwd, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null;
   } catch {
     return null;
   }

@@ -10,6 +10,7 @@ import type { Config } from './config.js';
 import { budgetGate } from './gate.js';
 import { homePath, readJson, writeJson } from './home.js';
 import { windowView, type Snapshot } from './quota.js';
+import { exe } from './exe.js';
 
 export type TriggerKind = 'last-hour' | 'bedtime' | 'missed-reset';
 
@@ -195,7 +196,7 @@ ${env}
 }
 
 function launchctl(args: string[]): void {
-  execFileSync('launchctl', args, { stdio: 'ignore' });
+  execFileSync(exe('launchctl'), args, { stdio: 'ignore' });
 }
 
 /** Install (or reinstall) the LaunchAgent that runs `chompyy tick` every 5 minutes. */

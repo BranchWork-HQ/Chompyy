@@ -10,6 +10,7 @@ import type { Card } from './board.js';
 import { homePath } from './home.js';
 import type { Runner } from './runner.js';
 import { chosenType, suggestTypes, typeHint, type TypeSuggestion } from './picturetype.js';
+import { exe } from './exe.js';
 
 export interface PictureInfo {
   path: string;
@@ -117,7 +118,7 @@ export const darkPicture = (html: string) => apply(html, TO_DARK);
 
 /** The skill's own self-check (accessibility contract, single-file safety, content inside the viewBox). */
 function selfCheck(file: string): string | null {
-  const r = spawnSync('python3', [join(skillDir(), 'scripts', 'self_check.py'), file], { encoding: 'utf8', timeout: 20_000 });
+  const r = spawnSync(exe('python3'), [join(skillDir(), 'scripts', 'self_check.py'), file], { encoding: 'utf8', timeout: 20_000 });
   if (r.error) return null;
   return (r.stdout + r.stderr).trim().split('\n').slice(0, 12).join('\n') || (r.status === 0 ? 'OK' : `exit ${r.status}`);
 }

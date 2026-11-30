@@ -6,6 +6,7 @@ import { basename, join } from 'node:path';
 import type { Card } from './board.js';
 import { homePath } from './home.js';
 import { commitLeftovers, gitRoot, uncommittedWork } from './workspace.js';
+import { exe } from './exe.js';
 
 /**
  * What a card's changes are measured from: the commit it started from (the latest main at the time), so the
@@ -17,7 +18,7 @@ function since(run: { base?: { commit: string } }): string {
 }
 
 function git(cwd: string, args: string[]): string {
-  return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  return execFileSync(exe('git'), ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
 function ran(card: Card) {

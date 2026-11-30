@@ -16,9 +16,10 @@ import type { Runner } from './runner.js';
 import type { Verified } from './verify.js';
 import type { RunTokens } from './tokens.js';
 import { commitLeftovers, gitRoot, restoreGitLink, type Workspace } from './workspace.js';
+import { exe } from './exe.js';
 
 const git = (cwd: string, args: string[]) =>
-  execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  execFileSync(exe('git'), ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const ok = (cwd: string, args: string[]) => {
   try {
     git(cwd, args);
