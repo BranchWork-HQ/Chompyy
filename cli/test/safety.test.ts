@@ -7,7 +7,7 @@ import { addCard, expireSuggested, loadBoard, updateBoard, type Card } from '../
 import { DEFAULT_CONFIG } from '../src/config.js';
 import { budgetGate } from '../src/gate.js';
 import { formatReport } from '../src/report.js';
-import { blueprintFiles, overlaps } from '../src/review.js';
+import { approvedText, blueprintFiles, overlaps } from '../src/review.js';
 import { claudeArgs, LoopWatch, streamText } from '../src/runner.js';
 import { detectCheck, sandboxProfile, verifyRun } from '../src/verify.js';
 import { NOW, nowSec, useTempHome } from './helpers.js';
@@ -169,5 +169,17 @@ describe('report with the independent check', () => {
     const text = formatReport([c], null, () => ({ files: [], questions: [] }));
     expect(text).toContain("the tests fail when Chompyy runs them");
     expect(text).toContain('✗ npm test exited with 1 (run by Chompyy, not the agent)');
+  });
+});
+
+describe('approving a run card says two lines at most', () => {
+  it('just the approval when nothing overlaps', () => {
+    expect(approvedText('54', [])).toBe("✅ #54 approved. Runs when you're away.");
+  });
+
+  it('one line for every overlap together, most shared file first', () => {
+    const seven = Array.from({ length: 7 }, (_, i) => ({ files: i === 3 ? ['cli/STYLE.md', 'cli/src/cli.ts'] : i === 5 ? ['cli/STYLE.md'] : ['cli/src/cli.ts'] }));
+    expect(approvedText('54', seven)).toBe("✅ #54 approved. Runs when you're away.\nShares cli.ts and STYLE.md with 7 waiting cards. If they clash at Keep, Chompyy fits them together.");
+    expect(approvedText('54', [{ files: ['a.ts', 'b.ts', 'c.ts'] }]).split('\n')[1]).toBe('Shares a.ts, b.ts and more with 1 waiting card. If they clash at Keep, Chompyy fits them together.');
   });
 });

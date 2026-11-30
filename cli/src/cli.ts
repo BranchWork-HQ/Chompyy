@@ -19,7 +19,7 @@ import { chompyyHome, homePath } from './home.js';
 import { loadSnapshot, mergeSnapshot, parseStatusline, saveSnapshot, statusLineText, statusText as baseStatusText, windowView, type Snapshot } from './quota.js';
 import { loadSamples } from './pacing.js';
 import { cardsSince, formatReport, lastReportAt, markReported, morningLine, rateCard, readTaste } from './report.js';
-import { changedFiles, diffCard, keepCard, overlaps, questionsOf, undoCard } from './review.js';
+import { approvedText, changedFiles, diffCard, keepCard, overlaps, questionsOf, undoCard } from './review.js';
 import { CappedText, ClaudeRunner, claudeAvailable } from './runner.js';
 import { branchOf, commitLeftovers, gitRoot, planWorkspace, prepareWorkspace } from './workspace.js';
 import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea, recordCliLocation } from './appstate.js';
@@ -887,10 +887,7 @@ async function main(argv: string[]): Promise<void> {
         else delete c.permissions;
         return c;
       });
-      console.log(`✅ #${card.id} approved: ${card.title}${card.permissions?.length ? `\n   allowed: ${card.permissions.join(', ')}` : ''}`);
-      for (const o of overlaps(card, loadBoard().cards)) {
-        console.log(`   ⚠️  #${o.id} "${o.title}" may touch the same files (${o.files.slice(0, 3).join(', ')}). Keeping both can conflict; Run again fixes that.`);
-      }
+      console.log(approvedText(card.id, overlaps(card, loadBoard().cards)));
       return;
     }
     case 'drop': {
