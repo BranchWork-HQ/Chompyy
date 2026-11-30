@@ -60,7 +60,7 @@ Quota
   chompyy advise [--json]       turn detect's findings into suggested cards to approve or drop: settings changes are
                                 applied (backed up, undoable) once no Claude Code session is active; habits are tracked
   chompyy advise apply          apply approved settings advice now, if no session has been active for 10 minutes
-  chompyy worked [--json]       did it work? measure each approved advice card against the check on its card
+  chompyy worked [--all] [--json]   did it work? measure each approved advice card against the check on its card
   chompyy worked --share        the same as a summary to paste (no project, skill or file names)
   chompyy suggest [repo] [--force]   a few tasks for a repo from its docs, issues and TODOs, as suggested cards
                                 (one model call; waits for an active 5-hour window unless --force)
@@ -1105,7 +1105,7 @@ async function main(argv: string[]): Promise<void> {
       }
       if (values.json) return json({ cards: cards.map((c) => ({ id: c.id, title: c.title, rule: c.advice!.rule, lane: c.advice!.lane, ...c.advice!.result })), nudge: proof });
       if (!cards.length && proof) return console.log(nudgeProofText(proof).join('\n'));
-      return console.log([workedText(cards), ...(proof ? ['', ...nudgeProofText(proof)] : [])].join('\n'));
+      return console.log([workedText(cards, { all: Boolean(values.all) }), ...(proof ? ['', ...nudgeProofText(proof)] : [])].join('\n'));
     }
     case 'suggest': {
       // A few tasks for a repo, from what it wants to become and what its code shows: suggested cards to approve.
