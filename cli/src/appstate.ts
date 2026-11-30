@@ -22,6 +22,7 @@ import { planFor, type PlannedPermission } from './permissions.js';
 import { loadProfile, preflightHosts } from './preflight.js';
 import { gitRoot } from './workspace.js';
 import { writeBlueprintFile } from './blueprint.js';
+import { outboxes } from './send.js';
 
 export interface CardView extends Card {
   files: string[];
@@ -90,6 +91,8 @@ export function appState(board: BoardData, snap: Snapshot | null, config: Config
     },
     gate: budgetGate(snap, config, now),
     cards: board.cards.map((c) => cardView(c, runs)),
+    /** Kept cards only on this Mac, per landing branch: the Done column's Send button. */
+    outbox: outboxes(board.cards),
     coldStart: coldStartState(),
     tasteQuestion: tasteQuestion(),
     taste: tasteState(),

@@ -6,6 +6,8 @@ struct AppState: Decodable {
     let quota: Quota
     let gate: Gate
     let cards: [Card]
+    /// Kept cards only on this Mac, per branch Keep lands on (`chompyy send` puts them in one PR). Older CLIs: none.
+    let outbox: [Outbox]?
     let coldStart: ColdStartState?
     /// Rules waiting for your yes, and the ones in force ("What Chompyy heard from you").
     let taste: TasteState?
@@ -15,6 +17,19 @@ struct AppState: Decodable {
     let quotaRefresh: QuotaRefresh?
     /// Whether cards get a picture after their blueprint (config `pictures`). Missing from older CLIs: on.
     let pictures: Bool?
+}
+
+/// Kept cards GitHub's main doesn't have yet, and the PR that carries them, if one was sent.
+struct Outbox: Decodable {
+    struct Kept: Decodable { let id: String; let title: String }
+    struct PR: Decodable { let number: Int; let url: String }
+    let repo: String
+    let branch: String
+    let base: String
+    let cards: [Kept]
+    /// The ones the PR doesn't carry yet.
+    let fresh: [Kept]
+    let pr: PR?
 }
 
 struct DreamState: Decodable {
