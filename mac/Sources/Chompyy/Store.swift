@@ -146,7 +146,8 @@ final class Store: ObservableObject {
         if !ok, selectedCardID == nil { selectedCardID = id }
     }
 
-    /// Send kept cards: one PR on GitHub with every kept card only on this Mac, then its page opens to merge it.
+    /// Send kept cards: one PR on GitHub per kept card only on this Mac, then the PR (or the list of them) opens to merge.
+    /// Pressed again, it checks GitHub: once every card is merged there, your main moves to match GitHub's.
     func sendKept() async {
         busy.insert("send")
         defer { busy.remove("send") }

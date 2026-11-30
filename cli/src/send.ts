@@ -1,7 +1,9 @@
 // Send kept cards (2026-11-30). Keep merges a card into your local main and stops there, so kept work only
-// reached GitHub when someone pushed it by hand (five cards sat on one Mac that way). Send puts every kept card
-// that GitHub's main doesn't have into one pull request, from Chompyy's own branch chompyy/kept-<main>, for you
-// to merge on GitHub. It never pushes main itself. Sending again with more kept cards updates the same PR.
+// reached GitHub when someone pushed it by hand (five cards sat on one Mac that way). Send gives every kept card
+// GitHub's main doesn't have its own pull request, from Chompyy's branch chompyy/card-<id> holding the card's own
+// commits, so you merge, skip or revert each card alone on GitHub. (It was one PR for all of them until the user
+// asked for one per card, 2026-11-30.) It never pushes main itself. Once every kept card is on GitHub's main, Send
+// moves your main to match it, so the two don't drift apart.
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -28,27 +30,31 @@ export interface Kept {
   title: string;
 }
 
+/** A kept card GitHub's base doesn't have yet. */
+export interface KeptCard extends Kept {
+  /** The card's own work: the second parent of Keep's merge. Its PR is made of this. */
+  tip: string;
+  /** Its PR from the last Send. */
+  pr: { number: number; url: string } | null;
+}
+
 /** Kept cards on the branch Keep lands on that GitHub's copy of it doesn't have yet. */
 export interface Outbox {
   repo: string;
   /** The local branch kept cards landed on. */
   branch: string;
   remote: string;
-  /** The branch on GitHub the PR merges into. */
+  /** The branch on GitHub the PRs merge into. */
   base: string;
-  /** Chompyy's branch on GitHub that carries them. */
-  sendBranch: string;
   /** Kept cards GitHub's base doesn't have, oldest first. */
-  cards: Kept[];
-  /** Of those, the ones the PR doesn't carry yet (all of them before the first Send). */
-  fresh: Kept[];
-  /** Your own commits on the branch that aren't from a card. They go in the PR too. */
+  cards: KeptCard[];
+  /** Of those, the ones without a PR yet (all of them before the first Send). */
+  fresh: KeptCard[];
+  /** Your own commits on the branch that aren't from a card. Send doesn't carry them. */
   own: number;
-  /** The PR from the last Send, while it carries cards GitHub's base doesn't have. */
-  pr: { number: number; url: string } | null;
 }
 
-interface Sent {
+interface SentCard {
   number: number;
   url: string;
   tip: string;
@@ -59,6 +65,10 @@ const sentPath = () => homePath('sent.json');
 /** The repo's one .git folder, as a real path: every folder of the repo (and /var vs /private/var) agrees on it. */
 const commonDir = (repo: string) => realpathSync(resolve(repo, git(repo, ['rev-parse', '--git-common-dir'])));
 const sentKey = (repo: string, branch: string) => `${commonDir(repo)}\n${branch}`;
+/** The PRs Send opened for this branch, by card id (a record from before per-card PRs has none). */
+const sentCards = (repo: string, branch: string): Record<string, SentCard> =>
+  (readJson<Record<string, { cards?: Record<string, SentCard> }>>(sentPath(), {})[sentKey(repo, branch)]?.cards ?? {});
+export const cardBranch = (id: string) => `chompyy/card-${id}`;
 
 /** The branches kept cards landed on: one per repo and branch, however many folders the repo has. */
 export function landings(cards: Card[]): { repo: string; branch: string }[] {
@@ -94,23 +104,33 @@ export function outbox(repo: string, branch: string): Outbox | null {
   return outboxAt(repo, branch, up.remote, up.base, tip);
 }
 
+/**
+ * Keep's merges on the branch's own line (first parent) whose card isn't on GitHub's base yet. A card counts as
+ * there once its own commits are, however they got there: its PR, or an older Send that carried all of main.
+ */
+function unsentKeeps(repo: string, tip: string, upstream: string): Omit<KeptCard, 'pr'>[] {
+  const keeps = git(repo, ['log', '--first-parent', '--merges', '--reverse', '--format=%P%x09%s', tip, `^${upstream}`])
+    .split('\n')
+    .flatMap((line) => {
+      const tab = line.indexOf('\t');
+      const parents = line.slice(0, tab).split(' ');
+      const m = KEEP.exec(line.slice(tab + 1));
+      return m && parents[1] ? [{ id: m[1]!, title: m[2]!, tip: parents[1] }] : [];
+    });
+  if (!keeps.length) return [];
+  const missing = new Set(git(repo, ['rev-list', ...keeps.map((k) => k.tip), `^${upstream}`]).split('\n'));
+  return keeps.filter((k) => missing.has(k.tip));
+}
+
 function outboxAt(repo: string, branch: string, remote: string, base: string, tip: string): Outbox {
-  const sendBranch = `chompyy/kept-${base}`;
   const upstream = `refs/remotes/${remote}/${base}`;
-  const sent = tryGit(repo, ['rev-parse', '--verify', '-q', `refs/remotes/${remote}/${sendBranch}`]);
-  // Keep's merges sit on the branch's own line (first parent); a card's work commits hang off them.
-  const keeps = (not: string[]) =>
-    git(repo, ['log', '--first-parent', '--merges', '--reverse', '--format=%s', tip, ...not.map((r) => `^${r}`)])
-      .split('\n')
-      .map((s) => KEEP.exec(s))
-      .filter((m): m is RegExpExecArray => m !== null)
-      .map((m) => ({ id: m[1]!, title: m[2]! }));
-  const cards = keeps([upstream]);
-  const fresh = sent ? keeps([upstream, sent]) : cards;
+  const sent = sentCards(repo, branch);
+  const cards = unsentKeeps(repo, tip, upstream).map((k) => {
+    const rec = sent[k.id];
+    return { ...k, pr: rec && rec.tip === k.tip ? { number: rec.number, url: rec.url } : null };
+  });
   const own = Number(git(repo, ['rev-list', '--count', '--first-parent', '--no-merges', tip, `^${upstream}`]));
-  const rec = readJson<Record<string, Sent>>(sentPath(), {})[sentKey(repo, branch)];
-  const pr = rec && fresh.length < cards.length ? { number: rec.number, url: rec.url } : null;
-  return { repo, branch, remote, base, sendBranch, cards, fresh, own, pr };
+  return { repo, branch, remote, base, cards, fresh: cards.filter((c) => !c.pr), own };
 }
 
 /** Every landing branch with kept cards GitHub doesn't have, for the app (`chompyy state`). */
@@ -148,26 +168,23 @@ export function githubRepo(url: string): string | null {
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const fileList = (files: string[]) => files.slice(0, 3).join(', ') + (files.length > 3 ? ` and ${files.length - 3} more` : '');
 
 /** No "#31" in GitHub text: GitHub would link card 31 to its own PR or issue #31. */
-export function prTitle(cards: Kept[]): string {
-  if (cards.length === 1) return `Kept card ${cards[0]!.id}: ${cards[0]!.title}`;
-  const ids = cards.map((c) => c.id);
-  if (ids.length > 5) return `Kept cards ${ids.slice(0, 5).join(', ')} and ${ids.length - 5} more`;
-  return `Kept cards ${ids.slice(0, -1).join(', ')} and ${ids.at(-1)}`;
+export function prTitle(card: Kept): string {
+  return `Kept card ${card.id}: ${card.title}`;
 }
 
-export function prBody(o: Pick<Outbox, 'cards' | 'own' | 'branch' | 'base'>, checks: (id: string) => string | null): string {
+export function prBody(
+  card: Kept,
+  o: { base: string; branch: string; checks: string | null; after: { id: string; pr: number } | null; clash: string[] },
+): string {
   const lines = [
-    `Merge this to land ${plural(o.cards.length, 'card')} kept with Chompyy on ${o.base}. Each one is already on ${o.branch} on the Mac that sent it.`,
-    '',
-    ...o.cards.map((c) => {
-      const result = checks(c.id);
-      return `- card ${c.id}: ${c.title}${result ? ` · ${result}` : ''}`;
-    }),
+    `Merge this to land card ${card.id} on ${o.base}: ${card.title}${o.checks ? ` (${o.checks})` : ''}. It is already on ${o.branch} on the Mac that sent it, kept with Chompyy.`,
   ];
-  if (o.own) lines.push('', `Also carries ${plural(o.own, 'commit')} of your own from ${o.branch}.`);
-  lines.push('', 'Sending again with more kept cards updates this PR (`chompyy send`).');
+  if (o.after) lines.push('', `It was built on card ${o.after.id}: merge PR #${o.after.pr} first. Until then this PR shows that card's changes too.`);
+  if (o.clash.length) lines.push('', `It clashes with ${o.base} in ${fileList(o.clash)}: resolve that here before merging.`);
+  lines.push('', 'Each kept card gets its own PR, so you can merge or revert it alone (`chompyy send`).');
   return lines.join('\n');
 }
 
@@ -191,58 +208,111 @@ export interface SendResult {
   url: string | null;
 }
 
-/** Send one landing branch: fetch GitHub's base, check for clashes, push Chompyy's branch, open or update the PR. */
+/** The folder that has `branch` checked out, if any. */
+function folderWith(repo: string, branch: string): string | null {
+  for (const b of git(repo, ['worktree', 'list', '--porcelain']).split('\n\n')) {
+    const dir = b.match(/^worktree (.+)$/m)?.[1];
+    if (dir && b.includes(`\nbranch refs/heads/${branch}`)) return dir;
+  }
+  return null;
+}
+
+/**
+ * Every kept card is on GitHub's base: move your branch there when that loses nothing, so the two don't drift apart.
+ * With per-card PRs GitHub merges each card's own commits, and Keep's merges stay on your branch only.
+ */
+function catchUp(repo: string, branch: string, upstream: string, base: string, tip: string): SendResult {
+  const done = `Nothing to send: GitHub's ${base} has every kept card already`;
+  const there = git(repo, ['rev-parse', upstream]);
+  if (tip === there) return { message: `${done}.`, url: null };
+  const own = Number(git(repo, ['rev-list', '--count', '--first-parent', '--no-merges', tip, `^${upstream}`]));
+  if (own) return { message: `${done}. Push your own ${plural(own, 'commit')} on ${branch} yourself: Send only carries kept cards.`, url: null };
+  // Your branch may only add Keep's merges: merged into GitHub's base, it would change nothing.
+  const merged = tryGit(repo, ['merge-tree', '--write-tree', upstream, tip])?.split('\n')[0];
+  if (merged !== git(repo, ['rev-parse', `${upstream}^{tree}`])) return { message: `${done}. Your ${branch} differs from GitHub's: run git pull there.`, url: null };
+  const folder = folderWith(repo, branch);
+  try {
+    if (folder) git(folder, ['reset', '-q', '--keep', there]); // keeps your unsaved changes; refuses if they'd clash
+    else git(repo, ['update-ref', `refs/heads/${branch}`, there, tip]);
+  } catch (e) {
+    return { message: `${done}. Your ${branch} couldn't move to GitHub's: ${(e as Error).message.split('\n')[0]}`, url: null };
+  }
+  return { message: `${done}: your ${branch} now matches GitHub's.`, url: null };
+}
+
+/** Send one landing branch: fetch GitHub's base, then push each kept card's branch and open or update its PR. */
 export function sendOne(repo: string, branch: string, cards: Card[], deps: SendDeps): SendResult {
   const up = upstreamOf(repo, branch);
   if (!up) throw new Error(`Link ${branch} to GitHub first (git branch -u origin/${branch}): it has no branch there to merge into. Nothing was sent.`);
   const { remote, base } = up;
   const slug = githubRepo(tryGit(repo, ['config', `remote.${remote}.url`]) ?? '');
   if (!slug) throw new Error(`Send works with GitHub only, and ${remote} isn't on GitHub. Nothing was sent.`);
-  const sendBranch = `chompyy/kept-${base}`;
-  const sendRef = `refs/remotes/${remote}/${sendBranch}`;
-  // GitHub's latest first, so the list and the clash check are about what is there now.
-  git(repo, ['fetch', '-q', remote, `+refs/heads/${base}:refs/remotes/${remote}/${base}`]);
-  try {
-    git(repo, ['fetch', '-q', remote, `+refs/heads/${sendBranch}:${sendRef}`]);
-  } catch {
-    tryGit(repo, ['update-ref', '-d', sendRef]); // gone on GitHub (deleted after its PR merged)
-  }
+  const upstream = `refs/remotes/${remote}/${base}`;
+  // GitHub's latest first, so what's sent is about what is there now. Card branches merged and deleted drop out.
+  git(repo, ['fetch', '-q', remote, `+refs/heads/${base}:${upstream}`]);
+  tryGit(repo, ['fetch', '-q', '--prune', remote, `+refs/heads/chompyy/card-*:refs/remotes/${remote}/chompyy/card-*`]);
   const tip = git(repo, ['rev-parse', `refs/heads/${branch}`]);
   const o = outboxAt(repo, branch, remote, base, tip);
-  if (!o.cards.length) return { message: `Nothing to send: GitHub's ${base} has every kept card already.`, url: null };
-  const clash = clashFiles(repo, `refs/remotes/${remote}/${base}`, tip);
-  if (clash.length) {
-    const files = clash.slice(0, 3).join(', ') + (clash.length > 3 ? ` and ${clash.length - 3} more` : '');
-    throw new Error(`Merge ${remote}/${base} into your ${branch} first: kept cards clash with it in ${files}.\nNothing was sent.`);
-  }
+  if (!o.cards.length) return catchUp(repo, branch, upstream, base, tip);
   try {
     deps.gh(repo, ['auth', 'status']);
   } catch {
     throw new Error("Install GitHub's gh and sign in first: brew install gh, then gh auth login.\nNothing was sent.");
   }
-  const lease = tryGit(repo, ['rev-parse', '--verify', '-q', sendRef]) ?? '';
-  git(repo, ['push', '-q', `--force-with-lease=refs/heads/${sendBranch}:${lease}`, remote, `${tip}:refs/heads/${sendBranch}`]);
-  tryGit(repo, ['update-ref', sendRef, tip]);
 
+  const open = new Map(
+    (JSON.parse(deps.gh(repo, ['pr', 'list', '--repo', slug, '--state', 'open', '--json', 'number,url,headRefName', '--limit', '200']) || '[]') as { number: number; url: string; headRefName: string }[]).map(
+      (p) => [p.headRefName, { number: p.number, url: p.url }],
+    ),
+  );
   const byId = new Map(cards.map((c) => [c.id, c]));
-  const title = prTitle(o.cards);
-  const body = prBody(o, (id) => checksOf(byId.get(id)));
-  const open = JSON.parse(deps.gh(repo, ['pr', 'list', '--repo', slug, '--head', sendBranch, '--state', 'open', '--json', 'number,url', '--limit', '1']) || '[]') as { number: number; url: string }[];
-  let pr = open[0];
-  if (pr) {
-    deps.gh(repo, ['pr', 'edit', String(pr.number), '--repo', slug, '--title', title, '--body-file', '-'], body);
-  } else {
-    const url = deps.gh(repo, ['pr', 'create', '--repo', slug, '--base', base, '--head', sendBranch, '--title', title, '--body-file', '-'], body).split('\n').pop()!.trim();
-    pr = { number: Number(/\/pull\/(\d+)/.exec(url)?.[1] ?? 0), url };
+  const sent: { card: KeptCard; pr: { number: number; url: string }; isNew: boolean; clash: string[] }[] = [];
+  const errors: string[] = [];
+  const all = readJson<Record<string, { cards?: Record<string, SentCard> }>>(sentPath(), {});
+  const rec = (all[sentKey(repo, branch)] = { cards: { ...(all[sentKey(repo, branch)]?.cards ?? {}) } });
+  for (const [i, card] of o.cards.entries()) {
+    const head = cardBranch(card.id);
+    const remoteRef = `refs/remotes/${remote}/${head}`;
+    try {
+      // Built on an earlier kept card that isn't on GitHub yet (it started from your main): its PR carries that
+      // card's commits too until that one merges. Based on main still, so merging it can never land elsewhere.
+      const reach = new Set(git(repo, ['rev-list', card.tip, `^${upstream}`]).split('\n'));
+      const before = o.cards.slice(0, i).filter((e) => reach.has(e.tip)).at(-1);
+      const beforePr = before && (sent.find((s) => s.card.id === before.id)?.pr ?? open.get(cardBranch(before.id)));
+      const clash = clashFiles(repo, upstream, card.tip);
+      const there = tryGit(repo, ['rev-parse', '--verify', '-q', remoteRef]);
+      if (there !== card.tip) {
+        git(repo, ['push', '-q', `--force-with-lease=refs/heads/${head}:${there ?? ''}`, remote, `${card.tip}:refs/heads/${head}`]);
+        tryGit(repo, ['update-ref', remoteRef, card.tip]);
+      }
+      const body = prBody(card, { base, branch, checks: checksOf(byId.get(card.id)), after: before && beforePr ? { id: before.id, pr: beforePr.number } : null, clash });
+      let pr = open.get(head);
+      const isNew = !pr;
+      if (pr) {
+        if (there !== card.tip) deps.gh(repo, ['pr', 'edit', String(pr.number), '--repo', slug, '--body-file', '-'], body);
+      } else {
+        const url = deps.gh(repo, ['pr', 'create', '--repo', slug, '--base', base, '--head', head, '--title', prTitle(card), '--body-file', '-'], body).split('\n').pop()!.trim();
+        pr = { number: Number(/\/pull\/(\d+)/.exec(url)?.[1] ?? 0), url };
+      }
+      rec.cards[card.id] = { number: pr.number, url: pr.url, tip: card.tip, at: deps.now().toISOString() };
+      sent.push({ card, pr, isNew, clash });
+    } catch (e) {
+      errors.push(`card ${card.id}: ${(e as Error).message.split('\n')[0]}`);
+    }
   }
-  const all = readJson<Record<string, Sent>>(sentPath(), {});
-  all[sentKey(repo, branch)] = { number: pr.number, url: pr.url, tip, at: deps.now().toISOString() };
   writeJson(sentPath(), all);
+  if (!sent.length) throw new Error(`Nothing was sent: ${errors[0]}`);
 
-  const lead = `Merge PR #${pr.number} on GitHub`;
-  if (!open[0]) return { message: `${lead} to land ${plural(o.cards.length, 'kept card')} on ${base}.\n${pr.url}`, url: pr.url };
-  if (!o.fresh.length) return { message: `${lead}: it already has all ${plural(o.cards.length, 'kept card')}.\n${pr.url}`, url: pr.url };
-  return { message: `${lead}: added ${plural(o.fresh.length, 'kept card')}, ${o.cards.length} in all.\n${pr.url}`, url: pr.url };
+  const clashing = sent.filter((s) => s.clash.length).length;
+  const fresh = sent.filter((s) => s.isNew).length;
+  const url = sent.length === 1 ? sent[0]!.pr.url : `https://github.com/${slug}/pulls?q=${encodeURIComponent('is:pr is:open "Kept card" in:title')}`;
+  const what = sent.length === 1 ? `PR #${sent[0]!.pr.number}` : `${sent.length} PRs`;
+  const how = sent.length === 1 ? ` to land kept card ${sent[0]!.card.id} on ${base}` : `, one per kept card, to land them on ${base}`;
+  const news = fresh === sent.length ? '' : fresh ? ` (${fresh} new)` : sent.length === 1 ? ' (sent before)' : ' (all sent before)';
+  const notes = [clashing ? `${plural(clashing, 'clashes', 'clash')} with ${base}: resolve on GitHub` : '', errors.length ? `${plural(errors.length, 'card')} not sent: ${errors[0]}` : '']
+    .filter(Boolean)
+    .join('; ');
+  return { message: `Merge ${what} on GitHub${how}${news}${notes ? `. ${notes}` : ''}.\n${url}`, url };
 }
 
 /** `chompyy send`: every landing branch with kept cards GitHub doesn't have. */
@@ -252,18 +322,9 @@ export function sendKept(cards: Card[], deps: Partial<SendDeps> = {}): SendResul
   if (!ls.length) return { message: 'Nothing to send: keep a card first.', url: null };
   const linked = ls.filter((l) => upstreamOf(l.repo, l.branch));
   if (!linked.length) throw new Error(`Link ${ls[0]!.branch} to GitHub first (git branch -u origin/${ls[0]!.branch}): it has no branch there to merge into. Nothing was sent.`);
-  // Skip repos whose kept cards were all on GitHub at the last fetch (no network for those). Never fetched: ask.
-  const due = linked.filter((l) => {
-    try {
-      const o = outbox(l.repo, l.branch);
-      return o === null || o.cards.length > 0;
-    } catch {
-      return true;
-    }
-  });
   const results: SendResult[] = [];
   const errors: string[] = [];
-  for (const l of due) {
+  for (const l of linked) {
     try {
       results.push(sendOne(l.repo, l.branch, cards, d));
     } catch (e) {
@@ -271,7 +332,7 @@ export function sendKept(cards: Card[], deps: Partial<SendDeps> = {}): SendResul
     }
   }
   const sent = results.filter((r) => r.url);
-  if (errors.length && !sent.length) throw new Error(errors[0]);
+  if (errors.length && !results.length) throw new Error(errors[0]);
   if (!sent.length) return results[0] ?? { message: 'Nothing to send: GitHub has every kept card already.', url: null };
   return { message: [...sent.map((r) => r.message), ...errors].join('\n'), url: sent[0]!.url };
 }

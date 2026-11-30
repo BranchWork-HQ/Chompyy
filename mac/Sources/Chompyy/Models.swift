@@ -19,17 +19,16 @@ struct AppState: Decodable {
     let pictures: Bool?
 }
 
-/// Kept cards GitHub's main doesn't have yet, and the PR that carries them, if one was sent.
+/// Kept cards GitHub's main doesn't have yet, each with its own PR once sent.
 struct Outbox: Decodable {
-    struct Kept: Decodable { let id: String; let title: String }
     struct PR: Decodable { let number: Int; let url: String }
+    struct Kept: Decodable { let id: String; let title: String; let pr: PR? }
     let repo: String
     let branch: String
     let base: String
     let cards: [Kept]
-    /// The ones the PR doesn't carry yet.
+    /// The ones without a PR yet.
     let fresh: [Kept]
-    let pr: PR?
 }
 
 struct DreamState: Decodable {

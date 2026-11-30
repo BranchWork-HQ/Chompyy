@@ -100,7 +100,7 @@ Back
   chompyy report [--all]        what ran, and the one thing to do about each
   chompyy diff <id>             the change it made
   chompyy keep <id>             merge its branch into the branch it started from (and update the live app, if set)
-  chompyy send [--json]         open one PR on GitHub with every kept card GitHub's main doesn't have yet
+  chompyy send [--json]         open one PR on GitHub per kept card GitHub's main doesn't have yet
   chompyy refresh [<id>]        bring cards in review up to date with main (Chompyy does this by itself after each Keep)
   chompyy undo <id>             throw it away (removes its branch; yours are untouched)
   chompyy answer <id>           answer the run's questions (stdin); the card goes back to approved
@@ -1220,7 +1220,7 @@ async function main(argv: string[]): Promise<void> {
       return;
     }
     case 'send': {
-      // Kept cards live on your local main only; this opens (or updates) one PR with them. Main itself is never pushed.
+      // Kept cards live on your local main only; this opens (or updates) one PR per card. Main itself is never pushed.
       const sent = sendKept(loadBoard().cards);
       console.log(args.includes('--json') ? JSON.stringify(sent) : sent.message);
       return;
