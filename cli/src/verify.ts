@@ -144,13 +144,17 @@ export async function verifyRun(opts: VerifyOptions): Promise<Verified> {
   }
 }
 
+// Enough for a whole test run: the names of failing tests are read from it, and a 20k tail cut off the first
+// failures of a run with a dozen (each prints its stack), so they looked new on the card (2026-11-30).
+const MAX_OUTPUT = 2_000_000;
+
 export function run(argv: string[], cwd: string, env: NodeJS.ProcessEnv, timeoutMs: number): Promise<{ code: number | null; output: string; timedOut: boolean }> {
   return new Promise((resolve, reject) => {
     const child = spawn(argv[0]!, argv.slice(1), { cwd, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     let output = '';
     let timedOut = false;
     const add = (d: Buffer) => {
-      output = (output + d.toString()).slice(-20_000);
+      output = (output + d.toString()).slice(-MAX_OUTPUT);
     };
     child.stdout.on('data', add);
     child.stderr.on('data', add);
