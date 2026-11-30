@@ -16,6 +16,12 @@ const reply = (at: number, read: number, write = 0, o: { sidechain?: boolean } =
     message: { usage: { input_tokens: 3, cache_read_input_tokens: read, cache_creation_input_tokens: write } },
   });
 
+/** A compaction as Claude Code writes it: `manual` is your /compact, `auto` its own (idle compaction, about 54 minutes into a break). */
+const compaction = (at: number, trigger: 'manual' | 'auto') => [
+  JSON.stringify({ type: 'system', subtype: 'compact_boundary', timestamp: new Date(at).toISOString(), content: 'Conversation compacted', compactMetadata: { trigger, preTokens: 180_000 } }),
+  JSON.stringify({ type: 'user', isCompactSummary: true, timestamp: new Date(at).toISOString(), message: { content: 'This session is being continued from a previous conversation.' } }),
+];
+
 function transcript(lines: string[]): string {
   const p = join(dir(), 's1.jsonl');
   writeFileSync(p, lines.join('\n') + '\n');
@@ -45,6 +51,17 @@ describe('the cold-return nudge', () => {
     const small = transcript([reply(T0, 20_000, 1_000)]);
     expect(decide({ session_id: 's1', transcript_path: small, prompt: 'go' }, T0 + 3 * 60 * MIN, []).block).toBe(false);
     expect(decide({ session_id: 's1', transcript_path: join(dir(), 'missing.jsonl'), prompt: 'go' }, T0, []).block).toBe(false);
+  });
+
+  it("lets it through once the conversation was compacted after its last reply: Claude Code's own while you were away, or your /compact", () => {
+    // Nov 30: Claude Code compacted at 17:41; Chompyy still said "rewrites all 242k". The message cost 62k.
+    for (const trigger of ['auto', 'manual'] as const) {
+      const t = transcript([reply(T0 - 90 * MIN, 0, 22_000), reply(T0, 170_000, 10_000), ...compaction(T0 + 54 * MIN, trigger)]);
+      expect(decide({ session_id: 's1', transcript_path: t, prompt: 'carry on' }, T0 + 8 * 60 * MIN, [])).toEqual({ block: false });
+    }
+    // A compaction before the last reply doesn't count: the conversation grew again after it.
+    const grew = transcript([reply(T0 - 90 * MIN, 0, 22_000), ...compaction(T0 - 60 * MIN, 'manual'), reply(T0, 170_000, 10_000)]);
+    expect(decide({ session_id: 's1', transcript_path: grew, prompt: 'carry on' }, T0 + 75 * MIN, []).block).toBe(true);
   });
 
   it('ignores subagent replies when finding the last one', () => {
@@ -81,6 +98,22 @@ describe('what the stops did', () => {
     const text = nudgeText(true, list, T0 + 90 * MIN);
     expect(text).toContain('stopped 2 times. You compacted 1, left or started fresh 1, sent anyway 0.');
     expect(text).toContain('About 323k tokens not written again.');
+  });
+});
+
+describe('what the stops did, when a compaction came in between', () => {
+  const stop = (t: string): NudgeEvent => ({ at: new Date(T0 + 75 * MIN).toISOString(), kind: 'stopped', session: 's1', transcript: t, idleMs: 75 * MIN, context: 180_000, fresh: 22_000 });
+  const sent = (t: string, at: number): NudgeEvent => ({ ...stop(t), at: new Date(at).toISOString(), kind: 'sent' });
+
+  it('counts /compact after a stop as compacted, though the message after it was logged as sent', () => {
+    // Nov 28: stopped, you ran /compact, then sent. The hook still saw the old last reply, so it logged "sent".
+    const t = transcript([reply(T0, 170_000, 10_000), ...compaction(T0 + 77 * MIN, 'manual'), reply(T0 + 86 * MIN, 26_000, 38_000)]);
+    expect(outcomes([stop(t), sent(t, T0 + 86 * MIN)]).map((o) => [o.did, o.saved])).toEqual([['compacted', 142_000]]);
+  });
+
+  it('drops a stop that came after Claude Code had already compacted the conversation: nothing was at stake', () => {
+    const t = transcript([reply(T0, 170_000, 10_000), ...compaction(T0 + 54 * MIN, 'auto'), reply(T0 + 76 * MIN, 26_000, 36_000)]);
+    expect(outcomes([stop(t), sent(t, T0 + 76 * MIN)])).toEqual([]);
   });
 });
 
@@ -131,11 +164,11 @@ describe('installing the hook', () => {
 
 describe('before it goes cold', () => {
   /** A projects folder with one conversation whose last reply was at T0 (file written then too). */
-  function projects(folder = '-Users-me-app', context = 180_000): string {
+  function projects(folder = '-Users-me-app', context = 180_000, after: string[] = []): string {
     const root = dir();
     mkdirSync(join(root, folder));
     const p = join(root, folder, 'abc.jsonl');
-    writeFileSync(p, [reply(T0 - 90 * MIN, 0, 22_000), JSON.stringify({ type: 'user', cwd: '/Users/me/app', message: { content: 'x' } }), reply(T0, context - 10_000, 10_000)].join('\n') + '\n');
+    writeFileSync(p, [reply(T0 - 90 * MIN, 0, 22_000), JSON.stringify({ type: 'user', cwd: '/Users/me/app', message: { content: 'x' } }), reply(T0, context - 10_000, 10_000), ...after].join('\n') + '\n');
     utimesSync(p, new Date(T0), new Date(T0));
     return root;
   }
@@ -154,6 +187,10 @@ describe('before it goes cold', () => {
     expect(goingCold(T0 + 61 * MIN, projects(), [])).toEqual([]);
     expect(goingCold(T0 + 50 * MIN, projects('-Users-me-app', 20_000), [])).toEqual([]);
     expect(goingCold(T0 + 50 * MIN, projects('-private-var-folders-x'), [])).toEqual([]);
+  });
+
+  it('stays quiet once you compacted it: nothing big is left to go cold', () => {
+    expect(goingCold(T0 + 50 * MIN, projects('-Users-me-app', 180_000, compaction(T0 + MIN / 2, 'manual')), [])).toEqual([]);
   });
 
   it('reports each break once and logs it', () => {
@@ -180,6 +217,17 @@ describe('what the warnings did, and the trend', () => {
       ['compacted', 168_000 - 3],
       ['continued', 0],
       ['cold', 0],
+      ['left', 0],
+    ]);
+  });
+
+  it("credits your /compact after a warning even when you came back after it went cold, but not Claude Code's own", () => {
+    const you = transcript([reply(T0, 170_000, 10_000), ...compaction(T0 + 55 * MIN, 'manual'), reply(T0 + 3 * 60 * MIN, 25_000, 35_000)]);
+    const claude = transcript([reply(T0, 170_000, 10_000), ...compaction(T0 + 54 * MIN, 'auto'), reply(T0 + 3 * 60 * MIN, 25_000, 35_000)]);
+    const youLeft = transcript([reply(T0, 170_000, 10_000), ...compaction(T0 + 55 * MIN, 'manual')]);
+    expect(warnOutcomes([you, claude, youLeft].map(warned)).map((o) => [o.did, o.saved])).toEqual([
+      ['compacted', 180_000 - 60_003],
+      ['claude', 0],
       ['left', 0],
     ]);
   });
