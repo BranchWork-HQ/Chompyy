@@ -225,7 +225,7 @@ describe('real strings follow cli/STYLE.md', () => {
 
 // ---------- real strings: every literal in the user-facing files ----------
 
-const FILES = ['nudge', 'history', 'advice', 'detect', 'didwork', 'board', 'cli'].map((f) => fileURLToPath(new URL(`../src/${f}.ts`, import.meta.url)));
+const FILES = ['nudge', 'history', 'advice', 'detect', 'didwork', 'board', 'cli', 'statusline'].map((f) => fileURLToPath(new URL(`../src/${f}.ts`, import.meta.url)));
 /** A rule ID used as data, never shown: `rule: 'C1'`, a key like `S3:synced` or `S2:` + a path. */
 const ID_VALUE = /^[A-Z]\d(?::[\w:@.-]*)?$/;
 
