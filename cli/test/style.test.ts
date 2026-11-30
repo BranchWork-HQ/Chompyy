@@ -10,6 +10,7 @@ import { formatBoard, formatCard, quotaWaitReason, type BoardData, type Card } f
 import { detectText, type DetectResult, type Finding } from '../src/detect.js';
 import { nudgeProofText, shareText, workedText, type AdviceResult, type NudgeProof } from '../src/didwork.js';
 import { coldWarningText, nudgeText, quietText, reasonText, type Outcome } from '../src/nudge.js';
+import { formatReport, tasteCountLine } from '../src/report.js';
 import { BAD } from './fixtures/style-bad.js';
 import { useTempHome } from './helpers.js';
 
@@ -197,6 +198,10 @@ function realTexts(): Text[] {
   add('board formatBoard', 'cli', formatBoard(board));
   add('board formatBoard (empty)', 'cli', formatBoard({ nextId: 1, cards: [] } as unknown as BoardData));
   for (const c of board.cards) add(`board formatCard #${c.id}`, 'cli', formatCard(c));
+  // The report's taste line: shown under the cards, and alone when nothing ran.
+  const tasteLine = tasteCountLine({ total: 4, newWithin7Days: 1 })!;
+  add('report tasteCountLine', 'cli', tasteLine);
+  add('report formatReport (no cards, taste line)', 'cli', formatReport([], null, () => ({ files: [], questions: [] }), { footer: [tasteLine] }));
   add('board quotaWaitReason', 'cli', quotaWaitReason({ known: true, leftPct: 0, resetsAt: NOW.toISOString() } as Parameters<typeof quotaWaitReason>[0]) ?? '');
   return texts;
 }

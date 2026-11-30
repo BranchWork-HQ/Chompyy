@@ -84,6 +84,12 @@ export function morningLine(cards: Card[], taste: { learned: number; retired: nu
   return bits.length ? `Since last time: ${bits.join(' · ')}` : null;
 }
 
+/** "taste: 4 learned, 1 new in the last 7 days". Null when taste.md has no learned lines. */
+export function tasteCountLine(count: { total: number; newWithin7Days: number }): string | null {
+  if (!count.total) return null;
+  return `taste: ${count.total} learned${count.newWithin7Days ? `, ${count.newWithin7Days} new in the last 7 days` : ''}`;
+}
+
 export function formatReport(cards: Card[], since: string | null, facts: (card: Card) => CardFacts, extras: ReportExtras = {}): string {
   const footer = extras.footer?.length ? ['', ...extras.footer] : [];
   if (cards.length === 0) return [since ? 'Nothing new since your last report.' : 'Nothing has run yet.', ...footer].join('\n');
