@@ -91,12 +91,12 @@ export function appState(board: BoardData, snap: Snapshot | null, config: Config
     },
     gate: budgetGate(snap, config, now),
     cards: board.cards.map((c) => cardView(c, runs)),
+    /** Kept cards only on this Mac, per landing branch: the Done column's Send button. */
+    outbox: outboxes(board.cards),
     coldStart: coldStartState(),
     tasteQuestion: tasteQuestion(),
     taste: tasteState(),
     dream: dreamState(config, now),
-    /** Kept cards only on this Mac, per landing branch: the Done column's Send button. */
-    outbox: outboxes(board.cards),
     triggers: { installed: agentInstalled(), lastHour: config.lastHourTrigger, bedtime: config.bedtime, ...loadTriggerState() },
   };
 }

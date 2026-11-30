@@ -6,6 +6,8 @@ struct AppState: Decodable {
     let quota: Quota
     let gate: Gate
     let cards: [Card]
+    /// Kept cards only on this Mac, per branch Keep lands on (`chompyy send` puts them in one PR). Older CLIs: none.
+    let outbox: [Outbox]?
     let coldStart: ColdStartState?
     /// Rules waiting for your yes, and the ones in force ("What Chompyy heard from you").
     let taste: TasteState?
@@ -13,8 +15,6 @@ struct AppState: Decodable {
     let dream: DreamState?
     /// Set only after a forced refresh: what the live quota check did.
     let quotaRefresh: QuotaRefresh?
-    /// Kept cards only on this Mac, per branch Keep lands on (`chompyy send` puts them in one PR). Older CLIs: none.
-    let outbox: [Outbox]?
 }
 
 /// Kept cards GitHub's main doesn't have yet, and the PR that carries them, if one was sent.
