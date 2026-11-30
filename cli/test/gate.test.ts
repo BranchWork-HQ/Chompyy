@@ -69,4 +69,45 @@ describe('budgetGate', () => {
     expect(g.ok).toBe(true);
     expect(g.notes[0]).toMatch(/weekly usage unknown/);
   });
+
+  // Every reason and note pinned word for word (docs/holding-badge.md lists them).
+  it('says each 5h reason in full', () => {
+    expect(budgetGate(null, cfg, NOW).reasons).toEqual(['5h window unknown: no quota snapshot (set up `chompyy statusline`)']);
+    expect(budgetGate(snap(10, undefined, -5), cfg, NOW).reasons).toEqual(["5h window has reset and weekly usage is unknown, so the budget can't be checked"]);
+    expect(budgetGate(snap(95, 50), cfg, NOW).reasons).toEqual(['5h window has 5% left, under the 10% minimum']);
+  });
+
+  it('says each note in full', () => {
+    const day = 86_400;
+    expect(budgetGate(snap(10, 20, -5, 4.5 * day), cfg, NOW).notes[0]).toBe('the 5-hour window has reset: this run starts a fresh one (100% left)');
+    expect(budgetGate(snap(40), cfg, NOW).notes).toEqual(['weekly usage unknown; reserve not checked']);
+    expect(budgetGate(snap(40, 20, 3600, 4.5 * day), cfg, NOW).notes).toEqual(['16% of the week unspent so far (20% used, even pace 36%)']);
+  });
+
+  it('says the weekly pace reasons in full', () => {
+    const day = 86_400;
+    expect(budgetGate(snap(40, 91), cfg, NOW).reasons).toEqual(['weekly usage is 91%, over the 90% hard stop']);
+    expect(budgetGate(snap(40, 40, 3600, 4.5 * day), cfg, NOW).reasons).toEqual(['ahead of pace this week: 40% used, an even pace is 36% by now']);
+  });
+
+  it('closes when a named run model is at 100% of its own weekly limit', () => {
+    const withOpus = (opus: number): Snapshot => ({ ...snap(10, 10), models: { Opus: { usedPct: opus, resetsAt: nowSec + 86_400 } } });
+    const g = budgetGate(withOpus(100), { ...cfg, weeklyPace: false, runModel: 'claude-opus-4' }, NOW);
+    expect(g.ok).toBe(false);
+    expect(g.reasons).toEqual(['weekly Opus limit is used up: running now would spill into paid extra usage']);
+    // a different named model ignores Opus's window
+    expect(budgetGate(withOpus(100), { ...cfg, weeklyPace: false, runModel: 'sonnet' }, NOW).ok).toBe(true);
+    // the default model: over 90% is only a note
+    expect(budgetGate(withOpus(95), { ...cfg, weeklyPace: false, runModel: null }, NOW).notes).toEqual([
+      "weekly Opus usage is 95%; away runs use Claude Code's default model, which may be Opus",
+    ]);
+  });
+
+  it('clamps the week-elapsed % to 0..100', () => {
+    const week = 7 * 86_400_000;
+    expect(weekElapsedPct(week)).toBe(0);
+    expect(weekElapsedPct(2 * week)).toBe(0); // more than a week left (clock skew) is still 0%, not negative
+    expect(weekElapsedPct(0)).toBe(100);
+    expect(weekElapsedPct(-3_600_000)).toBe(100); // past the reset is still 100%, not more
+  });
 });
