@@ -5,7 +5,7 @@ Issue [#1](https://github.com/BranchWork-HQ/Chompyy/issues/1). Stats measured 20
 ## Answer first
 
 1. **The popular tools save little of the bill.** The advertised 60–95 % numbers divide by one payload (one shell command, one reply), not by the bill. Independent tests: caveman −8.5 % output tokens, rtk **+7.6 %** cost at low effort, ponytail −10 % cost (JetBrains, paired A/B); rtk + headroom + caveman stacked = **3.7 %** of a 500-session, $926 bill [E1–E4].
-2. **The bill sits where they don't reach.** In that replay, **42 % was cache writes** and **29 % output**; compressors only touch the other 29 % [E4]. BranchWork's own PR #107 agrees: ~80 % of plain Claude Code's cost was the startup cache write, and a lean harness on a cheap model passed the same 34/34 at 1/39 the cost.
+2. **The bill sits where they don't reach.** In that replay, **42 % was cache writes** and **29 % output**; compressors only touch the other 29 % [E4]. BranchWork's own PR #107 (private) agrees: ~80 % of plain Claude Code's cost was the startup cache write, and a lean harness on a cheap model passed the same 34/34 at 1/39 the cost.
 3. **What does work, with evidence: choosing less** — a cheaper model (PR #107: 39×), fewer tools loaded, and not rediscovering the same repo facts. TokenEconomizer (Microsoft Research + Berkeley, Oct 2026) measured **−18–31 % cost with Pass@1 up** on 277 SWE-bench tasks by learning across sessions [E5].
 4. **The #117 "waste autopsy" niche is taken.** codeburn `optimize` (11.7k ⭐) finds waste, applies fixes with undo and checks each fix's promise later; token-optimizer (2.9k) audits "ghost tokens"; agentacct issues work receipts. A new autopsy would need a different reason to exist.
 5. **The money is moving to routing.** Compressors are cooling (0.3× their average pace); gateways that put any model in any agent are the fastest risers (magpie: 2 months old, 32k ⭐, still 620/day).
@@ -29,7 +29,7 @@ Issue [#1](https://github.com/BranchWork-HQ/Chompyy/issues/1). Stats measured 20
 | **say-less** | shorter replies, less code | 7, two of the largest repos | −8.5 % output, −10 % cost (independent) | real but small; cheap to copy |
 | **compress-input** | shrink tool output before it lands | 15, crowded | 3.7 % of a bill stacked; rtk +7.6 % cost | oversold; cache-breaking can cost more |
 | **retrieve-less** | read the symbol, not the file | 6 | none independent | plausible; serena is the steady one |
-| **startup-tax** | load fewer tools and instructions | 5, small | BranchWork #116: 19.4k → 3.8k startup tokens | **under-served**, hits the 42 % |
+| **startup-tax** | load fewer tools and instructions | 5, small | BranchWork #116 (private): 19.4k → 3.8k startup tokens | **under-served**, hits the 42 % |
 | **cache** | keep the prefix stable, rotate bloated sessions | 2, tiny | cache-fix: up to 20× on resume bugs | **under-served**, hits the 42 % |
 | **route** | cheaper model / effort per task | 11, hot | PR #107: same pass at 1/39 the cost | biggest lever; gateways crowded, *quality-checked* routing isn't |
 | **learn** | don't rediscover; prune what goes unused | 5 | TokenEconomizer −18–31 % (paper) | strongest evidence; one serious player, 1 month old |
@@ -196,7 +196,7 @@ Ranked by evidence for the lever × how empty the space is. Each one is testable
 1. **Check the premise first: is an unused window actually lost?** Only if the **weekly** cap isn't what limits you. If you hit the weekly cap anyway, a window that resets unused loses nothing; the week's total is the real budget. Measure it from your own logs before building: how many weeks hit the weekly cap, and how many 5-hour windows reset with quota left (`codeburn quota` reads both limits).
 2. **The hard part is choosing what's safe to run without you**: work that can't need a decision (tests, refactors with a spec, research, review prep). That is where the Site visit / Quote idea earns its keep: a task approved before you leave has its questions answered.
 3. **Competition is first-party**: Claude Code Routines (scheduled tasks, cloud or local) already run prompts on a cron. The planner's value is deciding *what* and *when* from the quota, not the cron itself.
-4. **Terms**: BranchWork #111 already flagged checking the plan's terms on scheduled warm-start messages before shipping that part.
+4. **Terms**: BranchWork #111 (private) already flagged checking the plan's terms on scheduled warm-start messages before shipping that part.
 
 ### Should it all be merged into one tool?
 
@@ -219,7 +219,7 @@ So the order is #1 (benchmark) first. It turns "the perfect chemistry" from a gu
 | [E4] | 500-session replay, codepointer (2026-06): https://codepointer.dev/p/cutting-llm-token-costs-with-rtk ; summary: https://capitalandcompute.net/blog/claude-code-token-saving-tools-rtk-headroom-caveman/ (one person's data, rtk/caveman estimated from published rates) |
 | [E5] | TokenEconomizer README and project page: https://github.com/microsoft/TokenEconomizer , https://tokeneconomizer.github.io |
 | [E6] | Other comparisons found, not yet read: mindstudio.ai/blog/claude-token-saving-plugins-tested · computingforgeeks.com/reduce-claude-code-token-usage-tools · pasqualepillitteri.it/en/news/7881 · caveman.so/news/caveman-vs-rtk-headroom-context-mode (vendor) |
-| [B] | BranchWork PR #107 (ledger rows 32–37), issue #116 (startup tokens), issue #117 (direction) |
+| [B] | BranchWork, a private repo: PR #107 (ledger rows 32–37), issue #116 (startup tokens), issue #117 (direction) |
 
 ## Not done yet
 

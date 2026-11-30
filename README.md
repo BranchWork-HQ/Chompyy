@@ -1,32 +1,78 @@
-# Chompyy
+<p align="center">
+  <img src="docs/assets/chompyy-demo.gif" alt="Chompyy's cookie watching your cursor" width="420">
+</p>
 
-> **It learns your taste, suggests the tasks you'd want done, and runs them while you're away, so tokens that would reset unused become work waiting for you when you're back.**
+<h1 align="center">Chompyy</h1>
 
-The home of Chompyy, spun out of [BranchWork](https://github.com/BranchWork-HQ/branchwork). For now it holds the research behind it: how to get more done per token with coding agents such as Claude Code, what exists, what actually works when measured, and where there's room left.
+<p align="center"><b>Your Claude plan resets every 5 hours. Chompyy eats what's left.</b></p>
 
-> **Status: early test version.** A CLI ([cli/](cli/README.md)) and a Mac menu bar app ([mac/](mac/README.md)): live quota, board, picture-first blueprints, away runs, review and rating, a taste distiller, and a history cold start that proposes a first taste.md and suggested cards. Next: learning from which suggestions you approve, and suggestions tied to what you're working on now.
+<p align="center">
+  <a href="https://www.npmjs.com/package/chompyy"><img alt="npm" src="https://img.shields.io/npm/v/chompyy"></a>
+  <a href="https://github.com/BranchWork-HQ/Chompyy/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/BranchWork-HQ/Chompyy"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
+</p>
 
-**Try it:** `npm install -g chompyy && chompyy status && chompyy app` (macOS 14+, Claude Code on a Pro/Max/Ultra plan, Node 20+). The tester guide is **[TRY.md](TRY.md)**.
+Chompyy learns your taste, suggests the tasks you'd want done, and runs them while you're away, so tokens that would reset unused become work waiting for you when you're back. It's for Claude Code on a Pro, Max or Ultra plan, on a Mac.
 
-## Why
+**Try it:** `npm install -g chompyy && chompyy app`, or download **[Chompyy.dmg](https://github.com/BranchWork-HQ/Chompyy/releases/latest/download/Chompyy.dmg)**. The tester guide is **[TRY.md](TRY.md)**, and the project site is [branchwork-hq.github.io/Chompyy](https://branchwork-hq.github.io/Chompyy/).
 
-In [branchwork#107](https://github.com/BranchWork-HQ/branchwork/pull/107), a lean harness running a cheap model matched Opus on Aider Polyglot (34/34) at 1/39 of the cost. About 80% of plain Claude Code's cost there was the cache write at startup. So the harness matters more than the model, and most of the bill sits where few tools look.
+> **Early test version.** Expect rough edges. What would have made it a 5? Say so in [Results](https://github.com/BranchWork-HQ/Chompyy/discussions/78) or in a [tester report](https://github.com/BranchWork-HQ/Chompyy/issues/new?template=tester-report.yml).
 
-## Where this is going
+## What it does
 
-**The goal isn't fewer tokens. It's more finished work per weekly allowance, with less back-and-forth.** Heavy users get more out of the allowance they have; light users stop losing what resets unused.
+| | |
+|---|---|
+| **Runs approved tasks while you're away** | Park an idea and Chompyy drafts a **blueprint**: a picture of the goal, what changes, what it won't touch, and how it checks itself. Approve it, press **🌙 I'm away**, and cards run on the part of your window you'd otherwise lose. |
+| **Checks the work itself** | After each card, Chompyy runs your repo's tests on the card and on the main it started from, and tells you only what the card broke. A slow or flaky test doesn't count against the card. |
+| **You decide what lands** | Read what it did, see the change, then **Keep** or **Undo**. Kept cards merge into your branch on your Mac. **Send** gives each one its own pull request on GitHub, so you can merge or revert each card on its own. |
+| **Learns your taste** | Your ratings, keeps, undos and everyday sessions become rules in a `taste.md` you can read and edit. A rule needs evidence from more than one session, and Chompyy asks you before using it. |
+| **Finds what wastes tokens** | It reads your Claude Code sessions on your Mac and turns waste into cards you approve: skills and MCP tools that load every session but never get used, and conversations resumed after the cache went cold. |
+| **Warns before a cold cache** | Live suggestions stop the first message after a long pause and price the cheaper options (`/compact`, `/clear`). The status line shows when the cache goes cold. |
+| **Shows your quota** | The menu bar cookie loses a bite for every ~1/8 of the 5-hour window used. Click it for what's left and the week against an even pace. |
 
-The first product is **Chompyy**, focused on token *utilization*: using capacity in the 5-hour window that would otherwise reset unused. Like codeburn, it's a standalone local app (TypeScript CLI plus a macOS menu bar app) that works with the agents you already have, borrowing from codeburn and Orca (both MIT). Full design: **[research/spec-token-utilization.md](research/spec-token-utilization.md)**. The pieces BranchWork doesn't have yet get merged back there.
+## How a day goes
 
 ```
- day      /later <idea> → blueprint drafted in the background → card parked
-    │     /eat-tokens → "what can I run with what's left?"
- away     /away 1h, bedtime, or the last hour before a reset
-    │     → approved cards run headless on the leftover window
- back     "While you were away": what ran, rate it against its blueprint
-    │
- night    ratings and corrections are distilled into taste.md you can read and edit
+ day      park an idea (+ in the app, or /later) → blueprint drafted → you approve it
+   │
+ away     🌙 I'm away, bedtime, or the last hour before a reset
+   │      → approved cards run on the window you'd lose, each in its own copy of your repo
+   │
+ back     Review: what ran and what Chompyy's own check found → Keep, Undo, rate
+   │      → Send: one pull request per kept card, for you to merge on GitHub
+   │
+ night    ratings and corrections are distilled into taste.md
 ```
+
+## Safe by default
+
+- **Your code:** each card runs in its own copy (`~/.chompyy/worktrees/<id>`, branch `chompyy/<id>`). Nothing reaches your branch until you press Keep, and nothing reaches GitHub until you press Send and merge the PR.
+- **Sandboxed away runs:** no push, no publish, no network from the shell. The agent can't write your repo's `.git`; Chompyy makes the commit after it finishes.
+- **Only capacity you'd lose:** it waits for an active 5-hour window, stops when the window runs low, and never starts a new window just to draft.
+- **Your data stays on your Mac,** in `~/.chompyy/`. Quota is read with Claude Code's saved login only after you press **Allow**, and no message is sent.
+
+Everything it reads, writes and asks first: [TRY.md › Before you install](TRY.md#before-you-install).
+
+## Requirements
+
+- macOS 14 or later, on Apple Silicon or Intel
+- [Claude Code](https://code.claude.com) logged in on a Pro, Max or Ultra plan, with `claude` working in Terminal (away runs use it)
+- Node.js 20 or later for the `chompyy` command (the app brings its own)
+
+## What's in this repo
+
+| Path | What's there |
+|---|---|
+| [cli/](cli/README.md) | The TypeScript CLI that does the work: board, blueprints, away runs, checks, Send, taste, live suggestions. Every command is listed there |
+| [mac/](mac/README.md) | The menu bar app and board window (Swift). It holds no logic; it runs `chompyy` commands |
+| [TRY.md](TRY.md) | The tester guide: install, first card, what it reads and writes, uninstall |
+| [FEATURES.md](FEATURES.md) | Every feature, built and planned, with status and build order |
+| [research/](research/) | The research behind it (below) |
+| [docs/](docs/) | The project site |
+
+## The research behind it
+
+**The goal isn't fewer tokens. It's more finished work per weekly allowance, with less back-and-forth.** Heavy users get more out of the allowance they have, and light users stop losing what resets unused. An earlier benchmark of ours pointed the way: a lean harness running a cheap model matched Opus on Aider Polyglot (34/34) at 1/39 of the cost, and about 80% of plain Claude Code's cost there was the cache write at startup. The harness matters more than the model, and most of the bill sits where few tools look. (That run lives in a private repo.)
 
 | Principle | Why | Evidence |
 |---|---|---|
@@ -37,47 +83,21 @@ The first product is **Chompyy**, focused on token *utilization*: using capacity
 | **Learn only from approved work** | Skills distilled from verified runs help; skills learned without rules hurt | [G4, G5](research/atomic-knowledge.md#g-memory-and-skills-your-skill-distillation-idea) |
 | **Taste on, event memory opt-in** | Your style helps every task; recalling your past in an unrelated chat doesn't | [C3](research/atomic-knowledge.md#c-compression-what-survives-contact-with-agents) |
 
-## Scope
+**Rules for every claim here:** measured, priced at real cache rates, with pass rate alongside cost; every finding cites a source (a paper, a provider doc or a run); and everything stays within provider terms: no relays, reselling or getting around plan limits.
 
-Token saving only, in every direction. Utilization comes first; the rest follow:
-
-- **Window planning (first, Chompyy)**: queue tasks that are safe to run unattended, so subscription quota windows don't reset unused while you're away
-- **Skill distillation**: turn verified successful runs into short skills that cheaper models can follow
-- **Cache cost**: keep the prompt prefix stable and cheap to write, and don't break it
-- **Routing**: send each task to the cheapest model that can do it
-- **Convergence**: combine what the popular tools (rtk, headroom, caveman, ponytail, token-optimizer, codeburn) do well, as a measured policy per task type rather than a stack
-
-## Rules
-
-- Claims are measured: priced at real cache rates, with pass rate alongside cost
-- Every finding cites a source: a paper, a provider doc, or a run
-- Stays within provider terms: no relays, reselling, or getting around plan limits
-
-## What's in this repo
-
-| Path | What's there |
+| Read | What's there |
 |---|---|
-| [cli/](cli/README.md) | The Chompyy MVP CLI (TypeScript): quota from Anthropic's usage endpoint by default (status line as fallback), board, blueprints, away runs in worktrees, report and rating, plus `/later`, `/eat-tokens`, `/away`, `/taste` skills |
-| [FEATURES.md](FEATURES.md) | Every Chompyy feature, built and planned, with status and build order |
-| [research/foundation-codeburn-codexbar.md](research/foundation-codeburn-codexbar.md) | What codeburn and CodexBar do, feature by feature, and which language each part is in |
-| [research/boundary-test-2026-11-16.md](research/boundary-test-2026-11-16.md) | Ten cards pushing Chompyy's edges (network, outside folder, vague, conflicts): what worked, what broke, what changed |
-| [research/feature-inspiration.md](research/feature-inspiration.md) | 100 open-source projects, 10 per Chompyy feature area, with the ideas worth taking |
-| [research/spec-token-utilization.md](research/spec-token-utilization.md) | Chompyy spec draft: board, blueprints, taste, quota reader, away runs, architecture, risks |
-| [research/landscape-2026-11.md](research/landscape-2026-11.md) | The survey: 71 projects in 10 angles, their growth, independent evidence, and the open gaps |
-| [research/atomic-knowledge.md](research/atomic-knowledge.md) | One fact per card (fact → source → harness rule), from provider docs and papers, ending in a minimal-harness sketch and what's still open |
-| [research/feature-convergence.md](research/feature-convergence.md) | headroom, rtk, ponytail, token-optimizer, caveman, codeburn, TokenEconomizer side by side, and the risks of stacking them |
-| [research/papers/papers.md](research/papers/papers.md) | 106 papers on token use, one finding each, linked to the cards |
-| [tools/paper_search.py](tools/paper_search.py) | arXiv search + Semantic Scholar citation counts |
-| [skills/scout-oss-project/](skills/scout-oss-project/SKILL.md) | A skill for agents: profile one new project, or survey a theme, in a shape that compares |
-| [tools/discover.sh](tools/discover.sh) | Wide-net GitHub search (keywords + topics + named lookups) |
-| [tools/repo_stats.py](tools/repo_stats.py) | Stars, age, licence, and the current star rate for any repo |
-| [tools/landscape_tables.py](tools/landscape_tables.py) | Joins a snapshot with [data/angles.tsv](data/angles.tsv) into the survey's tables |
-| [data/snapshots/](data/snapshots/) | Dated stats snapshots; diff two of them for real growth |
+| [spec-token-utilization.md](research/spec-token-utilization.md) | The Chompyy spec: board, blueprints, taste, quota reader, away runs, architecture, risks |
+| [landscape-2026-11.md](research/landscape-2026-11.md) | 71 projects in 10 angles, their growth, independent evidence, and the open gaps |
+| [atomic-knowledge.md](research/atomic-knowledge.md) | One fact per card (fact → source → harness rule), from provider docs and papers |
+| [feature-convergence.md](research/feature-convergence.md) | headroom, rtk, ponytail, token-optimizer, caveman, codeburn and TokenEconomizer side by side, and the risks of stacking them |
+| [feature-inspiration.md](research/feature-inspiration.md) | 100 open-source projects, 10 per feature area, with the ideas worth taking |
+| [foundation-codeburn-codexbar.md](research/foundation-codeburn-codexbar.md) | What codeburn and CodexBar do, feature by feature |
+| [boundary-test-2026-11-16.md](research/boundary-test-2026-11-16.md) | Ten cards pushing Chompyy's edges (network, outside folder, vague, conflicts): what worked and what changed |
+| [papers/papers.md](research/papers/papers.md) | 106 papers on token use, one finding each |
 
-```bash
-tools/discover.sh 150 > /tmp/candidates.tsv                                    # find
-python3 tools/repo_stats.py owner/name >> data/snapshots/$(date +%F).jsonl     # measure
-python3 tools/landscape_tables.py data/snapshots/$(date +%F).jsonl             # tabulate
-```
+The survey tools are in [tools/](tools/) (`discover.sh`, `repo_stats.py`, `landscape_tables.py`, `paper_search.py`; they need `gh`, `jq` and Python 3.9+), with dated snapshots in [data/snapshots/](data/snapshots/) and an agent skill for profiling a project in [skills/scout-oss-project/](skills/scout-oss-project/SKILL.md).
 
-Needs `gh` (logged in), `jq` and Python 3.9+.
+## License
+
+MIT. Code and assets taken from other open-source projects (codeburn, diagram-design and others) keep their notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). To report a security issue, see [SECURITY.md](SECURITY.md).

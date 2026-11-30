@@ -53,8 +53,9 @@ command -v claude && node -v    # want: a path, then v20 or higher
 - Its own folder, `~/.chompyy/`: board, config, logs.
 - One working copy per card in `~/.chompyy/worktrees/<id>`, on a new branch `chompyy/<id>` in your repo.
 - `~/Applications/Chompyy.app`, when you run `chompyy app`. It downloads from GitHub and checks the SHA-256 and code signature before opening.
-- `~/.claude/settings.json`, only when you turn on live suggestions, press **Keep a year of history**, or approve a savings card. It saves a backup first.
+- `~/.claude/settings.json`, only when you turn on live suggestions or the cache timer (`chompyy statusline on`), press **Keep a year of history**, or approve a savings card. It saves a backup first.
 - `~/Library/LaunchAgents/dev.chompyy.tick.plist`, only if you run `chompyy triggers on`.
+- On GitHub, only when you press **Send**: one branch per kept card (`chompyy/card-<id>`) and its pull request, through GitHub's `gh`. Your main is never pushed.
 
 **What it asks first**
 - Keychain: press **Allow**, or run `chompyy quota --allow-keychain`. One exception: if an earlier version already read it because you chose **Always Allow**, Chompyy counts that as yes.
@@ -81,15 +82,16 @@ The board starts with **Let Chompyy get to know you**. Press **Get started**: it
 1. **+ Park an idea**, pick your repo, and write a small task you'd actually want done: *"Add a test for the date parser"*, *"Write a CONTRIBUTING guide from how this repo works"*, *"Make a quiz on chapter 3 of my notes"*.
 2. Open the card. Chompyy drafts a **blueprint**: a picture of the goal, what changes, what it won't touch, and how it checks itself. Not right? **Edit** or **Redraw**. Happy? **Approve**.
 3. **🌙 I'm away → Away for 30m**, and go do something else. The Mac stays awake while it works; keep it plugged in with the lid open.
-4. Come back to the **Review** column. Read what it did, **See the change**, then **Keep** it (merged into your branch) or **Undo** it (thrown away).
+4. Come back to the **Review** column. Read what it did, **See the change**, then **Keep** it (merged into your branch on your Mac) or **Undo** it (thrown away).
 5. **Rate it.** Pick what would have made it a 5. This is how Chompyy learns your taste, and it's the feedback I need most.
+6. **Send it to GitHub** when you like: **Send** at the top of Done opens one pull request per kept card. Merge each on GitHub, then press **Check**, and your main matches GitHub's again.
 
 ## Good to know
 
 - **Your code is safe by default.** Each card runs in its own copy (`~/.chompyy/worktrees/<id>`, branch `chompyy/<id>`). Nothing reaches your branch until you press Keep.
 - **It can't go outward.** Away runs are sandboxed: no push, no publish, no network from the shell, and no web tools (blueprints still search the web while you're there). The agent reads only its own folder and can't write your repo's `.git`; Chompyy makes the commit after it finishes. Set `"awayWeb": true` in config.json to give away runs web search back.
 - **It only uses capacity you'd lose.** It waits for an active 5-hour window, stops when the window runs low, and never starts a new window just to draft.
-- **Everything stays on your Mac** in `~/.chompyy/`. The only calls out are Claude Code itself and the quota check to Anthropic.
+- **Everything stays on your Mac** in `~/.chompyy/`. The only calls out are Claude Code itself, the quota check to Anthropic, and GitHub when you press Send.
 
 ## Tell me how it went
 
@@ -121,4 +123,4 @@ git branch --list 'chompyy/*'                        # see the card branches fir
 git branch -D $(git branch --list 'chompyy/*' --format='%(refname:short)')
 ```
 
-Kept cards are already merged into your branch, so deleting their `chompyy/<id>` branch loses nothing.
+Kept cards are already merged into your branch, so deleting their `chompyy/<id>` branch loses nothing. Branches that Send pushed to GitHub (`chompyy/card-<id>`) go away when you merge their PR with **Delete branch**, or delete them on GitHub.
