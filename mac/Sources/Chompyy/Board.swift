@@ -169,6 +169,9 @@ struct ColumnView: View {
     @State private var parking = false
     /// Same box, opened by clicking the empty Later column's "Nothing here".
     @State private var parkingFromPlaceholder = false
+    /// Review only: a soft glow now and then while cards wait for Keep, so a finished run isn't mistaken for a kept one.
+    @State private var glow = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(column: Column) {
         self.column = column
@@ -219,7 +222,7 @@ struct ColumnView: View {
                     .help("Fold \(column.title) into a thin strip")
                 }
             }
-            Text(column.hint).font(.caption).foregroundStyle(.secondary)
+            Text(hint(all)).font(.caption).foregroundStyle(waiting(all) ? AnyShapeStyle(Brand.dough) : AnyShapeStyle(.secondary))
             ScrollView {
                 LazyVStack(spacing: 10) {
                     ForEach(shown) { card in
@@ -239,6 +242,47 @@ struct ColumnView: View {
         .frame(minWidth: 170, maxWidth: .infinity)
         .padding(10)
         .background(Brand.columnBackground, in: RoundedRectangle(cornerRadius: 14))
+        .overlay {
+            if waiting(all) {
+                RoundedRectangle(cornerRadius: 14)
+                    .strokeBorder(Brand.dough.opacity(glow ? 0.95 : 0.35), lineWidth: glow ? 2 : 1)
+                    .shadow(color: Brand.dough.opacity(glow ? 0.6 : 0), radius: glow ? 12 : 0)
+                    .allowsHitTesting(false)
+            }
+        }
+        .task(id: waiting(all) && !reduceMotion) { await pulse(waiting(all) && !reduceMotion) }
+    }
+
+    /// Run cards sit here until you Keep them: nothing reaches main before that.
+    private func waiting(_ all: [Card]) -> Bool { column == .review && !all.isEmpty }
+
+    private func hint(_ all: [Card]) -> String {
+        guard waiting(all) else { return column.hint }
+        let dates = all.compactMap { c -> Date? in
+            let at = c.run?.finishedAt ?? c.updatedAt
+            return ISO8601DateFormatter.withFractions.date(from: at) ?? ISO8601DateFormatter().date(from: at)
+        }
+        guard let oldest = dates.min() else { return "Keep to land on main" }
+        return "Keep to land on main · since \(Self.day.string(from: oldest))"
+    }
+
+    private static let day: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "MMM d"
+        return f
+    }()
+
+    /// One glow when the board opens, then one every ~12 s while cards wait. With Reduce Motion: the steady outline only.
+    private func pulse(_ on: Bool) async {
+        glow = false
+        guard on else { return }
+        while !Task.isCancelled {
+            withAnimation(.easeInOut(duration: 0.9)) { glow = true }
+            do { try await Task.sleep(for: .seconds(1.2)) } catch { return }
+            withAnimation(.easeInOut(duration: 1.6)) { glow = false }
+            do { try await Task.sleep(for: .seconds(12)) } catch { return }
+        }
     }
 
     /// The dashed "Nothing here" box. In Later only, clicking it opens the Park-an-idea box,

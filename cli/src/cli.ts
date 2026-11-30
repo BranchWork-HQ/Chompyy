@@ -19,7 +19,7 @@ import { chompyyHome, homePath } from './home.js';
 import { loadSnapshot, mergeSnapshot, parseStatusline, saveSnapshot, statusLineText, statusText as baseStatusText, windowView, type Snapshot } from './quota.js';
 import { loadSamples } from './pacing.js';
 import { cardsSince, formatReport, lastReportAt, markReported, morningLine, rateCard, readTaste } from './report.js';
-import { changedFiles, diffCard, keepCard, overlaps, questionsOf, undoCard } from './review.js';
+import { approvedText, changedFiles, diffCard, keepCard, overlaps, questionsOf, undoCard } from './review.js';
 import { CappedText, ClaudeRunner, claudeAvailable } from './runner.js';
 import { branchOf, commitLeftovers, gitRoot, planWorkspace, prepareWorkspace } from './workspace.js';
 import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea, recordCliLocation } from './appstate.js';
@@ -46,6 +46,7 @@ import { adviseText, applyDue, approveAdvice, runAdvise, undoAdvice } from './ad
 import { checkWorked, nudgeProof, nudgeProofText, shareText, workedText } from './didwork.js';
 import { addSuggested, suggestTasks, suggestText } from './suggest.js';
 import { coldWarningText, hookCommand, impact, loadNudges, nudgeInstalled, nudgeText, outcomes, runHook, setNudge, setProjectMode, takeGoingCold } from './nudge.js';
+import { withKeepLock } from './keeplock.js';
 import { formatLive, keepAffectsLive, liveOff, liveSet, liveUpdateLocked, loadLive, startLiveUpdate } from './live.js';
 import { agentInstalled, awayRunning, bedtimeKey, decideTrigger, installAgent, loadTriggerState, markFired, noteTick, parseClock, takeAwayLock, uninstallAgent } from './triggers.js';
 
@@ -320,7 +321,12 @@ async function distillNow(now: Date, force = false): Promise<string> {
 }
 
 /** Keep a card: merge it, record it, update the live app, and bring the other cards in review up to date. */
+/** Keep a card: one Keep at a time (keeplock.ts), whether you pressed it or refresh keeps a card it brought up to date. */
 function keepNow(id: string, now: Date): void {
+  withKeepLock(() => keepLocked(id, now));
+}
+
+function keepLocked(id: string, now: Date): void {
   const kept = getCard(loadBoard(), id);
   const files = changedFiles(kept); // read before Keep removes the branch
   console.log(keepCard(kept));
@@ -887,10 +893,7 @@ async function main(argv: string[]): Promise<void> {
         else delete c.permissions;
         return c;
       });
-      console.log(`✅ #${card.id} approved: ${card.title}${card.permissions?.length ? `\n   allowed: ${card.permissions.join(', ')}` : ''}`);
-      for (const o of overlaps(card, loadBoard().cards)) {
-        console.log(`   ⚠️  #${o.id} "${o.title}" may touch the same files (${o.files.slice(0, 3).join(', ')}). Keeping both can conflict; Run again fixes that.`);
-      }
+      console.log(approvedText(card.id, overlaps(card, loadBoard().cards)));
       return;
     }
     case 'drop': {
@@ -1185,18 +1188,22 @@ async function main(argv: string[]): Promise<void> {
     }
     case 'keep': {
       const id = need(args[0], 'chompyy keep <id>');
-      const card = getCard(loadBoard(), id);
-      const clash = clashOf(card);
-      if (clash) {
-        // Don't hand the clash to you: Chompyy brings the card onto the new main, checks it, then keeps it (refresh.ts).
-        updateBoard((b) => {
-          getCard(b, id).keepWhenRefreshed = true;
-        });
-        startBackground(['refresh', '--clashing'], 'refresh.log');
-        console.log(`#${id} clashes with ${clash.branch} (${clash.files.join(', ')}): other cards were kept since it ran. Chompyy is bringing it up to date and will keep it once its checks pass.`);
-        return;
-      }
-      keepNow(id, now);
+      // The clash check reads main too, so it waits behind a Keep that is still changing main.
+      withKeepLock(() => {
+        const card = getCard(loadBoard(), id);
+        if (card.outcome === 'kept') return console.log(`#${id} is already kept.`);
+        const clash = clashOf(card);
+        if (clash) {
+          // Don't hand the clash to you: Chompyy brings the card onto the new main, checks it, then keeps it (refresh.ts).
+          updateBoard((b) => {
+            getCard(b, id).keepWhenRefreshed = true;
+          });
+          startBackground(['refresh', '--clashing'], 'refresh.log');
+          console.log(`#${id} clashes with ${clash.branch} (${clash.files.join(', ')}): other cards were kept since it ran. Chompyy is bringing it up to date and will keep it once its checks pass.`);
+          return;
+        }
+        keepNow(id, now);
+      });
       return;
     }
     case 'refresh': {
