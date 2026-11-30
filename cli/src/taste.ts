@@ -47,12 +47,20 @@ export function insertUnderHeading(text: string, scope: string, line: string): s
   return rows.join('\n');
 }
 
-/** taste.md for agents: drop the header comment so prompts carry only the preferences. Empty when nothing learned. */
+/**
+ * taste.md for agents: drop the header comment so prompts carry only the preferences. Empty when nothing learned.
+ * A line whose id is retired in preferences.json never reaches a run, even if it was pasted back by hand.
+ */
 export function tasteForPrompt(): string {
   const path = tastePath();
   if (!existsSync(path)) return '';
+  const retired = new Set(loadStore().prefs.filter((p) => p.status === 'retired').map((p) => p.id));
   const lines = readFileSync(path, 'utf8')
     .split('\n')
+    .filter((l) => {
+      const id = l.match(MARK)?.[1];
+      return !id || !retired.has(id);
+    })
     .map((l) => l.replace(/\s+\((learned|from your history)[^)]*\)\s*$/, ''));
   const kept = lines.filter((l) => /^\s*[-*]\s+\S/.test(l) || l.startsWith('## '));
   // Only headings, no preferences: nothing to say.
@@ -501,7 +509,8 @@ export function retirePreference(id: string, now: Date): Preference {
 
 // ---------- taste.md stays in step ----------
 
-const MARK = /\s+·\s+(p\d+)\)\s*$/;
+/** The "· pN)" id at the end of a learned line. Tolerates hand-edit spacing like "·  p3 )". */
+const MARK = /\s*·\s*(p\d+)\s*\)\s*$/;
 
 export function learnedLine(p: Preference, signals: Signal[]): string {
   const byId = new Map(signals.map((s) => [s.id, s]));
