@@ -198,6 +198,43 @@ describe('asking and taste.md', () => {
     expect(formatWhy(p, readSignals())).toMatch(/Retired 2026-11-13: you retired it/);
   });
 
+  it('a retired line pasted back by hand stays out of prompts and is removed again, reason unchanged', () => {
+    withReady();
+    readTaste();
+    writeFileSync(tastePath(), readFileSync(tastePath(), 'utf8') + '- My own line\n');
+    answerPreference('p1', 'yes', NOW);
+    const learned = readFileSync(tastePath(), 'utf8').split('\n').find((l) => l.includes('· p1)'))!;
+    retirePreference('p1', NOW);
+    const before = loadStore().prefs[0]!;
+    expect(before).toMatchObject({ status: 'retired', retiredBecause: 'you retired it' });
+
+    // Pasted back at the top of the section, with sloppy spacing around the id.
+    const sloppy = learned.replace('· p1)', '·   p1 )  ');
+    const text = readFileSync(tastePath(), 'utf8').replace('## Everywhere\n', `## Everywhere\n${sloppy}\n`);
+    writeFileSync(tastePath(), text);
+    expect(tasteForPrompt()).toBe('## Everywhere\n- My own line');
+
+    expect(syncTasteFile(new Date(NOW.getTime() + 86_400_000))).toEqual([]);
+    expect(readFileSync(tastePath(), 'utf8')).not.toContain('p1');
+    expect(readFileSync(tastePath(), 'utf8')).toContain('- My own line');
+    const after = loadStore().prefs[0]!;
+    expect(after).toMatchObject({ status: 'retired', retiredAt: before.retiredAt, retiredBecause: before.retiredBecause });
+    expect(formatWhy(after, readSignals())).toMatch(/Retired 2026-11-13: you retired it\./);
+  });
+
+  it('still reads the id after hand edits: extra spaces and a moved line', () => {
+    withReady();
+    readTaste();
+    answerPreference('p1', 'yes', NOW);
+    const learned = readFileSync(tastePath(), 'utf8').split('\n').find((l) => l.includes('· p1)'))!;
+    const rest = readFileSync(tastePath(), 'utf8').split('\n').filter((l) => l !== learned).join('\n');
+    // Moved under a new heading, with extra spaces: still p1, so it is not retired.
+    writeFileSync(tastePath(), `${rest.trimEnd()}\n\n## penguin\n${learned.replace('· p1)', ' ·  p1  ) ')}\n`);
+    expect(syncTasteFile(NOW)).toEqual([]);
+    expect(loadStore().prefs[0]!.status).toBe('active');
+    expect(tasteForPrompt()).toBe("## penguin\n- Don't add tests unless asked");
+  });
+
   it('"not now" waits for a new card; "never" stops asking', () => {
     withReady();
     answerPreference('p1', 'not-now', NOW);
