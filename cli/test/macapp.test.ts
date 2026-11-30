@@ -117,3 +117,31 @@ describe('chompyy app', () => {
     });
   });
 });
+
+describe('Later and Suggested badge', () => {
+  const swift = readFileSync(new URL('../../mac/Sources/Chompyy/Board.swift', import.meta.url), 'utf8');
+  // The branch chain for Later and Suggested cards, one `if` / `else if` per entry.
+  const chain = swift.slice(swift.indexOf('card.column == "later" || card.column == "suggested"'));
+  const branches = chain.slice(0, chain.indexOf('private func pill')).split('} else ');
+  const at = (text: string) => branches.findIndex((b) => b.includes(`pill("${text}"`));
+
+  it('says Ready only once the picture is drawn and current, or when pictures are off', () => {
+    const ready = branches.filter((b) => b.includes('pill("Ready"'));
+    expect(ready).toHaveLength(2);
+    expect(ready[0]).toContain('card.blueprint != nil && !picturesOn');
+    expect(ready[1]).toContain('card.blueprint != nil && card.picture != nil && card.pictureStale != true');
+  });
+
+  it('warns on a failed picture before Ready, and says Drawing while the picture is pending', () => {
+    expect(branches[at('Picture failed')]).toContain('card.blueprint != nil && card.pictureError != nil');
+    expect(at('Picture failed')).toBeGreaterThan(at('Ready'));
+    expect(at('Picture failed')).toBeLessThan(branches.map((b) => b.includes('pill("Ready"')).lastIndexOf(true));
+    expect(branches[at('Drawing…')]).toContain('if card.blueprint != nil {');
+    expect(at('Drawing…')).toBeLessThan(at('Blueprint failed'));
+  });
+
+  it('gets the pictures setting from chompyy state', () => {
+    expect(readFileSync(new URL('../src/appstate.ts', import.meta.url), 'utf8')).toContain('pictures: config.pictures');
+    expect(swift).toContain('picturesOn: store.state?.pictures ?? true');
+  });
+});

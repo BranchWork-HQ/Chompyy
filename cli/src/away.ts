@@ -321,6 +321,8 @@ export async function runCard(id: string, timeoutMs: number, deps: AwayDeps, tri
   let verified: Verified | undefined;
   let tokens: RunTokens | undefined;
   let log = '';
+  /** Unset when the run failed before the prompt was built. */
+  let tasteApplied: boolean | undefined;
 
   try {
     ws = deps.prepare(card);
@@ -328,7 +330,9 @@ export async function runCard(id: string, timeoutMs: number, deps: AwayDeps, tri
     for (const s of ws.setup ?? []) if (s.source !== 'kept') out(`  deps in ${s.dir}: ${s.source}${s.note ? ` (${s.note})` : ''}`);
     const granted = applyPermissions(card.permissions);
     if (card.permissions?.length) out(`  allowed for this card: ${card.permissions.join(', ')}`);
-    const prompt = taskPrompt(card, ws.dir, (deps.taste ?? tasteForPrompt)(), deps.repoChecks?.(card) ?? []);
+    const taste = (deps.taste ?? tasteForPrompt)();
+    tasteApplied = taste !== '';
+    const prompt = taskPrompt(card, ws.dir, taste, deps.repoChecks?.(card) ?? []);
     const cacheDir = homePath('cache', 'tools');
     mkdirSync(cacheDir, { recursive: true });
     const questionsPath = join(ws.dir, 'QUESTIONS.md');
@@ -436,6 +440,7 @@ export async function runCard(id: string, timeoutMs: number, deps: AwayDeps, tri
     durationMs: finishedMs - startedMs,
     ...cost,
     ...(tokens ? { tokens } : {}),
+    ...(tasteApplied !== undefined ? { tasteApplied } : {}),
   });
   out(`  → ${status} · ${formatDuration(finishedMs - startedMs)}${cost.fiveHourPct !== null ? ` · used ${cost.fiveHourPct}% of the 5h window` : ''} · log ${logPath}`);
   return card.id;

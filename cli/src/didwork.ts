@@ -400,16 +400,18 @@ export function nudgeProofText(p: NudgeProof): string[] {
 const ICON: Record<Verdict, string> = { 'too-early': '⏳', worked: '✅', short: '🟡', 'no-change': '➖', worse: '🔻', 'cant-tell': '❔' };
 
 /** One screen: each fix, its verdict, and the saving by method (never added across methods). */
-export function workedText(cards: Card[]): string {
+export function workedText(cards: Card[], opts: { all?: boolean } = {}): string {
   if (!cards.length) return 'Nothing to measure yet. Approve an advice card: chompyy advise';
   const lines: string[] = [];
-  for (const c of cards) {
-    const r = c.advice!.result;
-    if (!r) continue;
+  // Five at most on one screen (cli/STYLE.md), losses first so a cut never hides one; the totals still count every card.
+  const shown = cards.filter((c) => c.advice!.result).sort((a, b) => Number(b.advice!.result!.verdict === 'worse') - Number(a.advice!.result!.verdict === 'worse'));
+  for (const c of shown.slice(0, opts.all ? undefined : 5)) {
+    const r = c.advice!.result!;
     lines.push(`${ICON[r.verdict]} #${c.id} ${c.title}`, `   ${r.line}`);
     if (r.also) lines.push(`   ${r.also}`);
     if (r.verdict === 'worse' && c.advice!.lane === 'settings') lines.push(`   Put it back: chompyy undo ${c.id}`);
   }
+  if (!opts.all && shown.length > 5) lines.push(`  …and ${shown.length - 5} more: chompyy worked --all`);
   const recount = cards.map((c) => c.advice!.result).filter((r) => r?.method === 'recount' && r.per === 'session start' && r.saved !== undefined && r.verdict !== 'cant-tell');
   const weekly = cards.map((c) => c.advice!.result).filter((r) => r?.method === 'before-after' && r.per === 'week' && r.saved !== undefined);
   if (recount.length || weekly.length) lines.push('');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { costRange, formatCostRange, periodStats, readRuns, recordRun, trendLines, usedBetween, type RunRecord } from '../src/costs.js';
+import { costRange, formatCostRange, periodStats, readRuns, recordRun, tasteEffect, tasteEffectLine, trendLines, usedBetween, type RunRecord } from '../src/costs.js';
 import type { Signal } from '../src/taste.js';
 import { NOW, useTempHome } from './helpers.js';
 
@@ -81,5 +81,64 @@ describe('trends', () => {
   it('counts the last decision per card', () => {
     const s = [sig('outcome', '1', cur(1), { outcome: 'undone' }), sig('outcome', '1', cur(0.5), { outcome: 'kept' })];
     expect(periodStats([], s, 0, NOW.getTime() + 1)).toMatchObject({ kept: 1, undone: 0, keepRate: 1 });
+  });
+});
+
+describe('tasteEffect', () => {
+  const at = (d: number) => new Date(NOW.getTime() - d * DAY);
+  const decide = (card: string, outcome: string, d = 0) => sig('outcome', card, at(d), { outcome });
+
+  it('splits keep rate into with-taste and without-taste groups, with sizes', () => {
+    const runs = [
+      ...['w1', 'w2', 'w3', 'w4'].map((card) => run({ card, at: at(2).toISOString(), tasteApplied: true })),
+      ...['n1', 'n2', 'n3', 'n4'].map((card) => run({ card, at: at(2).toISOString(), tasteApplied: false })),
+    ];
+    const signals = [
+      decide('w1', 'kept'), decide('w2', 'kept'), decide('w3', 'kept'), decide('w4', 'undone'),
+      decide('n1', 'kept'), decide('n2', 'undone'), decide('n3', 'undone'), decide('n4', 'kept'),
+      decide('n4', 'undone', -0.1), // redone and decided again: the last decision counts
+    ];
+    const e = tasteEffect(runs, signals);
+    expect(e.withTaste).toEqual({ n: 4, kept: 3, undone: 1, keepRate: 0.75 });
+    expect(e.withoutTaste).toEqual({ n: 4, kept: 1, undone: 3, keepRate: 0.25 });
+    expect(e.unrecorded.n).toBe(0);
+    expect(tasteEffectLine(e)).toBe('Taste effect: keep rate with taste 75% (n=4) vs without 25% (n=4)');
+  });
+
+  it('uses the card\'s latest run before the decision', () => {
+    const runs = [
+      run({ card: 'c', at: at(3).toISOString(), tasteApplied: false }),
+      run({ card: 'c', at: at(2).toISOString(), tasteApplied: true }),
+      run({ card: 'c', at: at(-1).toISOString(), tasteApplied: false }), // after the decision: ignored
+    ];
+    const e = tasteEffect(runs, [decide('c', 'kept', 1)]);
+    expect(e.withTaste.n).toBe(1);
+    expect(e.withoutTaste.n).toBe(0);
+  });
+
+  it('says not enough data with empty runs and signals', () => {
+    const e = tasteEffect([], []);
+    for (const g of [e.withTaste, e.withoutTaste, e.unrecorded]) expect(g).toEqual({ n: 0, kept: 0, undone: 0, keepRate: null });
+    expect(tasteEffectLine(e)).toBe('Taste effect: not enough data (need 3+ decided cards per group; with taste 0, without 0)');
+  });
+
+  it('counts old records without the field as unrecorded, not as without taste', () => {
+    const runs = ['o1', 'o2', 'o3', 'o4'].map((card) => run({ card }));
+    runs.push(...['w1', 'w2', 'w3'].map((card) => run({ card, tasteApplied: true })));
+    const signals = [...['o1', 'o2', 'o3', 'o4', 'w1', 'w2', 'w3'].map((c) => decide(c, 'kept')), decide('nobody-ran-this', 'kept')];
+    const e = tasteEffect(runs, signals);
+    expect(e.unrecorded).toEqual({ n: 4, kept: 4, undone: 0, keepRate: 1 });
+    expect(e.withoutTaste.n).toBe(0);
+    expect(e.withTaste.n).toBe(3);
+    expect(tasteEffectLine(e)).toBe('Taste effect: not enough data (need 3+ decided cards per group; with taste 3, without 0) · 4 older cards not counted');
+  });
+
+  it('needs 3 decided cards in each group', () => {
+    const runs = [
+      ...['w1', 'w2', 'w3'].map((card) => run({ card, tasteApplied: true })),
+      ...['n1', 'n2'].map((card) => run({ card, tasteApplied: false })),
+    ];
+    const e = tasteEffect(runs, ['w1', 'w2', 'w3', 'n1', 'n2'].map((c) => decide(c, 'kept')));
+    expect(tasteEffectLine(e)).toMatch(/^Taste effect: not enough data/);
   });
 });

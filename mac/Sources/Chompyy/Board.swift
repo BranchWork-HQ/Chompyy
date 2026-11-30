@@ -226,7 +226,7 @@ struct ColumnView: View {
             ScrollView {
                 LazyVStack(spacing: 10) {
                     ForEach(shown) { card in
-                        CardTile(card: card, selected: store.selectedCardID == card.id)
+                        CardTile(card: card, selected: store.selectedCardID == card.id, picturesOn: store.state?.pictures ?? true)
                             .onTapGesture { store.selectedCardID = card.id }
                     }
                     if older > 0 || (showOlder && recentLimit != nil && sorted.count > recentLimit!) {
@@ -375,6 +375,8 @@ struct CardOverlay: View {
 struct CardTile: View {
     let card: Card
     let selected: Bool
+    /// Pictures turned off in config: "Ready" needs only the blueprint, so cards never sit on "Drawing…".
+    var picturesOn = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -451,8 +453,14 @@ struct CardTile: View {
         } else if card.column == "later" || card.column == "suggested" {
             if card.source == "history" && card.blueprint == nil && card.blueprintError == nil {
                 pill("From your history", "clock.arrow.circlepath", Brand.doughEdge)
-            } else if card.blueprint != nil {
+            } else if card.blueprint != nil && !picturesOn {
                 pill("Ready", "doc.text", Brand.ok)
+            } else if card.blueprint != nil && card.pictureError != nil {
+                pill("Picture failed", "exclamationmark.triangle", Brand.warn)
+            } else if card.blueprint != nil && card.picture != nil && card.pictureStale != true {
+                pill("Ready", "doc.text", Brand.ok)
+            } else if card.blueprint != nil {
+                pill("Drawing…", "scribble.variable", .secondary)
             } else if card.blueprintError != nil {
                 pill("Blueprint failed", "exclamationmark.triangle", Brand.warn)
             } else {

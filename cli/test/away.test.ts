@@ -346,6 +346,8 @@ describe('cost and taste', () => {
     await away(60 * MIN, deps);
     expect(requests[0]!.prompt).toContain('# How this user likes work done');
     expect(requests[0]!.prompt).toContain('- Explain in plain words');
+    const { readRuns } = await import('../src/costs.js');
+    expect(readRuns()[0]!.tasteApplied).toBe(true);
   });
 
   it('leaves the taste section out when nothing is learned', async () => {
@@ -353,6 +355,8 @@ describe('cost and taste', () => {
     deps.taste = () => '';
     await away(60 * MIN, deps);
     expect(requests[0]!.prompt).not.toContain('How this user likes work done');
+    const { readRuns } = await import('../src/costs.js');
+    expect(readRuns()[0]!.tasteApplied).toBe(false);
   });
 });
 

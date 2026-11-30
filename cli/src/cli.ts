@@ -32,7 +32,7 @@ import { buildDigest, historyRetention, scanHistory } from './history.js';
 import { acceptColdStart, forgetColdStart, formatColdStart, loadColdStart, runColdStart } from './coldstart.js';
 import { keepHistory } from './claudesettings.js';
 import { blueprintHash, drawPicture } from './picture.js';
-import { costRange, formatCostRange, readRuns, trendLines } from './costs.js';
+import { costRange, formatCostRange, readRuns, tasteEffect, tasteEffectLine, trendLines } from './costs.js';
 import {
   answerPreference, distill, distillDue, formatPrefs, formatQuestion, formatWhy, getPref, loadStore, nextQuestion,
   readSignals, recordOutcome, retirePreference, syncTasteFile, tasteChangesSince, type Answer,
@@ -61,7 +61,7 @@ Quota
   chompyy advise [--json]       turn detect's findings into suggested cards to approve or drop: settings changes are
                                 applied (backed up, undoable) once no Claude Code session is active; habits are tracked
   chompyy advise apply          apply approved settings advice now, if no session has been active for 10 minutes
-  chompyy worked [--json]       did it work? measure each approved advice card against the check on its card
+  chompyy worked [--all] [--json]   did it work? measure each approved advice card against the check on its card
   chompyy worked --share        the same as a summary to paste (no project, skill or file names)
   chompyy suggest [repo] [--force]   a few tasks for a repo from its docs, issues and TODOs, as suggested cards
                                 (one model call; waits for an active 5-hour window unless --force)
@@ -106,7 +106,7 @@ Back
   chompyy five-star <id>        options for "what would have made it a 5?" (JSON)
   chompyy signals [--json]      everything Chompyy has recorded from you: ratings, edits, answers
   chompyy tokens [--json]       exact tokens and API-value cost of each run
-  chompyy trends                last 7 days vs the 7 before: cost per card, keep rate, rating, blueprint edits
+  chompyy trends                last 7 days vs the 7 before: cost per card, keep rate, rating, blueprint edits; keep rate with taste vs without
 
 Taste (learned from what you keep, undo, edit and rate)
   chompyy trace <id>            one conversation turn by turn: cost per turn, context size, what ate the tokens
@@ -1108,7 +1108,7 @@ async function main(argv: string[]): Promise<void> {
       }
       if (values.json) return json({ cards: cards.map((c) => ({ id: c.id, title: c.title, rule: c.advice!.rule, lane: c.advice!.lane, ...c.advice!.result })), nudge: proof });
       if (!cards.length && proof) return console.log(nudgeProofText(proof).join('\n'));
-      return console.log([workedText(cards), ...(proof ? ['', ...nudgeProofText(proof)] : [])].join('\n'));
+      return console.log([workedText(cards, { all: Boolean(values.all) }), ...(proof ? ['', ...nudgeProofText(proof)] : [])].join('\n'));
     }
     case 'suggest': {
       // A few tasks for a repo, from what it wants to become and what its code shows: suggested cards to approve.
@@ -1162,8 +1162,11 @@ async function main(argv: string[]): Promise<void> {
       return;
     }
     case 'trends': {
-      const lines = trendLines(readRuns(), readSignals(), now);
+      const runs = readRuns();
+      const signals = readSignals();
+      const lines = trendLines(runs, signals, now);
       console.log(lines.length ? lines.join('\n') : 'Not enough runs yet for trends (needs 3).');
+      console.log(tasteEffectLine(tasteEffect(runs, signals)));
       return;
     }
     case 'report': {
