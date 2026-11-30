@@ -213,7 +213,7 @@ struct ColumnView: View {
                         ParkIdeaPopover(open: $parking).environmentObject(store)
                     }
                 }
-                if column == .done && toSend > 0 { sendButton() }
+                if column == .done && (toSend > 0 || !openPRs.isEmpty) { sendButton() }
                 if canFold {
                     Button { withAnimation(.easeOut(duration: 0.15)) { collapsed = true } } label: {
                         Image(systemName: "chevron.right.2").font(.caption)
@@ -227,7 +227,7 @@ struct ColumnView: View {
             ScrollView {
                 LazyVStack(spacing: 10) {
                     ForEach(shown) { card in
-                        CardTile(card: card, selected: store.selectedCardID == card.id, picturesOn: store.state?.pictures ?? true)
+                        CardTile(card: card, selected: store.selectedCardID == card.id, picturesOn: store.state?.pictures ?? true, pr: prByCard[card.id])
                             .onTapGesture { store.selectedCardID = card.id }
                     }
                     if older > 0 || (showOlder && recentLimit != nil && sorted.count > recentLimit!) {
@@ -257,14 +257,21 @@ struct ColumnView: View {
     /// Done only: kept cards that are on this Mac's main but not on GitHub's.
     private var outbox: [Outbox] { column == .done ? (store.state?.outbox ?? []) : [] }
     private var toSend: Int { outbox.reduce(0) { $0 + $1.fresh.count } }
+    /// Each kept card's own PR, while GitHub's main doesn't have the card yet.
+    private var prByCard: [String: Outbox.PR] {
+        Dictionary(outbox.flatMap { o in o.cards.compactMap { k in k.pr.map { (k.id, $0) } } }, uniquingKeysWith: { a, _ in a })
+    }
+    private var openPRs: [Outbox.PR] { outbox.flatMap { $0.cards.compactMap(\.pr) } }
 
-    /// The line under the title. Done: what Send would do, or the PR to merge once it's sent.
+    /// The line under the title. Done: what Send would do, or the PRs to merge once they're sent.
     @ViewBuilder private func caption(_ all: [Card]) -> some View {
         if toSend > 0 {
             Text("Send to GitHub: \(toSend) kept card\(toSend == 1 ? " is" : "s are") only on this Mac")
                 .font(.caption).foregroundStyle(Brand.dough)
-        } else if let pr = outbox.compactMap(\.pr).first, let url = URL(string: pr.url) {
-            Link("Merge PR #\(pr.number) on GitHub to land them", destination: url).font(.caption)
+        } else if openPRs.count == 1, let pr = openPRs.first, let url = URL(string: pr.url) {
+            Link("Merge PR #\(pr.number) on GitHub to land it", destination: url).font(.caption)
+        } else if let first = openPRs.first, let url = URL(string: first.url.replacingOccurrences(of: #"/pull/\d+$"#, with: "/pulls?q=is%3Apr+is%3Aopen+%22Kept+card%22+in%3Atitle", options: .regularExpression)) {
+            Link("Merge \(openPRs.count) PRs on GitHub, one per card", destination: url).font(.caption)
         } else {
             Text(hint(all)).font(.caption).foregroundStyle(waiting(all) ? AnyShapeStyle(Brand.dough) : AnyShapeStyle(.secondary))
         }
@@ -273,11 +280,13 @@ struct ColumnView: View {
     private func sendButton() -> some View {
         let sending = store.busy.contains("send")
         return Button { Task { await store.sendKept() } } label: {
-            if sending { ProgressView().controlSize(.small) } else { Label("Send \(toSend)", systemImage: "paperplane").font(.caption) }
+            if sending { ProgressView().controlSize(.small) } else if toSend > 0 { Label("Send \(toSend)", systemImage: "paperplane").font(.caption) } else { Label("Check", systemImage: "arrow.clockwise").font(.caption) }
         }
         .buttonStyle(.borderless)
         .disabled(sending)
-        .help("Open one pull request on GitHub with the \(toSend) kept card\(toSend == 1 ? "" : "s") only on this Mac. Nothing reaches GitHub's main until you merge it there.")
+        .help(toSend > 0
+            ? "Open a pull request on GitHub for each of the \(toSend) kept card\(toSend == 1 ? "" : "s") only on this Mac. Nothing reaches GitHub's main until you merge them there."
+            : "See which PRs are merged on GitHub. Once every card is in, your main moves to match GitHub's.")
     }
 
     /// Run cards sit here until you Keep them: nothing reaches main before that.
@@ -404,6 +413,8 @@ struct CardTile: View {
     let selected: Bool
     /// Pictures turned off in config: "Ready" needs only the blueprint, so cards never sit on "Drawing…".
     var picturesOn = true
+    /// A kept card's own PR on GitHub, while GitHub's main doesn't have it yet.
+    var pr: Outbox.PR? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -475,6 +486,10 @@ struct CardTile: View {
             pill("Check it", "eyes", Brand.doughEdge)
         } else if let rating = card.rating {
             Text(String(repeating: "★", count: rating.score)).font(.caption).foregroundStyle(Brand.doughEdge)
+        } else if card.outcome == "kept", let pr, let url = URL(string: pr.url) {
+            Link(destination: url) { pill("Kept · PR #\(pr.number)", "arrow.triangle.pull", Brand.doughEdge) }
+                .buttonStyle(.plain)
+                .help("Merge it on GitHub to land this card on main")
         } else if let outcome = card.outcome {
             pill(outcome == "kept" ? "Kept" : "Undone", outcome == "kept" ? "tray.and.arrow.down" : "arrow.uturn.backward", .secondary)
         } else if card.column == "later" || card.column == "suggested" {
