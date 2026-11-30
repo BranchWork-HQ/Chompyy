@@ -313,6 +313,10 @@ export function dropCard(board: BoardData, id: string, now: Date): Card {
   if (card.column === 'running') throw new Error(`Card #${card.id} is running; wait for the run to finish.`);
   board.cards = board.cards.filter((c) => c !== card);
   appendJsonl(homePath('archive.jsonl'), { ...card, droppedAt: now.toISOString() });
+  // Dropping advice you never approved is a "no, never": taste reads it as evidence (taste.ts 'advice-declined').
+  if (card.advice && (card.column === 'suggested' || card.column === 'later')) {
+    appendJsonl(homePath('signals.jsonl'), { at: now.toISOString(), card: card.id, title: card.title, kind: 'advice-declined', key: card.advice.key, rule: card.advice.rule, lane: card.advice.lane });
+  }
   return card;
 }
 
