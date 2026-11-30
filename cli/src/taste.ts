@@ -62,8 +62,11 @@ export function tasteForPrompt(): string {
 
 // ---------- signals ----------
 
-/** 'chat': something you said in an everyday coding session, found by the nightly read (dream.ts), in your exact words. */
-export type SignalKind = 'rating' | 'blueprint-edit' | 'answer' | 'outcome' | 'coldstart' | 'taste-answer' | 'chat';
+/**
+ * 'chat': something you said in an everyday coding session, found by the nightly read (dream.ts), in your exact words.
+ * 'advice-declined': you dropped a detect advice card without approving it (board.ts dropCard); it never comes back.
+ */
+export type SignalKind = 'rating' | 'blueprint-edit' | 'answer' | 'outcome' | 'coldstart' | 'taste-answer' | 'chat' | 'advice-declined';
 
 export interface Signal {
   /** "s<line number>" in signals.jsonl: stable because the file is append-only. */
@@ -130,6 +133,7 @@ export function signalWeight(s: Signal): number {
   if (s.kind === 'rating') return Array.isArray(s.raw.toFive) && s.raw.toFive.length ? 3 : s.raw.reason ? 2 : 1;
   if (s.kind === 'answer') return 1;
   if (s.kind === 'chat') return 2;
+  if (s.kind === 'advice-declined') return 2;
   return 0;
 }
 
@@ -151,6 +155,8 @@ export function describeSignal(s: Signal, max = 400): string {
       return `${s.raw.outcome === 'undone' ? 'undid' : 'kept'} the result of ${card}`;
     case 'answer':
       return `answered the questions of ${card}: "${cut(s.raw.text)}"`;
+    case 'advice-declined':
+      return `declined the advice ${card} (${s.raw.key}): never suggest it again`;
     case 'chat': {
       const where = String(s.raw.workspace ?? '').split('/').pop() || 'a session';
       return `said in a session in ${where} on ${s.at.slice(0, 10)}: "${cut(s.raw.quote)}"${s.raw.why ? ` (${cut(s.raw.why, 200)})` : ''}`;
@@ -408,10 +414,10 @@ export function retire(p: Preference, because: string, now: Date, against: strin
   p.updatedAt = p.retiredAt;
 }
 
-/** Signals the distiller should read: governed, about cards, not yet seen. */
+/** Signals the distiller should read: not yet seen, and from a governed card, a session (chat) or advice you declined. */
 export function newSignals(store: TasteStore, signals: Signal[], governed: Set<string>): Signal[] {
   const seen = store.seenThrough ?? 0;
-  return signals.filter((s) => Number(s.id.slice(1)) > seen && signalWeight(s) > 0 && (s.kind === 'chat' || (s.card && governed.has(s.card))));
+  return signals.filter((s) => Number(s.id.slice(1)) > seen && signalWeight(s) > 0 && (s.kind === 'chat' || s.kind === 'advice-declined' || (s.card && governed.has(s.card))));
 }
 
 export interface DistillResult {

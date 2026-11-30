@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { adviceFrom, applyDue, approveAdvice, IDLE_BEFORE_APPLY_MS, undoAdvice, upsertAdvice } from '../src/advice.js';
 import { awayQueue, dropCard, type BoardData } from '../src/board.js';
 import type { DetectResult } from '../src/detect.js';
+import { describeSignal, newSignals, readSignals, signalWeight } from '../src/taste.js';
 
 const NOW = new Date('2026-11-26T12:00:00Z');
 const PLUGIN = 'mattpocock-skills@claude-plugins-official';
@@ -69,6 +70,32 @@ describe('advice cards from detect', () => {
     expect([again.added.length, again.updated.length]).toEqual([0, 3]);
     dropCard(b, b.cards[2]!.id, NOW);
     expect(upsertAdvice(b, drafts, NOW)).toMatchObject({ added: [], skipped: 1 });
+  });
+
+  it('declining an advice card writes one signal taste reads, and the advice is not proposed again', () => {
+    const b = board();
+    const drafts = adviceFrom(result, { settings: settingsFile() });
+    upsertAdvice(b, drafts, NOW);
+    const card = b.cards.find((c) => c.advice?.key === 'C1')!;
+    dropCard(b, card.id, NOW);
+    const lines = readFileSync(join(process.env.CHOMPYY_HOME!, 'signals.jsonl'), 'utf8').trim().split('\n');
+    expect(lines.map((l) => JSON.parse(l))).toEqual([expect.objectContaining({ kind: 'advice-declined', key: 'C1', card: card.id })]);
+    const [signal] = readSignals();
+    expect(signalWeight(signal!)).toBeGreaterThan(0);
+    expect(describeSignal(signal!)).toContain('declined the advice');
+    expect(newSignals({ nextId: 1, prefs: [] }, [signal!], new Set())).toEqual([signal]);
+    const again = upsertAdvice(b, drafts, NOW);
+    expect(again.added).toEqual([]);
+    expect(b.cards.some((c) => c.advice?.key === 'C1')).toBe(false);
+  });
+
+  it('dropping advice you already approved is not a decline', () => {
+    const b = board();
+    upsertAdvice(b, adviceFrom(result, { settings: settingsFile() }), NOW);
+    const card = b.cards[0]!;
+    card.column = 'done';
+    dropCard(b, card.id, NOW);
+    expect(existsSync(join(process.env.CHOMPYY_HOME!, 'signals.jsonl'))).toBe(false);
   });
 });
 
