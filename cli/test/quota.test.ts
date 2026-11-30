@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeSnapshot, parseStatusline, statusLineText, statusText, windowView } from '../src/quota.js';
+import { mergeSnapshot, parseStatusline, statuslineSnapshot, statusLineText, statusText, windowView } from '../src/quota.js';
 import { NOW, nowSec } from './helpers.js';
 
 const input = (rl: unknown) => JSON.stringify({ model: { id: 'x' }, rate_limits: rl });
@@ -82,5 +82,17 @@ describe('text output', () => {
     expect(statusText(stale, NOW)).toContain('STALE');
     expect(statusLineText({ capturedAt: NOW.toISOString() }, NOW)).toBe('🍪 5h ?');
     expect(statusText(null, NOW)).toContain('No quota snapshot yet');
+  });
+
+  it('the status line saves a snapshot only when Claude Code sent quota numbers', () => {
+    const prev = { capturedAt: '2026-11-13T11:00:00.000Z', source: 'api' as const, fiveHour: { usedPct: 30, resetsAt: nowSec + 600 } };
+    // Before a session's first reply there are no rate_limits: keep the old snapshot as it is, timestamp and source too.
+    expect(statuslineSnapshot('{"prompt_cache":{}}', NOW, prev)).toBeNull();
+    expect(statuslineSnapshot('not json', NOW, prev)).toBeNull();
+    expect(statuslineSnapshot(JSON.stringify({ rate_limits: { five_hour: { used_percentage: 38, resets_at: nowSec + 600 } } }), NOW, prev)).toEqual({
+      capturedAt: NOW.toISOString(),
+      source: 'statusline',
+      fiveHour: { usedPct: 38, resetsAt: nowSec + 600 },
+    });
   });
 });

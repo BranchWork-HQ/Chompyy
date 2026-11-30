@@ -90,7 +90,8 @@ export async function refreshLiveQuota(
   if (state.retryAfterAt && Date.parse(state.retryAfterAt) > now.getTime()) {
     return { ok: false, snapshot: current, message: `Anthropic limits how often quota can be checked; next check after ${hhmm(state.retryAfterAt)}.` };
   }
-  if (!opts.force && state.lastTryAt && now.getTime() - Date.parse(state.lastTryAt) < MIN_INTERVAL_MS && current?.source === 'api') {
+  // At most one request per 5 minutes, whichever wrote the snapshot since: the status line rewrites it on every reply.
+  if (!opts.force && state.lastTryAt && now.getTime() - Date.parse(state.lastTryAt) < MIN_INTERVAL_MS && current) {
     return { ok: true, snapshot: current, message: 'Fresh enough.' };
   }
   const fetchQuota = opts.fetchQuota ?? ((o) => fetchClaudeQuota(o));

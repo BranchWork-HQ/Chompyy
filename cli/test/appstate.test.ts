@@ -47,6 +47,17 @@ describe('live quota', () => {
     expect(calls).toBe(2);
   });
 
+  it('keeps its 5 minutes when the status line wrote the snapshot in between', async () => {
+    // The status line rewrites quota.json on every reply, as source "statusline": that used to lift the spacing.
+    let calls = 0;
+    const fetchQuota = async () => (calls++, { quota: connected(0.2, 0.1) });
+    await refreshLiveQuota({ now: NOW, fetchQuota });
+    saveSnapshot({ capturedAt: new Date(NOW.getTime() + 30_000).toISOString(), source: 'statusline', fiveHour: { usedPct: 22, resetsAt: nowSec + 3600 } });
+    await refreshLiveQuota({ now: new Date(NOW.getTime() + 60_000), fetchQuota });
+    expect(calls).toBe(1);
+    expect(loadSnapshot()?.fiveHour?.usedPct).toBe(22);
+  });
+
   it('keeps the old snapshot and honours a 429 backoff', async () => {
     saveSnapshot({ capturedAt: NOW.toISOString(), fiveHour: { usedPct: 50, resetsAt: nowSec + 600 } });
     let calls = 0;

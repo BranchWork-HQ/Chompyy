@@ -76,6 +76,16 @@ export function mergeSnapshot(prev: Snapshot | null, next: Snapshot): Snapshot {
   };
 }
 
+/**
+ * What the status line saves: the merged snapshot when Claude Code sent quota numbers, else null. Before a
+ * session's first reply there are none; rewriting the old snapshot then would only make it look fresh.
+ */
+export function statuslineSnapshot(stdin: string, now: Date, prev: Snapshot | null): Snapshot | null {
+  const parsed = parseStatusline(stdin, now);
+  if (!parsed.fiveHour && !parsed.sevenDay) return null;
+  return mergeSnapshot(prev, { ...parsed, source: 'statusline' });
+}
+
 /** % left, time left and pace for one window. Past resets_at the window has reset: unknown. */
 export function windowView(w: QuotaWindow | undefined, now: Date): WindowView {
   if (!w) return { known: false, reason: 'missing' };
