@@ -18,7 +18,7 @@ import { budgetGate } from './gate.js';
 import { chompyyHome, homePath } from './home.js';
 import { loadSnapshot, saveSnapshot, statuslineSnapshot, statusLineText, statusText as baseStatusText, windowView, type Snapshot } from './quota.js';
 import { loadSamples } from './pacing.js';
-import { cardsSince, formatReport, lastReportAt, markReported, morningLine, rateCard, readTaste } from './report.js';
+import { cardsSince, formatReport, lastReportAt, markReported, morningLine, rateCard, readTaste, tasteCountLine } from './report.js';
 import { approvedText, changedFiles, diffCard, keepCard, overlaps, questionsOf, undoCard } from './review.js';
 import { CappedText, ClaudeRunner, claudeAvailable } from './runner.js';
 import { branchOf, commitLeftovers, gitRoot, planWorkspace, prepareWorkspace } from './workspace.js';
@@ -34,7 +34,7 @@ import { keepHistory } from './claudesettings.js';
 import { blueprintHash, drawPicture } from './picture.js';
 import { costRange, formatCostRange, readRuns, tasteEffect, tasteEffectLine, trendLines } from './costs.js';
 import {
-  answerPreference, distill, distillDue, formatPrefs, formatQuestion, formatWhy, getPref, loadStore, nextQuestion,
+  answerPreference, distill, distillDue, formatPrefs, formatQuestion, formatWhy, getPref, learnedCount, loadStore, nextQuestion,
   readSignals, recordOutcome, retirePreference, syncTasteFile, tasteChangesSince, type Answer,
 } from './taste.js';
 import { cachedWorkspaces, dream, dreamDue, formatDream, formatWorkspaces, projectsDir, readLogPath, setTicked } from './dream.js';
@@ -1189,7 +1189,9 @@ async function main(argv: string[]): Promise<void> {
       const signals = readSignals();
       const morning = morningLine(cards, tasteChangesSince(store, since));
       const question = nextQuestion(store, signals);
-      const footer = [...(question ? formatQuestion(question, signals) : []), ...trendLines(readRuns(), signals, now)];
+      // Footer, not header: the header is dropped when no cards ran, and the count should still show.
+      const tasteCount = tasteCountLine(learnedCount(readTaste().text, now));
+      const footer = [...(tasteCount ? [tasteCount] : []), ...(question ? formatQuestion(question, signals) : []), ...trendLines(readRuns(), signals, now)];
       console.log(formatReport(cards, since, (c) => ({ files: changedFiles(c), questions: questionsOf(c) }), { header: morning ? [morning] : [], footer }));
       markReported(now);
       return;

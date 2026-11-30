@@ -60,6 +60,28 @@ export function tasteForPrompt(): string {
   return kept.join('\n').replace(/(## [^\n]+\n)(?=## |$)/g, '').trim();
 }
 
+const DAY_MS = 86_400_000;
+
+/**
+ * Learned lines in taste.md: every "(learned …)" line counts toward the total; those dated within 7 days of
+ * `now` also count as new. An undated or badly dated line counts toward the total only.
+ */
+export function learnedCount(text: string, now: Date): { total: number; newWithin7Days: number } {
+  let total = 0;
+  let newWithin7Days = 0;
+  for (const line of text.split('\n')) {
+    const m = line.match(/\(learned\b([^)]*)\)\s*$/);
+    if (!m) continue;
+    total++;
+    const date = m[1]!.match(/\b(\d{4}-\d{2}-\d{2})\b/)?.[1];
+    const at = date ? Date.parse(`${date}T00:00:00Z`) : NaN;
+    if (Number.isNaN(at)) continue;
+    const days = Math.floor((now.getTime() - at) / DAY_MS);
+    if (days >= 0 && days < 7) newWithin7Days++;
+  }
+  return { total, newWithin7Days };
+}
+
 // ---------- signals ----------
 
 /** 'chat': something you said in an everyday coding session, found by the nightly read (dream.ts), in your exact words. */

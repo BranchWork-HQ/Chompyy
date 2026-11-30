@@ -4,9 +4,10 @@ import { addCard, loadBoard, moveCard, updateBoard, type BoardData } from '../sr
 import { appendJsonl, homePath } from '../src/home.js';
 import type { Runner, RunRequest } from '../src/runner.js';
 import {
-  answerPreference, applyDistill, distill, distillDue, formatQuestion, formatWhy, governedCards, loadStore, nextQuestion,
+  answerPreference, applyDistill, learnedCount, TASTE_STUB, distill, distillDue, formatQuestion, formatWhy, governedCards, loadStore, nextQuestion,
   readSignals, readTaste, recordOutcome, retirePreference, saveStore, syncTasteFile, tasteChangesSince, tasteForPrompt, tastePath,
 } from '../src/taste.js';
+import { formatReport, tasteCountLine } from '../src/report.js';
 import { NOW, useTempHome } from './helpers.js';
 
 const sig = (r: Record<string, unknown>) => appendJsonl(homePath('signals.jsonl'), { at: NOW.toISOString(), ...r });
@@ -220,5 +221,44 @@ describe('asking and taste.md', () => {
   it('tasteForPrompt is empty when nothing is learned', () => {
     readTaste();
     expect(tasteForPrompt()).toBe('');
+  });
+});
+
+describe('learnedCount and the report line', () => {
+  const now = new Date('2026-11-30T12:00:00Z');
+  const daysAgo = (n: number) => new Date(now.getTime() - n * 86_400_000).toISOString().slice(0, 10);
+  const report = (text: string) => {
+    const line = tasteCountLine(learnedCount(text, now));
+    return formatReport([], null, () => ({ files: [], questions: [] }), { footer: line ? [line] : [] });
+  };
+
+  it('empty taste.md: nothing learned, no line in the report', () => {
+    expect(learnedCount('', now)).toEqual({ total: 0, newWithin7Days: 0 });
+    expect(learnedCount(TASTE_STUB, now)).toEqual({ total: 0, newWithin7Days: 0 });
+    expect(tasteCountLine(learnedCount(TASTE_STUB, now))).toBeNull();
+    expect(report(TASTE_STUB)).not.toContain('taste:');
+  });
+
+  it('an undated rule counts in the total only', () => {
+    const text = `${TASTE_STUB}- No extra tests  (learned  · p1)\n`;
+    expect(learnedCount(text, now)).toEqual({ total: 1, newWithin7Days: 0 });
+    expect(tasteCountLine(learnedCount(text, now))).toBe('taste: 1 learned');
+  });
+
+  it('a rule from 2 days ago and one from 30 days ago: 2 learned, 1 new', () => {
+    const text = [
+      TASTE_STUB.trimEnd(),
+      `- No extra tests  (learned ${daysAgo(2)} · from cards #2, #3 · p1)`,
+      `- Short replies  (learned ${daysAgo(30)} · p2)`,
+      '- A line you wrote yourself',
+      '- Plain words  (from your history · seen in 3 sessions · last 2026-11-29)',
+    ].join('\n');
+    expect(learnedCount(text, now)).toEqual({ total: 2, newWithin7Days: 1 });
+    expect(report(text)).toContain('taste: 2 learned, 1 new in the last 7 days');
+  });
+
+  it('the 7-day edge: 6 days ago is new, 7 days ago is not', () => {
+    const text = `- a  (learned ${daysAgo(6)} · p1)\n- b  (learned ${daysAgo(7)} · p2)\n`;
+    expect(learnedCount(text, now)).toEqual({ total: 2, newWithin7Days: 1 });
   });
 });
