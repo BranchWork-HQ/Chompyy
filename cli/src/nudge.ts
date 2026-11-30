@@ -117,6 +117,28 @@ function replyOf(line: string): Reply | null {
   }
 }
 
+/**
+ * A compaction in the transcript: your /compact (`manual`), or Claude Code's own (`auto`; since 2.1.x it compacts a
+ * 200k+ conversation about 54 minutes into a break, before the cache expires). After one, the next message sends a
+ * summary, not the whole conversation, so there is nothing big left to stop or warn about.
+ */
+export interface Compaction {
+  at: number;
+  by: 'you' | 'claude';
+}
+
+function compactionOf(line: string): Compaction | null {
+  if (!line.includes('"compact_boundary"')) return null;
+  try {
+    const e = JSON.parse(line) as { type?: string; subtype?: string; timestamp?: string; compactMetadata?: { trigger?: string } };
+    if (e.type !== 'system' || e.subtype !== 'compact_boundary') return null;
+    const at = Date.parse(String(e.timestamp ?? ''));
+    return at ? { at, by: e.compactMetadata?.trigger === 'manual' ? 'you' : 'claude' } : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Bytes from the start or the end of a file, without reading all of a long transcript. */
 function slice(file: string, bytes: number, fromEnd: boolean): string {
   const size = statSync(file).size;
@@ -131,14 +153,21 @@ function slice(file: string, bytes: number, fromEnd: boolean): string {
   return buf.toString('utf8');
 }
 
-/** The conversation's last reply, and its first (about what a fresh conversation costs: tools, CLAUDE.md, memory). */
-export function replies(transcript: string): { last: Reply | null; first: Reply | null } {
+/**
+ * The conversation's last reply, its first (about what a fresh conversation costs: tools, CLAUDE.md, memory), and
+ * a compaction after the last reply, if there was one.
+ */
+export function replies(transcript: string): { last: Reply | null; first: Reply | null; compacted: Compaction | null } {
   const tail = slice(transcript, 4 << 20, true).split('\n');
   let last: Reply | null = null;
-  for (let i = tail.length - 1; i >= 0 && !last; i--) last = replyOf(tail[i]!);
+  let compacted: Compaction | null = null;
+  for (let i = tail.length - 1; i >= 0 && !last; i--) {
+    last = replyOf(tail[i]!);
+    if (!last) compacted ??= compactionOf(tail[i]!);
+  }
   let first: Reply | null = null;
   for (const line of slice(transcript, 2 << 20, false).split('\n')) if ((first = replyOf(line))) break;
-  return { last, first };
+  return { last, first, compacted };
 }
 
 export function loadNudges(): NudgeEvent[] {
@@ -173,13 +202,15 @@ export function decide(input: HookInput, now: number, events = loadNudges(), pre
   if (!transcript || /^[/!<]/.test(prompt) || process.env.CHOMPYY_NUDGE === '0') return { block: false };
   let last: Reply | null;
   let first: Reply | null;
+  let compacted: Compaction | null;
   try {
     if (!existsSync(transcript)) return { block: false };
-    ({ last, first } = replies(transcript));
+    ({ last, first, compacted } = replies(transcript));
   } catch {
     return { block: false };
   }
-  if (!last) return { block: false };
+  // Compacted since its last reply (by you, or by Claude Code while you were away): this message sends a summary.
+  if (!last || compacted) return { block: false };
   const idleMs = now - last.at;
   if (idleMs <= COLD_AFTER_MS || last.context < MIN_CONTEXT) return { block: false };
   const fresh = first && first.context < last.context / 2 ? first.context : undefined;
@@ -265,8 +296,8 @@ export function goingCold(now = Date.now(), dir = projectsDir(), events = loadNu
       try {
         const mtime = statSync(transcript).mtimeMs;
         if (now - mtime > COLD_AFTER_MS || now - mtime < WARN_AFTER_MS - 60_000) continue;
-        const { last, first } = replies(transcript);
-        if (!last || last.context < MIN_CONTEXT) continue;
+        const { last, first, compacted } = replies(transcript);
+        if (!last || compacted || last.context < MIN_CONTEXT) continue;
         const idleMs = now - last.at;
         if (idleMs < WARN_AFTER_MS || idleMs >= COLD_AFTER_MS) continue;
         const session = f.replace(/\.jsonl$/, '');
@@ -319,19 +350,24 @@ export interface Outcome {
   saved: number;
 }
 
-/** Read each stopped conversation after the stop: sent anyway, carried on small (compacted), or left. */
+/**
+ * Read each stopped conversation after the stop: sent anyway, carried on small (compacted), or left. A stop that
+ * came after a compaction (Claude Code's own, while you were away) had nothing at stake: it isn't counted.
+ */
 export function outcomes(events = loadNudges()): Outcome[] {
   const stops = events.filter((e) => e.kind === 'stopped');
-  return stops.map((event, i) => {
+  return stops.flatMap((event, i): Outcome[] => {
+    const at = Date.parse(event.at);
     const next = stops.slice(i + 1).find((s) => s.session === event.session);
     const until = next ? Date.parse(next.at) : Infinity;
-    const wasSent = events.some((e) => e.kind === 'sent' && e.session === event.session && Date.parse(e.at) > Date.parse(event.at) && Date.parse(e.at) < until);
-    if (wasSent) return { event, did: 'sent', saved: 0 };
     let after: Reply | null = null;
+    let compacted: Compaction | null = null;
     try {
       for (const line of readFileSync(event.transcript, 'utf8').split('\n')) {
+        const c = compactionOf(line);
+        if (c && !compacted && c.at > at - event.idleMs && c.at < until) compacted = c;
         const r = replyOf(line);
-        if (r && r.at > Date.parse(event.at) && r.at < until) {
+        if (r && r.at > at && r.at < until) {
           after = r;
           break;
         }
@@ -339,26 +375,37 @@ export function outcomes(events = loadNudges()): Outcome[] {
     } catch {
       /* transcript gone: count it as left */
     }
-    if (after) return { event, did: after.cacheWrite < event.context / 2 ? 'compacted' : 'sent', saved: Math.max(0, event.context - after.cacheWrite) };
-    return { event, did: 'left', saved: Math.max(0, event.context - (event.fresh ?? 0)) };
+    if (compacted && compacted.at < at) return [];
+    // After your /compact the hook still sees the old last reply, so the next message is logged as "sent": the reply says what it cost.
+    const wasSent = !compacted && events.some((e) => e.kind === 'sent' && e.session === event.session && Date.parse(e.at) > at && Date.parse(e.at) < until);
+    if (wasSent) return [{ event, did: 'sent', saved: 0 }];
+    if (after) return [{ event, did: after.cacheWrite < event.context / 2 ? 'compacted' : 'sent', saved: Math.max(0, event.context - after.cacheWrite) }];
+    return [{ event, did: 'left', saved: Math.max(0, event.context - (event.fresh ?? 0)) }];
   });
 }
 
-/** After a warning: compacted while warm (the later return is small), carried on, came back cold, or left. */
+/**
+ * After a warning: compacted while warm (the later return is small), carried on, came back cold, or left. `claude`:
+ * Claude Code compacted it itself before it went cold, so the warning gets no credit.
+ */
 export interface WarnOutcome {
   event: NudgeEvent;
-  did: 'compacted' | 'continued' | 'cold' | 'left';
+  did: 'compacted' | 'continued' | 'cold' | 'left' | 'claude';
   saved: number;
 }
 
 export function warnOutcomes(events = loadNudges()): WarnOutcome[] {
   return events.filter((e) => e.kind === 'warned').map((event) => {
-    const coldAt = Date.parse(event.coldAt ?? '') || Date.parse(event.at) + 15 * 60_000;
+    const at = Date.parse(event.at);
+    const coldAt = Date.parse(event.coldAt ?? '') || at + 15 * 60_000;
     let next: Reply | null = null;
+    let compacted: Compaction | null = null;
     try {
       for (const line of readFileSync(event.transcript, 'utf8').split('\n')) {
+        const c = compactionOf(line);
+        if (c && !compacted && c.at > at && c.at < coldAt) compacted = c;
         const r = replyOf(line);
-        if (r && r.at > Date.parse(event.at)) {
+        if (r && r.at > at) {
           next = r;
           break;
         }
@@ -366,7 +413,10 @@ export function warnOutcomes(events = loadNudges()): WarnOutcome[] {
     } catch {
       /* transcript gone */
     }
+    if (compacted?.by === 'claude') return { event, did: 'claude', saved: 0 };
     if (!next) return { event, did: 'left', saved: 0 };
+    // Compacted while warm: coming back later, even cold, rewrote the summary, not the whole conversation.
+    if (compacted) return { event, did: 'compacted', saved: Math.max(0, event.context - next.context) };
     if (next.at >= coldAt) return { event, did: 'cold', saved: 0 };
     if (next.context < event.context / 2) return { event, did: 'compacted', saved: event.context - next.context };
     return { event, did: 'continued', saved: 0 };
