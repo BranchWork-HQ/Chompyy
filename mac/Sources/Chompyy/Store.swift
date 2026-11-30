@@ -146,6 +146,25 @@ final class Store: ObservableObject {
         if !ok, selectedCardID == nil { selectedCardID = id }
     }
 
+    /// Send kept cards: one PR on GitHub with every kept card only on this Mac, then its page opens to merge it.
+    func sendKept() async {
+        busy.insert("send")
+        defer { busy.remove("send") }
+        struct Sent: Decodable { let message: String; let url: String? }
+        do {
+            let r = try await Task.detached { try CLI.run(["send", "--json"]) }.value
+            if r.ok, let sent = try? JSONDecoder().decode(Sent.self, from: Data(r.out.utf8)) {
+                show(sent.message)
+                if let s = sent.url, let url = URL(string: s) { NSWorkspace.shared.open(url) }
+            } else {
+                show(r.message)
+            }
+        } catch {
+            show(error.localizedDescription)
+        }
+        await refresh()
+    }
+
     /// Share results: `chompyy worked --share` on the clipboard, ready to paste on the tester issue (no names in it).
     func copyShare() async {
         busy.insert("share")

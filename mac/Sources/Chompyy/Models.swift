@@ -13,6 +13,21 @@ struct AppState: Decodable {
     let dream: DreamState?
     /// Set only after a forced refresh: what the live quota check did.
     let quotaRefresh: QuotaRefresh?
+    /// Kept cards only on this Mac, per branch Keep lands on (`chompyy send` puts them in one PR). Older CLIs: none.
+    let outbox: [Outbox]?
+}
+
+/// Kept cards GitHub's main doesn't have yet, and the PR that carries them, if one was sent.
+struct Outbox: Decodable {
+    struct Kept: Decodable { let id: String; let title: String }
+    struct PR: Decodable { let number: Int; let url: String }
+    let repo: String
+    let branch: String
+    let base: String
+    let cards: [Kept]
+    /// The ones the PR doesn't carry yet.
+    let fresh: [Kept]
+    let pr: PR?
 }
 
 struct DreamState: Decodable {

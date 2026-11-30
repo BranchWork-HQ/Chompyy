@@ -213,6 +213,7 @@ struct ColumnView: View {
                         ParkIdeaPopover(open: $parking).environmentObject(store)
                     }
                 }
+                if column == .done && toSend > 0 { sendButton() }
                 if canFold {
                     Button { withAnimation(.easeOut(duration: 0.15)) { collapsed = true } } label: {
                         Image(systemName: "chevron.right.2").font(.caption)
@@ -222,7 +223,7 @@ struct ColumnView: View {
                     .help("Fold \(column.title) into a thin strip")
                 }
             }
-            Text(hint(all)).font(.caption).foregroundStyle(waiting(all) ? AnyShapeStyle(Brand.dough) : AnyShapeStyle(.secondary))
+            caption(all)
             ScrollView {
                 LazyVStack(spacing: 10) {
                     ForEach(shown) { card in
@@ -251,6 +252,32 @@ struct ColumnView: View {
             }
         }
         .task(id: waiting(all) && !reduceMotion) { await pulse(waiting(all) && !reduceMotion) }
+    }
+
+    /// Done only: kept cards that are on this Mac's main but not on GitHub's.
+    private var outbox: [Outbox] { column == .done ? (store.state?.outbox ?? []) : [] }
+    private var toSend: Int { outbox.reduce(0) { $0 + $1.fresh.count } }
+
+    /// The line under the title. Done: what Send would do, or the PR to merge once it's sent.
+    @ViewBuilder private func caption(_ all: [Card]) -> some View {
+        if toSend > 0 {
+            Text("Send to GitHub: \(toSend) kept card\(toSend == 1 ? " is" : "s are") only on this Mac")
+                .font(.caption).foregroundStyle(Brand.dough)
+        } else if let pr = outbox.compactMap(\.pr).first, let url = URL(string: pr.url) {
+            Link("Merge PR #\(pr.number) on GitHub to land them", destination: url).font(.caption)
+        } else {
+            Text(hint(all)).font(.caption).foregroundStyle(waiting(all) ? AnyShapeStyle(Brand.dough) : AnyShapeStyle(.secondary))
+        }
+    }
+
+    private func sendButton() -> some View {
+        let sending = store.busy.contains("send")
+        return Button { Task { await store.sendKept() } } label: {
+            if sending { ProgressView().controlSize(.small) } else { Label("Send \(toSend)", systemImage: "paperplane").font(.caption) }
+        }
+        .buttonStyle(.borderless)
+        .disabled(sending)
+        .help("Open one pull request on GitHub with the \(toSend) kept card\(toSend == 1 ? "" : "s") only on this Mac. Nothing reaches GitHub's main until you merge it there.")
     }
 
     /// Run cards sit here until you Keep them: nothing reaches main before that.
