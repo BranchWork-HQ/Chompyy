@@ -143,19 +143,57 @@ struct WeekPace: View {
     }
 }
 
+/// Whether an away run would start now. Click it to see why.
 struct GateBadge: View {
     @EnvironmentObject var store: Store
+    @State private var showReasons = false
 
     var body: some View {
         if let gate = store.state?.gate {
-            Label(gate.ok ? "Ready to run" : "Holding", systemImage: gate.ok ? "checkmark.circle.fill" : "pause.circle.fill")
-                .font(.callout.weight(.medium))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background((gate.ok ? Brand.ok : Brand.warn).opacity(0.14), in: Capsule())
-                .foregroundStyle(gate.ok ? Brand.ok : Brand.warn)
-                .help((gate.reasons + gate.notes).joined(separator: "\n"))
+            Button { showReasons.toggle() } label: {
+                Label(title(gate), systemImage: gate.ok ? "checkmark.circle.fill" : "pause.circle.fill")
+                    .font(.callout.weight(.medium))
+                    .lineLimit(1)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background((gate.ok ? Brand.ok : Brand.warn).opacity(0.14), in: Capsule())
+                    .foregroundStyle(gate.ok ? Brand.ok : Brand.warn)
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .popover(isPresented: $showReasons, arrowEdge: .bottom) {
+                GateReasons(gate: gate)
+            }
         }
+    }
+
+    private func title(_ gate: Gate) -> String {
+        if gate.ok { return "Ready to run" }
+        guard let first = gate.reasons.first else { return "Holding" }
+        return "Holding · \(gateShortLabel(first))"
+    }
+}
+
+/// The popover under the gate pill: every reason, then the notes in grey.
+private struct GateReasons: View {
+    let gate: Gate
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(gate.ok ? "Away runs can start now" : "Away runs won't start now")
+                .font(.headline)
+            ForEach(Array(gate.reasons.enumerated()), id: \.offset) { _, reason in
+                Label(reason, systemImage: "pause.circle")
+                    .foregroundStyle(Brand.warn)
+            }
+            ForEach(Array(gate.notes.enumerated()), id: \.offset) { _, note in
+                Text(note).foregroundStyle(.secondary)
+            }
+        }
+        .font(.callout)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: 320, alignment: .leading)
+        .padding(14)
     }
 }
 

@@ -12,6 +12,12 @@ let package = Package(
             name: "Chompyy",
             path: "Sources/Chompyy",
             swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
+        .testTarget(
+            name: "ChompyyTests",
+            dependencies: ["Chompyy"],
+            path: "Tests/ChompyyTests",
+            swiftSettings: [.swiftLanguageMode(.v5)]
         )
     ]
 )
