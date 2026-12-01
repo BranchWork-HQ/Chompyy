@@ -233,7 +233,7 @@ Licence duty for anything copied: keep the MIT notices (a `THIRD_PARTY_NOTICES` 
 | `undo`: remove the card's branch and worktree | ✅ | The rollback |
 | **Keep queue**: press Keep on several cards and they merge one at a time | ✅ | 2026-11-30 (0.4.6) |
 | **Send kept cards to GitHub, one PR per card**: each kept card gets its own branch (`chompyy/card-<id>`) and pull request, so you merge, skip or revert it alone; once all are merged, your main moves to match GitHub's | ✅ | 2026-11-30: one PR for all (0.4.6), one per card (#98, 0.4.7). Main is never pushed |
-| **Undo after Keep**: revert one kept card on your Mac, or open a revert PR for it on GitHub | 📋 | Asked 2026-11-30 |
+| **Undo after Keep**: take one kept card back. Only on this Mac: off your branch (moved back a step, or one Undo commit), closing its PR if open. Merged on GitHub: a revert PR there. Send never sends an undone card | ✅ | Built 2026-12-01 |
 | **Run again** (`redo`): throw the attempt away and re-run from your latest code, answers kept | ✅ | The way out of a keep conflict |
 | **Answer** a card's questions; it continues on the next away run | ✅ | Verified with a real run |
 | One commit per step with a clear message; undo a single step, not only the whole card | 📋 | aider (Apache-2.0). Since 2026-11-23 (#53) the agent can't write `.git`, so Chompyy makes one commit per card; per-step commits would need Chompyy to commit between steps |

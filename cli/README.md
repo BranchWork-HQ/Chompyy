@@ -121,7 +121,7 @@ Each card in a git repo runs in its own worktree at `~/.chompyy/worktrees/<id>` 
 | `chompyy report [--all]` | Cards that ran since the last report: one action each, cards needing you first. No paths or raw agent text; ask for those with `show` |
 | `chompyy diff <id>` | The change the card made on its branch |
 | `chompyy keep <id>` | Merge the card's branch into your current branch and remove its worktree. Refuses when you have unsaved changes in a file the card also changed, or anything staged; other unsaved work is left alone |
-| `chompyy undo <id>` | Throw the run away: remove its worktree and branch (or draft folder). Your own branches are never touched |
+| `chompyy undo <id> [--plan] [--json]` | Throw the run away: remove its worktree and branch (or draft folder). Your own branches are never touched. On a kept card it takes the card back: off your branch when it's only on this Mac (closing its PR if one is open), or with a revert PR on GitHub once its PR merged. `--plan` says which and changes nothing |
 | `chompyy send [--json]` | Open one pull request on GitHub per kept card your main has and GitHub's doesn't, from `chompyy/card-<id>` with just that card's commits (needs `gh`). Main itself is never pushed. Run it again after merging: once every card is on GitHub, your main moves to match GitHub's (only when that loses nothing; unsaved work is kept) |
 | `chompyy rate <id> <1-5> ["why"]` | Rate a result against its blueprint; moves it to *done* and logs a signal |
 | `chompyy taste` | Show `taste.md` |

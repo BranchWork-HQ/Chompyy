@@ -256,6 +256,9 @@ struct Card: Decodable, Identifiable, Hashable {
     let updatedAt: String
     let run: RunInfo?
     let outcome: String?
+    /// Undone after it was kept: off your branch (dropped / reverted) or with a revert PR on GitHub.
+    let unkept: Unkept?
+    struct Unkept: Decodable { let how: String; let pr: Outbox.PR?; let closed: Int? }
     let rating: Rating?
     let answers: [Answer]?
     let files: [String]

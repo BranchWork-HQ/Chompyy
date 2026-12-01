@@ -166,6 +166,25 @@ final class Store: ObservableObject {
         await refresh()
     }
 
+    /// Undo Keep: take a kept card back (off your branch, or a revert PR on GitHub, which then opens to merge).
+    func unkeep(_ id: String) async {
+        busy.insert("undo\(id)")
+        defer { busy.remove("undo\(id)") }
+        struct Undone: Decodable { let message: String; let url: String? }
+        do {
+            let r = try await Task.detached { try CLI.run(["undo", id, "--json"]) }.value
+            if r.ok, let undone = try? JSONDecoder().decode(Undone.self, from: Data(r.out.utf8)) {
+                show(undone.message)
+                if let s = undone.url, let url = URL(string: s) { NSWorkspace.shared.open(url) }
+            } else {
+                show(r.message)
+            }
+        } catch {
+            show(error.localizedDescription)
+        }
+        await refresh()
+    }
+
     /// Share results: `chompyy worked --share` on the clipboard, ready to paste on the tester issue (no names in it).
     func copyShare() async {
         busy.insert("share")

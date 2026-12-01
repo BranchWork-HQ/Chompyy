@@ -111,6 +111,17 @@ export interface Refresh {
   at: string;
 }
 
+/** How a kept card was taken back (unkeep.ts). */
+export interface Unkept {
+  at: string;
+  /** dropped: your branch moved back past its Keep. reverted: an Undo commit reverses it. revert-pr: a PR on GitHub reverts it. */
+  how: 'dropped' | 'reverted' | 'revert-pr';
+  /** The revert PR Chompyy opened on GitHub. */
+  pr?: { number: number; url: string };
+  /** The card's own PR, closed because its work was taken back before it merged. */
+  closed?: number;
+}
+
 export interface Card {
   id: string;
   title: string;
@@ -138,6 +149,8 @@ export interface Card {
   run?: RunInfo;
   /** What the user decided after the run. */
   outcome?: 'kept' | 'undone';
+  /** Undone after it was kept (unkeep.ts): how it was taken back. */
+  unkept?: Unkept;
   /** Chompyy bringing this card up to date with main after another card was kept (refresh.ts). */
   refresh?: Refresh;
   /** You pressed Keep while it clashed: Chompyy keeps it by itself once it's refreshed and its checks pass. */
@@ -299,6 +312,7 @@ export function continueCard(board: BoardData, id: string, note: string, now: Da
   // The new cycle starts clean: these belonged to the run that just ended (and are kept in the Cycle).
   delete card.run;
   delete card.outcome;
+  delete card.unkept;
   delete card.rating;
   delete card.answers;
   delete card.fiveStarOptions;
@@ -500,6 +514,7 @@ export function formatCard(c: Card): string {
   }
   if (c.logPath) lines.push(`log: ${c.logPath}`);
   if (c.outcome) lines.push(`outcome: ${c.outcome}`);
+  if (c.unkept) lines.push(`undone after keep: ${c.unkept.how === 'revert-pr' ? `revert PR #${c.unkept.pr?.number ?? '?'}` : c.unkept.how === 'dropped' ? 'branch moved back' : 'Undo commit'}${c.unkept.closed ? `, PR #${c.unkept.closed} closed` : ''}`);
   if (c.rating) lines.push(`rating: ${c.rating.score}/5${c.rating.reason ? ` · ${c.rating.reason}` : ''}`);
   return lines.join('\n');
 }
