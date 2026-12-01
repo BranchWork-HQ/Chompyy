@@ -82,7 +82,7 @@ The board starts with **Let Chompyy get to know you**. Press **Get started**: it
 1. **+ Park an idea**, pick your repo, and write a small task you'd actually want done: *"Add a test for the date parser"*, *"Write a CONTRIBUTING guide from how this repo works"*, *"Make a quiz on chapter 3 of my notes"*.
 2. Open the card. Chompyy drafts a **blueprint**: a picture of the goal, what changes, what it won't touch, and how it checks itself. Not right? **Edit** or **Redraw**. Happy? **Approve**.
 3. **🌙 I'm away → Away for 30m**, and go do something else. The Mac stays awake while it works; keep it plugged in with the lid open.
-4. Come back to the **Review** column. Read what it did, **See the change**, then **Keep** it (merged into your branch on your Mac) or **Undo** it (thrown away).
+4. Come back to the **Review** column. Read what it did, **See the change**, then **Keep** it (merged into your branch on your Mac) or **Undo** it (thrown away). A kept card in Done has **Undo Keep**, which takes it back out later.
 5. **Rate it.** Pick what would have made it a 5. This is how Chompyy learns your taste, and it's the feedback I need most.
 6. **Send it to GitHub** when you like: **Send** at the top of Done opens one pull request per kept card. Merge each on GitHub, then press **Check**, and your main matches GitHub's again.
 

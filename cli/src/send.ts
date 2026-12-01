@@ -23,7 +23,9 @@ const tryGit = (dir: string, args: string[]) => {
 };
 
 /** The merge commit Keep makes (review.ts keepCard). */
-const KEEP = /^Keep Chompyy card #(\S+): (.*)$/;
+export const KEEP = /^Keep Chompyy card #(\S+): (.*)$/;
+/** The commit Undo after Keep makes when other commits came after the card (unkeep.ts): it reverses that Keep. */
+export const UNDO = /^Undo Chompyy card #(\S+): (.*)$/;
 
 export interface Kept {
   id: string;
@@ -54,19 +56,19 @@ export interface Outbox {
   own: number;
 }
 
-interface SentCard {
+export interface SentCard {
   number: number;
   url: string;
   tip: string;
   at: string;
 }
 
-const sentPath = () => homePath('sent.json');
+export const sentPath = () => homePath('sent.json');
 /** The repo's one .git folder, as a real path: every folder of the repo (and /var vs /private/var) agrees on it. */
 const commonDir = (repo: string) => realpathSync(resolve(repo, git(repo, ['rev-parse', '--git-common-dir'])));
-const sentKey = (repo: string, branch: string) => `${commonDir(repo)}\n${branch}`;
+export const sentKey = (repo: string, branch: string) => `${commonDir(repo)}\n${branch}`;
 /** The PRs Send opened for this branch, by card id (a record from before per-card PRs has none). */
-const sentCards = (repo: string, branch: string): Record<string, SentCard> =>
+export const sentCards = (repo: string, branch: string): Record<string, SentCard> =>
   (readJson<Record<string, { cards?: Record<string, SentCard> }>>(sentPath(), {})[sentKey(repo, branch)]?.cards ?? {});
 export const cardBranch = (id: string) => `chompyy/card-${id}`;
 
@@ -89,7 +91,7 @@ export function landings(cards: Card[]): { repo: string; branch: string }[] {
 }
 
 /** Where `branch` goes on GitHub: its upstream's remote and branch, or null when it has none. */
-function upstreamOf(repo: string, branch: string): { remote: string; base: string } | null {
+export function upstreamOf(repo: string, branch: string): { remote: string; base: string } | null {
   const remote = tryGit(repo, ['config', `branch.${branch}.remote`]);
   const merge = tryGit(repo, ['config', `branch.${branch}.merge`]);
   if (!remote || remote === '.' || !merge?.startsWith('refs/heads/')) return null;
@@ -105,18 +107,36 @@ export function outbox(repo: string, branch: string): Outbox | null {
 }
 
 /**
- * Keep's merges on the branch's own line (first parent) whose card isn't on GitHub's base yet. A card counts as
- * there once its own commits are, however they got there: its PR, or an older Send that carried all of main.
+ * The branch's own line (first parent) since GitHub's base: Keep's merges still in effect, oldest first, and your own
+ * commits. A Keep followed by an Undo of that card is out (a card kept again after its Undo is back in), and the
+ * Undo commit isn't counted as yours: together they change nothing.
  */
-function unsentKeeps(repo: string, tip: string, upstream: string): Omit<KeptCard, 'pr'>[] {
-  const keeps = git(repo, ['log', '--first-parent', '--merges', '--reverse', '--format=%P%x09%s', tip, `^${upstream}`])
-    .split('\n')
-    .flatMap((line) => {
-      const tab = line.indexOf('\t');
-      const parents = line.slice(0, tab).split(' ');
-      const m = KEEP.exec(line.slice(tab + 1));
-      return m && parents[1] ? [{ id: m[1]!, title: m[2]!, tip: parents[1] }] : [];
-    });
+function ownLine(repo: string, tip: string, upstream: string): { keeps: Omit<KeptCard, 'pr'>[]; own: number } {
+  const keeps: Omit<KeptCard, 'pr'>[] = [];
+  const undone = new Map<string, number>();
+  let own = 0;
+  for (const line of git(repo, ['log', '--first-parent', '--format=%P%x09%s', tip, `^${upstream}`]).split('\n')) {
+    if (!line) continue;
+    const tab = line.indexOf('\t');
+    const parents = line.slice(0, tab).split(' ');
+    const subject = line.slice(tab + 1);
+    const keep = parents.length > 1 ? KEEP.exec(subject) : null;
+    const undo = parents.length === 1 ? UNDO.exec(subject) : null;
+    if (undo) undone.set(undo[1]!, (undone.get(undo[1]!) ?? 0) + 1);
+    else if (keep && parents[1]) {
+      const left = undone.get(keep[1]!) ?? 0;
+      if (left) undone.set(keep[1]!, left - 1); // the newest Undo after it took this Keep back
+      else keeps.unshift({ id: keep[1]!, title: keep[2]!, tip: parents[1] });
+    } else if (parents.length === 1) own++;
+  }
+  return { keeps, own };
+}
+
+/**
+ * Keep's merges still in effect on the branch whose card isn't on GitHub's base yet. A card counts as there once its
+ * own commits are, however they got there: its PR, or an older Send that carried all of main.
+ */
+function unsentKeeps(repo: string, keeps: Omit<KeptCard, 'pr'>[], upstream: string): Omit<KeptCard, 'pr'>[] {
   if (!keeps.length) return [];
   const missing = new Set(git(repo, ['rev-list', ...keeps.map((k) => k.tip), `^${upstream}`]).split('\n'));
   return keeps.filter((k) => missing.has(k.tip));
@@ -125,11 +145,12 @@ function unsentKeeps(repo: string, tip: string, upstream: string): Omit<KeptCard
 function outboxAt(repo: string, branch: string, remote: string, base: string, tip: string): Outbox {
   const upstream = `refs/remotes/${remote}/${base}`;
   const sent = sentCards(repo, branch);
-  const cards = unsentKeeps(repo, tip, upstream).map((k) => {
+  const line = ownLine(repo, tip, upstream);
+  const cards = unsentKeeps(repo, line.keeps, upstream).map((k) => {
     const rec = sent[k.id];
     return { ...k, pr: rec && rec.tip === k.tip ? { number: rec.number, url: rec.url } : null };
   });
-  const own = Number(git(repo, ['rev-list', '--count', '--first-parent', '--no-merges', tip, `^${upstream}`]));
+  const own = line.own;
   return { repo, branch, remote, base, cards, fresh: cards.filter((c) => !c.pr), own };
 }
 
@@ -200,7 +221,7 @@ export interface SendDeps {
   now: () => Date;
 }
 
-const realGh: SendDeps['gh'] = (repo, args, input) =>
+export const realGh: SendDeps['gh'] = (repo, args, input) =>
   execFileSync(exe('gh'), args, { cwd: repo, encoding: 'utf8', input, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] }).trim();
 
 export interface SendResult {
@@ -209,7 +230,7 @@ export interface SendResult {
 }
 
 /** The folder that has `branch` checked out, if any. */
-function folderWith(repo: string, branch: string): string | null {
+export function folderWith(repo: string, branch: string): string | null {
   for (const b of git(repo, ['worktree', 'list', '--porcelain']).split('\n\n')) {
     const dir = b.match(/^worktree (.+)$/m)?.[1];
     if (dir && b.includes(`\nbranch refs/heads/${branch}`)) return dir;
@@ -225,9 +246,9 @@ function catchUp(repo: string, branch: string, upstream: string, base: string, t
   const done = `Nothing to send: GitHub's ${base} has every kept card already`;
   const there = git(repo, ['rev-parse', upstream]);
   if (tip === there) return { message: `${done}.`, url: null };
-  const own = Number(git(repo, ['rev-list', '--count', '--first-parent', '--no-merges', tip, `^${upstream}`]));
+  const own = ownLine(repo, tip, upstream).own;
   if (own) return { message: `${done}. Push your own ${plural(own, 'commit')} on ${branch} yourself: Send only carries kept cards.`, url: null };
-  // Your branch may only add Keep's merges: merged into GitHub's base, it would change nothing.
+  // Your branch may only add Keep's merges (and Undos of them): merged into GitHub's base, it would change nothing.
   const merged = tryGit(repo, ['merge-tree', '--write-tree', upstream, tip])?.split('\n')[0];
   if (merged !== git(repo, ['rev-parse', `${upstream}^{tree}`])) return { message: `${done}. Your ${branch} differs from GitHub's: run git pull there.`, url: null };
   const folder = folderWith(repo, branch);

@@ -12,6 +12,8 @@ struct CardDetail: View {
     @State private var why = ""
     @State private var diff: String?
     @State private var confirmUndo = false
+    /// What Undo Keep will do (`chompyy undo <id> --plan`), shown in its confirm while set.
+    @State private var unkeepPlan: String?
 
     var column: Column { Column(rawValue: card.column) ?? .later }
 
@@ -166,6 +168,8 @@ struct CardDetail: View {
             case .running:
                 ProgressView().controlSize(.small)
                 Text("Working on it…").font(.callout).foregroundStyle(.secondary)
+            case .done where card.outcome == "kept" && card.run?.branch != nil:
+                undoKeepButton
             case .review, .done:
                 EmptyView()
             }
@@ -175,6 +179,21 @@ struct CardDetail: View {
     }
 
     private var busy: Bool { store.busy.contains { $0.hasSuffix(card.id) } }
+
+    /// Take a kept card back. The confirm says which way first: off your branch, closing its PR, or a revert PR on GitHub.
+    private var undoKeepButton: some View {
+        Button(role: .destructive) {
+            Task {
+                let id = card.id
+                let r = try? await Task.detached { try CLI.run(["undo", id, "--plan"]) }.value
+                if let r, r.ok { unkeepPlan = r.out.trimmingCharacters(in: .whitespacesAndNewlines) } else { store.show(r?.message ?? "Couldn't check what Undo Keep would do. Try again.") }
+            }
+        } label: { Label("Undo Keep", systemImage: "arrow.uturn.backward") }
+        .help("Take this card's work back out: off your branch, or with a revert PR on GitHub once it's merged there")
+        .confirmationDialog("Undo Keep for card \(card.id)?", isPresented: Binding(get: { unkeepPlan != nil }, set: { if !$0 { unkeepPlan = nil } })) {
+            Button("Undo Keep", role: .destructive) { Task { await store.unkeep(card.id) } }
+        } message: { Text(unkeepPlan ?? "") }
+    }
 
     private var dropButton: some View {
         Button(role: .destructive) {
@@ -650,6 +669,11 @@ struct WhereItWorks: View {
         case "running":
             return "Working in its own copy right now. Open the copy to watch files appear; your folder isn't touched."
         default:
+            if let u = card.unkept {
+                return u.how == "revert-pr" ? "Undone after Keep: \(u.pr.map { "revert PR #\($0.number)" } ?? "a revert PR") on GitHub takes it back once you merge it."
+                    : u.how == "dropped" ? "Undone after Keep: your branch moved back to before its Keep\(u.closed.map { ", and PR #\($0) was closed" } ?? "")."
+                    : "Undone after Keep: an Undo commit on your branch reverses it\(u.closed.map { ", and PR #\($0) was closed" } ?? "")."
+            }
             return card.outcome == "kept" ? "Kept: its branch was merged into \(card.folderBranch ?? "your branch")." : "Its work is in the copy on its own branch, started from the latest \(card.folderBranch ?? "main"). Keep lands it on \(card.folderBranch ?? "your branch"); Undo deletes the copy."
         }
     }

@@ -48,6 +48,7 @@ import { addSuggested, suggestTasks, suggestText } from './suggest.js';
 import { coldWarningText, hookCommand, impact, loadNudges, nudgeInstalled, nudgeText, outcomes, runHook, setNudge, setProjectMode, takeGoingCold } from './nudge.js';
 import { withKeepLock } from './keeplock.js';
 import { sendKept } from './send.js';
+import { planUnkeep, unkeep } from './unkeep.js';
 import { cacheText, composeLine, setStatusline, statuslineInstalled, statusLineOutput, wrappedCommand } from './statusline.js';
 import { formatLive, keepAffectsLive, liveOff, liveSet, liveUpdateLocked, loadLive, startLiveUpdate } from './live.js';
 import { agentInstalled, awayRunning, bedtimeKey, decideTrigger, installAgent, loadTriggerState, markFired, noteTick, parseClock, takeAwayLock, uninstallAgent } from './triggers.js';
@@ -103,6 +104,8 @@ Back
   chompyy send [--json]         open one PR on GitHub per kept card GitHub's main doesn't have yet
   chompyy refresh [<id>]        bring cards in review up to date with main (Chompyy does this by itself after each Keep)
   chompyy undo <id>             throw it away (removes its branch; yours are untouched)
+                                a kept card: takes it back off your branch, or opens a revert PR on GitHub
+                                (--plan says which, changing nothing; --json for the app)
   chompyy answer <id>           answer the run's questions (stdin); the card goes back to approved
   chompyy redo <id>             throw this attempt away and run it again from your latest code
   chompyy continue <id> ["note"]   a done card did only part of the job: run another cycle that builds on it
@@ -495,6 +498,7 @@ async function main(argv: string[]): Promise<void> {
       column: { type: 'string', multiple: true },
       help: { type: 'boolean', short: 'h' },
       json: { type: 'boolean' },
+      plan: { type: 'boolean' },
       refresh: { type: 'boolean' },
       'allow-keychain': { type: 'boolean' },
       'no-keychain': { type: 'boolean' },
@@ -1224,7 +1228,7 @@ async function main(argv: string[]): Promise<void> {
     case 'send': {
       // Kept cards live on your local main only; this opens (or updates) one PR per card. Main itself is never pushed.
       const sent = sendKept(loadBoard().cards);
-      console.log(args.includes('--json') ? JSON.stringify(sent) : sent.message);
+      console.log(values.json ? JSON.stringify(sent) : sent.message);
       return;
     }
     case 'refresh': {
@@ -1242,6 +1246,22 @@ async function main(argv: string[]): Promise<void> {
       const id = need(args[0], 'chompyy undo <id>');
       const undone = getCard(loadBoard(), id);
       if (undone.advice && undone.advice.lane !== 'work') return console.log(updateBoard((b) => undoAdvice(getCard(b, id), now)));
+      if (undone.outcome === 'kept') {
+        // Undo after Keep: off your branch, or a revert PR on GitHub once it's there (unkeep.ts). It moves the
+        // branch Keep lands on, so it waits in line with Keeps.
+        if (values.plan) return console.log(planUnkeep(undone).line);
+        const r = withKeepLock(() => unkeep(undone));
+        console.log(values.json ? JSON.stringify({ message: r.message, url: r.url }) : r.message);
+        updateBoard((b) => {
+          const card = getCard(b, id);
+          card.outcome = 'undone';
+          card.unkept = { at: now.toISOString(), ...r.unkept };
+          card.updatedAt = now.toISOString();
+          recordOutcome(card, 'undone', now);
+          return card;
+        });
+        return;
+      }
       const files = changedFiles(undone); // read before Undo removes the branch
       console.log(undoCard(undone));
       updateBoard((b) => {
@@ -1267,6 +1287,7 @@ async function main(argv: string[]): Promise<void> {
         c.updatedAt = c.approvedAt;
         delete c.run;
         delete c.outcome;
+        delete c.unkept;
         return c;
       });
       console.log(`🔁 #${card.id} back in approved; it runs again from your latest code on the next away run.`);
