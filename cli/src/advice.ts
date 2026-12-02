@@ -268,10 +268,11 @@ export function approveAdvice(c: Card, now: Date): string {
     a.note = 'Applies once no Claude Code session has run for 10 minutes.';
     return `✅ #${c.id} approved. Applies once no Claude Code session has run for 10 minutes.`;
   }
+  // Nothing for Chompyy to apply or run: the card closes at once, so it leaves the board.
   c.column = 'done';
   a.since = at;
   a.state = a.lane === 'habit' ? 'trying' : 'done';
-  return a.lane === 'habit' ? `✅ #${c.id}: trying it from today. ${a.check}` : `✅ #${c.id} done. ${a.check}`;
+  return a.lane === 'habit' ? `✅ #${c.id} closed: trying it from today. ${a.check}` : `✅ #${c.id} closed. ${a.check}`;
 }
 
 /** When a Claude Code session last wrote its transcript (ms), so settings never change under an open conversation. */
