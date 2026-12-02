@@ -774,6 +774,10 @@ struct AwayMenu: View {
             Button { store.stopAway() } label: { Label("Stop away run", systemImage: "stop.circle") }
         } else {
             Menu {
+                if let warning = awayWarning(store.state?.gate) {
+                    Button(warning, systemImage: "pause.circle") {}.disabled(true)
+                    Divider()
+                }
                 ForEach(["30m", "1h", "2h"], id: \.self) { d in
                     Button("Away for \(d)") { store.startAway(d) }
                 }
