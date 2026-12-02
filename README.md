@@ -18,7 +18,7 @@ Chompyy learns your taste, suggests the tasks you'd want done, and runs them whi
 
 > **Early test version.** Expect rough edges. What would have made it a 5? Say so in [Results](https://github.com/BranchWork-HQ/Chompyy/discussions/78) or in a [tester report](https://github.com/BranchWork-HQ/Chompyy/issues/new?template=tester-report.yml).
 
-## What it does
+## What it does!
 
 | | |
 |---|---|
