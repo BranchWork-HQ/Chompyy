@@ -106,14 +106,27 @@ The one question: **what would have made it a 5?**
 npm install -g chompyy@latest && chompyy app     # update both
 ```
 
-Uninstall: in the menu bar's ⋯ menu turn off **Open Chompyy at login**, then **Quit Chompyy**, then
+Uninstall, in this order:
+
+1. Undo any settings card you applied (it turned a plugin off or copied a skill): `chompyy undo <id>`.
+2. Give Claude Code its own status line back: `chompyy statusline off`.
+3. Remove the live-suggestions hook (`UserPromptSubmit` in `~/.claude/settings.json`): `chompyy nudge off`.
+4. If you ran `chompyy keep-history`, go back to the default 30 days: `chompyy keep-history 30` (optional).
+5. Remove the LaunchAgent that starts away runs on its own: `chompyy triggers off`.
+6. Only if you set up the developers' live copy: `chompyy live off`.
+7. In the menu bar's ⋯ menu, turn off **Open Chompyy at login**, then **Quit Chompyy**.
+8. Delete the app, the CLI, and Chompyy's folder (your board, ratings, logs, cards' working copies, `~/.chompyy/live`):
 
 ```bash
-chompyy triggers off    # removes the LaunchAgent that starts away runs on its own (if you turned it on)
 rm -rf ~/Applications/Chompyy.app
 npm uninstall -g chompyy
-rm -rf ~/.chompyy       # your board, ratings, logs and the cards' working copies (optional)
+rm -rf ~/.chompyy
+rm -f ~/.claude/settings.json.chompyy-backup   # the copy Chompyy saved before it last changed settings.json
 ```
+
+Leave the Keychain alone: Chompyy only reads Claude Code's saved login there and adds nothing. Deleting that item signs Claude Code out.
+
+Check it's gone: `grep -i chompyy ~/.claude/settings.json; ls ~/Library/LaunchAgents/dev.chompyy.tick.plist ~/Applications/Chompyy.app ~/.chompyy; command -v chompyy` finds nothing.
 
 Cards leave a branch (`chompyy/<id>`) in each repo they worked in, and a worktree entry once `~/.chompyy` is gone. To clean a repo, in that repo:
 
