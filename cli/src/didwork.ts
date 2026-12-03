@@ -442,6 +442,66 @@ function shareLabel(a: Advice): string {
   return 'Other fix';
 }
 
+// ---------- saved so far: one running total ----------
+
+export interface SavedTotal {
+  /** Signed: a fix that made things worse takes tokens off. */
+  tokens: number;
+  /** The earliest day counted from (live suggestions turned on, or the first fix went in). */
+  since: string;
+  /** Counted per stop: what live suggestions kept from being written again. */
+  nudge: number;
+  /** Re-counted fixes: tokens off each session start × the session starts since each one went in. */
+  fixes: { count: number; tokens: number; starts: number };
+  line: string;
+}
+
+/**
+ * Only what was counted goes in: each stop's next request, and each re-counted fix times the sessions that started
+ * after it (every stop since the first, even across an off-and-on, unlike the verdict's clean before). Before-vs-after readings (habits, the cold-return trend) can't separate a fix from the rest of the week,
+ * so they stay beside the total, never in it (M1). A settings change altered since isn't claimed (M3).
+ */
+export function savedTotal(cards: Card[], stops: { saved: number; since: number } | null, s: Scan, now: number): SavedTotal | null {
+  const counted = cards.filter((c) => {
+    const r = c.advice?.result;
+    return r?.method === 'recount' && r.per === 'session start' && r.saved !== undefined && r.verdict !== 'cant-tell' && r.verdict !== 'too-early' && (r.provenance ?? 'intact') === 'intact';
+  });
+  if (!counted.length && !stops) return null;
+  let tokens = 0;
+  let starts = 0;
+  for (const c of counted) {
+    const n = sessionsIn(s, startOf(c), now + 1).length;
+    starts += n;
+    tokens += c.advice!.result!.saved! * n;
+  }
+  const nudge = stops?.saved ?? 0;
+  const since = Math.min(...counted.map(startOf), stops?.since ?? Infinity);
+  const total = nudge + tokens;
+  const parts = [
+    ...(stops ? [`live suggestions ~${k(nudge)}`] : []),
+    ...(counted.length ? [`${plural(counted.length, 'fix', 'fixes')} ~${k(tokens)} over ${plural(starts, 'session start')}`] : []),
+  ];
+  const head = total >= 0 ? `Saved so far: ~${k(total)} tokens since ${day(since)}` : `Cost so far: ~${k(-total)} tokens since ${day(since)}`;
+  return { tokens: total, since: new Date(since).toISOString(), nudge, fixes: { count: counted.length, tokens, starts }, line: `${head} (${parts.join(', ')}).` };
+}
+
+/** Live suggestions' proof and the running total, from one transcript scan long enough for both. */
+export function savedSoFar(cards: Card[], now: Date, opts: { root?: string; on?: boolean } = {}): { proof: NudgeProof | null; total: SavedTotal | null } {
+  const events = loadNudges();
+  const since = nudgeOnSince(events);
+  // The total counts every stop, the same way as the panel's "saved this week" line; the verdict keeps its own start.
+  const counted = [...outcomes(events), ...warnOutcomes(events)];
+  const stops = counted.length ? { saved: counted.reduce((a, o) => a + o.saved, 0), since: Math.min(...counted.map((o) => Date.parse(o.event.at))) } : null;
+  const starts = cards.filter((c) => c.advice?.result?.method === 'recount').map(startOf);
+  const earliest = Math.min(since ?? Infinity, stops?.since ?? Infinity, ...starts);
+  if (earliest === Infinity) return { proof: null, total: null };
+  const t = now.getTime();
+  const root = opts.root ?? projectsDir();
+  const s = scan({ days: Math.max(30, Math.ceil((t - earliest) / DAY) + 8), now, root });
+  const proof = (opts.on ?? true) && since ? nudgeProof(now, { root, events, s }) : null;
+  return { proof, total: savedTotal(cards, stops, s, t) };
+}
+
 const VERDICT_WORD: Record<Verdict, string> = { 'too-early': 'too early', worked: 'worked', short: 'fell short', 'no-change': 'no change', worse: 'went the wrong way', 'cant-tell': "can't tell" };
 
 /** The numbers only: before → after, the method, the verdict or the day it comes. */
