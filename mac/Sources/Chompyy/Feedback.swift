@@ -247,3 +247,20 @@ struct TasteRow: View {
         Task { await store.act("taste\(item.id)", ["taste", how, item.id]) }
     }
 }
+
+/// The one taste question in a card's report: the same Yes / Not now / Never as "Heard from you", one at a time.
+struct TasteQuestionBox: View {
+    let item: TasteItem
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label("One question from Chompyy", systemImage: "sparkles").font(.headline).foregroundStyle(Brand.chocolate)
+            TasteRow(item: item, waiting: true)
+            Text("Yes adds it to taste.md. Not now waits for more evidence. Never stops Chompyy asking.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .background(Brand.chocolate.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+        .id(item.id)
+    }
+}

@@ -44,7 +44,7 @@ import { homedir } from 'node:os';
 import { clashOf, refreshCard, refreshGate, refreshClashing, withRefreshLock, type RefreshDeps } from './refresh.js';
 import { adviseText, applyDue, approveAdvice, runAdvise, undoAdvice } from './advice.js';
 import { daytimeFile, daytimeState, setDaytime } from './daytime.js';
-import { checkWorked, nudgeProof, nudgeProofText, shareText, workedText } from './didwork.js';
+import { checkWorked, nudgeProofText, savedSoFar, shareText, workedText } from './didwork.js';
 import { addSuggested, suggestTasks, suggestText } from './suggest.js';
 import { coldWarningText, hookCommand, impact, loadNudges, nudgeInstalled, nudgeText, outcomes, runHook, setNudge, setProjectMode, takeGoingCold } from './nudge.js';
 import { withKeepLock } from './keeplock.js';
@@ -1119,16 +1119,17 @@ async function main(argv: string[]): Promise<void> {
     case 'worked': {
       // The detective, step 5: each applied/tried advice card against the check it registered (didwork.ts).
       const cards = updateBoard((b) => checkWorked(b, now));
-      const proof = nudgeInstalled() || loadNudges().length ? nudgeProof(now) : null;
+      const { proof, total } = savedSoFar(cards, now, { on: nudgeInstalled() || loadNudges().length > 0 });
       if (values.share) {
         // A summary to paste on the tester issue: counts, tokens and dates; no project, skill or file names.
         const text = shareText(cards, proof, { version: cliVersion(), now });
         if (!process.stdout.isTTY) return console.log(text);
         return console.log(`${text}\n\nNo project, skill or file names in it. Copy it: chompyy worked --share | pbcopy`);
       }
-      if (values.json) return json({ cards: cards.map((c) => ({ id: c.id, title: c.title, rule: c.advice!.rule, lane: c.advice!.lane, ...c.advice!.result })), nudge: proof });
-      if (!cards.length && proof) return console.log(nudgeProofText(proof).join('\n'));
-      return console.log([workedText(cards, { all: Boolean(values.all) }), ...(proof ? ['', ...nudgeProofText(proof)] : [])].join('\n'));
+      if (values.json) return json({ cards: cards.map((c) => ({ id: c.id, title: c.title, rule: c.advice!.rule, lane: c.advice!.lane, ...c.advice!.result })), nudge: proof, total });
+      const sum = total ? ['', total.line] : [];
+      if (!cards.length && proof) return console.log([...nudgeProofText(proof), ...sum].join('\n'));
+      return console.log([workedText(cards, { all: Boolean(values.all) }), ...(proof ? ['', ...nudgeProofText(proof)] : []), ...sum].join('\n'));
     }
     case 'suggest': {
       // A few tasks for a repo, from what it wants to become and what its code shows: suggested cards to approve.
@@ -1167,9 +1168,10 @@ async function main(argv: string[]): Promise<void> {
       }
       if (values.json) {
         // The menu panel: the trend line, plus did the nudge work (its verdict, from the day it was turned on).
+        // Plus the running total: what was counted (stops, re-counted fixes), from the results `worked` last wrote.
         const i = impact();
-        const p = i.on ? nudgeProof(now) : null;
-        return json({ ...i, ...(p ? { verdict: { verdict: p.result.verdict, line: p.result.line, dueAt: p.result.dueAt } } : {}) });
+        const { proof: p, total } = savedSoFar(loadBoard().cards, now, { on: i.on });
+        return json({ ...i, ...(p ? { verdict: { verdict: p.result.verdict, line: p.result.line, dueAt: p.result.dueAt } } : {}), ...(total ? { total: { tokens: total.tokens, line: total.line } } : {}) });
       }
       return console.log([nudgeText(nudgeInstalled()), impact().line].join('\n'));
     }
