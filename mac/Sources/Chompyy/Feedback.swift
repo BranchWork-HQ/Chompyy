@@ -31,6 +31,12 @@ struct FeedbackView: View {
                     Text("What Chompyy heard from you").font(.title3.weight(.semibold))
                     Text("Saved on this Mac. Chompyy turns what you say and do into rules; a rule only reaches your agents after your yes.")
                         .font(.caption).foregroundStyle(.secondary)
+                    if let l = store.state?.taste?.learning {
+                        Label(l.line, systemImage: "chart.line.uptrend.xyaxis")
+                            .font(.caption.weight(.semibold)).foregroundStyle(Brand.chocolate)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .help("Rules: the ones you said yes to. Corrections: what the nightly read heard you correct in everyday sessions, per conversation it read that week; shown once both weeks have 5 or more.")
+                    }
                 }
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
