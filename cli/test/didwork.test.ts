@@ -6,7 +6,7 @@ import type { Advice } from '../src/advice.js';
 import { undoAdvice } from '../src/advice.js';
 import type { BoardData, Card } from '../src/board.js';
 import type { Scan, Session, Turn } from '../src/detect.js';
-import { checkC1, checkC2, checkClaudeMd, checkPlugin, checkSkillsGone, checkWorked, measurable, nudgeProof, nudgeProofText, shareText, workedText, type AdviceResult, type NudgeProof } from '../src/didwork.js';
+import { checkC1, checkC2, checkClaudeMd, checkPlugin, checkSkillsGone, checkWorked, measurable, nudgeProof, nudgeProofText, savedTotal, shareText, workedText, type AdviceResult, type NudgeProof } from '../src/didwork.js';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -238,6 +238,41 @@ describe('worked --share', () => {
     expect(text).toContain('- 🟡 Cold returns (a habit): fell short · 10 → 8 a week (50k fewer tokens rewritten) · before vs after');
     expect(text).toContain('- ⏳ Other fix: too early · before vs after · verdict Dec 3');
     expect(text).toContain('Heads-up instead of a stop in 3 projects');
+  });
+});
+
+describe('saved so far', () => {
+  const card = (id: string, result: AdviceResult, since = SINCE): Card => ({ id, title: `card ${id}`, idea: '', cwd: '/', column: 'done', createdAt: '', updatedAt: '', advice: { key: id, rule: 'S3', lane: 'settings', basis: 'measured', since: new Date(since).toISOString(), result } } as Card);
+  const recount = (saved: number, o: Partial<AdviceResult> = {}): AdviceResult => ({ at: '', verdict: 'worked', method: 'recount', line: '', saved, per: 'session start', ...o });
+  const proof = (saved: number) => ({ saved, since: SINCE + DAY });
+  const starts = (from: number, n: number) => days(from, n).map((at): Session => ({ id: `s${at}`, cwd: '/w', turns: [t(at, { cacheWrite: 40_000 })] }));
+  const NOW = SINCE + 10 * DAY;
+
+  it('adds each stop to each re-counted fix times the sessions that started after it', () => {
+    const s = scanOf([...starts(SINCE - 5 * DAY, 5), ...starts(SINCE, 8)]);
+    const r = savedTotal([card('1', recount(1_000))], proof(92_000), s, NOW)!;
+    expect(r.tokens).toBe(100_000);
+    expect(r.fixes).toEqual({ count: 1, tokens: 8_000, starts: 8 });
+    expect(r.line).toBe('Saved so far: ~100k tokens since Nov 26 (live suggestions ~92k, 1 fix ~8.0k over 8 session starts).');
+  });
+
+  it('leaves out before-vs-after readings, unproven ones, and a setting changed since', () => {
+    const s = scanOf(starts(SINCE, 4));
+    const cards = [
+      card('c1', { at: '', verdict: 'worked', method: 'before-after', line: '', saved: 2_000_000, per: 'week' }),
+      card('a', recount(5_000, { verdict: 'cant-tell' })),
+      card('b', recount(5_000, { verdict: 'too-early' })),
+      card('c', recount(5_000, { provenance: 'changed' })),
+    ];
+    expect(savedTotal(cards, null, s, NOW)).toBeNull();
+    expect(savedTotal(cards, proof(10_000), s, NOW)!.tokens).toBe(10_000);
+  });
+
+  it('takes a regression off, and says so when it outweighs the rest', () => {
+    const s = scanOf(starts(SINCE, 10));
+    const r = savedTotal([card('1', recount(-2_000, { verdict: 'worse' }))], proof(5_000), s, NOW)!;
+    expect(r.tokens).toBe(-15_000);
+    expect(r.line).toBe('Cost so far: ~15k tokens since Nov 26 (live suggestions ~5.0k, 1 fix ~-20k over 10 session starts).');
   });
 });
 
