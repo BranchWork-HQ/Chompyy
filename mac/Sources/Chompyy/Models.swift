@@ -59,6 +59,8 @@ struct DreamState: Decodable {
 struct TasteState: Decodable {
     let waiting: [TasteItem]
     let learned: [TasteItem]
+    /// Your rules in every Claude Code session too (`chompyy taste daytime`). Older CLIs: nil.
+    let daytime: Bool?
     /// Learning as a number (cli/src/learning.ts). Older CLIs: nil.
     let learning: Learning?
     struct Learning: Decodable { let learned: Int; let learnedThisWeek: Int; let line: String }

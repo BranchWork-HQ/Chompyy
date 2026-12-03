@@ -65,6 +65,15 @@ struct FeedbackView: View {
                             ForEach(learned) { TasteRow(item: $0, waiting: false) }
                         } header: {
                             Label("What Chompyy learned", systemImage: "checkmark.seal").font(.headline).foregroundStyle(Brand.chocolate)
+                        } footer: {
+                            if let on = store.state?.taste?.daytime {
+                                Toggle(isOn: Binding(get: { on }, set: { v in Task { await store.act("daytime", ["taste", "daytime", v ? "on" : "off"]) } })) {
+                                    Text("Use them in my everyday Claude Code sessions too").font(.callout)
+                                }
+                                .toggleStyle(.switch).controlSize(.small)
+                                .disabled(store.busy.contains("daytime"))
+                                .help("Adds one import line to ~/.claude/CLAUDE.md, so new sessions load these rules. Off takes it out. Away runs use them either way.")
+                            }
                         }
                     }
                     Section {
@@ -242,5 +251,22 @@ struct TasteRow: View {
 
     private func answer(_ how: String) {
         Task { await store.act("taste\(item.id)", ["taste", how, item.id]) }
+    }
+}
+
+/// The one taste question in a card's report: the same Yes / Not now / Never as "Heard from you", one at a time.
+struct TasteQuestionBox: View {
+    let item: TasteItem
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label("One question from Chompyy", systemImage: "sparkles").font(.headline).foregroundStyle(Brand.chocolate)
+            TasteRow(item: item, waiting: true)
+            Text("Yes adds it to taste.md. Not now waits for more evidence. Never stops Chompyy asking.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .background(Brand.chocolate.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+        .id(item.id)
     }
 }

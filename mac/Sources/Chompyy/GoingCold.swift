@@ -47,6 +47,13 @@ struct NudgeImpact: Decodable {
     let line: String
     /// Did the nudge work? (`chompyy worked`): cold returns a week since it was turned on.
     let verdict: Verdict?
+    /// Saved so far: every stop plus each re-counted fix times the session starts since (before-vs-after left out).
+    let total: Total?
+
+    struct Total: Decodable {
+        let tokens: Int
+        let line: String
+    }
 
     struct Verdict: Decodable {
         let verdict: String   // too-early | worked | short | no-change | worse | cant-tell
@@ -73,6 +80,12 @@ struct GoingColdRows: View {
                 }
             }
             Divider()
+        }
+        if let t = store.nudgeImpact?.total {
+            Label(t.line, systemImage: t.tokens >= 0 ? "leaf.fill" : "exclamationmark.triangle")
+                .font(.caption.weight(.semibold)).foregroundStyle(t.tokens >= 0 ? Brand.ok : Brand.warn)
+                .fixedSize(horizontal: false, vertical: true)
+                .help("Only what was counted: what each live-suggestion stop kept from being written again, plus each fix re-counted at a session start, times the session starts since. Week-to-week trends are shown on their own, never added in. Details: chompyy worked")
         }
         if let i = store.nudgeImpact, i.on {
             Label(i.line, systemImage: i.saved > 0 ? "leaf.fill" : "snowflake")

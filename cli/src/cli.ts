@@ -43,7 +43,8 @@ import { formatTrace, traceSession } from './trace.js';
 import { homedir } from 'node:os';
 import { clashOf, refreshCard, refreshGate, refreshClashing, withRefreshLock, type RefreshDeps } from './refresh.js';
 import { adviseText, applyDue, approveAdvice, runAdvise, undoAdvice } from './advice.js';
-import { checkWorked, nudgeProof, nudgeProofText, shareText, workedText } from './didwork.js';
+import { daytimeFile, daytimeState, setDaytime } from './daytime.js';
+import { checkWorked, nudgeProofText, savedSoFar, shareText, workedText } from './didwork.js';
 import { addSuggested, suggestTasks, suggestText } from './suggest.js';
 import { coldWarningText, hookCommand, impact, loadNudges, nudgeInstalled, nudgeText, outcomes, runHook, setNudge, setProjectMode, takeGoingCold } from './nudge.js';
 import { withKeepLock } from './keeplock.js';
@@ -130,6 +131,7 @@ Taste (learned from what you keep, undo, edit and rate)
   chompyy taste yes|not-now|never <id>   answer a question (yes writes it to taste.md)
   chompyy taste retire <id>     stop using a preference (kept, with the reason)
   chompyy taste agents <project> <file>   copy Everywhere + <project> rules into a marked block in an AGENTS.md
+  chompyy taste daytime on|off  your rules in every Claude Code session too (one import line in ~/.claude/CLAUDE.md)
   chompyy distill [--force]     read new signals and update preferences now (one model call; runs after away too)
 
 Triggers (start away runs on their own; the budget gate still decides every card)
@@ -1117,16 +1119,17 @@ async function main(argv: string[]): Promise<void> {
     case 'worked': {
       // The detective, step 5: each applied/tried advice card against the check it registered (didwork.ts).
       const cards = updateBoard((b) => checkWorked(b, now));
-      const proof = nudgeInstalled() || loadNudges().length ? nudgeProof(now) : null;
+      const { proof, total } = savedSoFar(cards, now, { on: nudgeInstalled() || loadNudges().length > 0 });
       if (values.share) {
         // A summary to paste on the tester issue: counts, tokens and dates; no project, skill or file names.
         const text = shareText(cards, proof, { version: cliVersion(), now });
         if (!process.stdout.isTTY) return console.log(text);
         return console.log(`${text}\n\nNo project, skill or file names in it. Copy it: chompyy worked --share | pbcopy`);
       }
-      if (values.json) return json({ cards: cards.map((c) => ({ id: c.id, title: c.title, rule: c.advice!.rule, lane: c.advice!.lane, ...c.advice!.result })), nudge: proof });
-      if (!cards.length && proof) return console.log(nudgeProofText(proof).join('\n'));
-      return console.log([workedText(cards, { all: Boolean(values.all) }), ...(proof ? ['', ...nudgeProofText(proof)] : [])].join('\n'));
+      if (values.json) return json({ cards: cards.map((c) => ({ id: c.id, title: c.title, rule: c.advice!.rule, lane: c.advice!.lane, ...c.advice!.result })), nudge: proof, total });
+      const sum = total ? ['', total.line] : [];
+      if (!cards.length && proof) return console.log([...nudgeProofText(proof), ...sum].join('\n'));
+      return console.log([workedText(cards, { all: Boolean(values.all) }), ...(proof ? ['', ...nudgeProofText(proof)] : []), ...sum].join('\n'));
     }
     case 'suggest': {
       // A few tasks for a repo, from what it wants to become and what its code shows: suggested cards to approve.
@@ -1165,9 +1168,10 @@ async function main(argv: string[]): Promise<void> {
       }
       if (values.json) {
         // The menu panel: the trend line, plus did the nudge work (its verdict, from the day it was turned on).
+        // Plus the running total: what was counted (stops, re-counted fixes), from the results `worked` last wrote.
         const i = impact();
-        const p = i.on ? nudgeProof(now) : null;
-        return json({ ...i, ...(p ? { verdict: { verdict: p.result.verdict, line: p.result.line, dueAt: p.result.dueAt } } : {}) });
+        const { proof: p, total } = savedSoFar(loadBoard().cards, now, { on: i.on });
+        return json({ ...i, ...(p ? { verdict: { verdict: p.result.verdict, line: p.result.line, dueAt: p.result.dueAt } } : {}), ...(total ? { total: { tokens: total.tokens, line: total.line } } : {}) });
       }
       return console.log([nudgeText(nudgeInstalled()), impact().line].join('\n'));
     }
@@ -1345,7 +1349,17 @@ async function main(argv: string[]): Promise<void> {
         const n = rules.split('\n').filter((l) => !l.startsWith('## ') && l.trim()).length;
         return console.log(`Wrote ${n} rule${n === 1 ? '' : 's'} for ${project} to ${file}. Text outside the chompyy:taste block is unchanged.`);
       }
-      if (sub) throw new Error('Usage: chompyy taste [list | why <id> | yes|not-now|never <id> | retire <id> | agents <project> <file>]');
+      if (sub === 'daytime') {
+        const how = args[1];
+        if (how === 'on' || how === 'off') {
+          if (how === 'on') syncTasteFile(now);
+          return console.log(setDaytime(how === 'on'));
+        }
+        if (how) throw new Error('Usage: chompyy taste daytime [on|off]');
+        const st = daytimeState();
+        return console.log(st.on ? `On: Claude Code loads your rules from ${daytimeFile()} at every session start. Turn off: chompyy taste daytime off` : 'Off: only away runs use your taste. Turn on: chompyy taste daytime on');
+      }
+      if (sub) throw new Error('Usage: chompyy taste [list | why <id> | yes|not-now|never <id> | retire <id> | agents <project> <file> | daytime [on|off]]');
       const { path, text, created } = readTaste();
       if (created) console.log(`(created ${path})\n`);
       console.log(text);

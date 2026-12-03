@@ -40,6 +40,6 @@ describe('taste for the app', () => {
   });
 
   it('nothing waiting: no badge', () => {
-    expect(tasteState()).toMatchObject({ waiting: [], learned: [], learning: { learned: 0, waiting: 0 } });
+    expect(tasteState()).toMatchObject({ waiting: [], learned: [], daytime: false, learning: { learned: 0, waiting: 0 } });
   });
 });
