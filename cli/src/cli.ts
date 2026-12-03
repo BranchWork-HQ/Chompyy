@@ -22,7 +22,7 @@ import { cardsSince, formatReport, lastReportAt, markReported, morningLine, rate
 import { approvedText, changedFiles, diffCard, keepCard, overlaps, questionsOf, undoCard } from './review.js';
 import { CappedText, ClaudeRunner, claudeAvailable } from './runner.js';
 import { branchOf, commitLeftovers, gitRoot, planWorkspace, prepareWorkspace } from './workspace.js';
-import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea, recordCliLocation } from './appstate.js';
+import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea, recordCliLocation, tasteState } from './appstate.js';
 import { detect, detectText } from './detect.js';
 import { allWindowEnds, archiveWindowEnds, premise, premiseText } from './premise.js';
 import { keychainAllowed, loadLiveState, refreshLiveQuota } from './livequota.js';
@@ -1185,6 +1185,7 @@ async function main(argv: string[]): Promise<void> {
       const lines = trendLines(runs, signals, now);
       console.log(lines.length ? lines.join('\n') : 'Not enough runs yet for trends (needs 3).');
       console.log(tasteEffectLine(tasteEffect(runs, signals)));
+      console.log(tasteState(now).learning.line);
       return;
     }
     case 'report': {

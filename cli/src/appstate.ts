@@ -16,6 +16,7 @@ import { loadColdStart } from './coldstart.js';
 import { blueprintHash } from './picture.js';
 import { costRange, readRuns, type CostRange, type RunRecord } from './costs.js';
 import { cachedWorkspaces, loadDream, type Workspace } from './dream.js';
+import { learning, type Learning } from './learning.js';
 import { describeSignal, loadStore, nextQuestion, readSignals, receipts, type Preference, type Signal } from './taste.js';
 import { agentInstalled, loadTriggerState } from './triggers.js';
 import { planFor, type PlannedPermission } from './permissions.js';
@@ -139,7 +140,7 @@ export interface TasteItem {
  * For "What Chompyy heard from you": the rules waiting for your yes (strongest evidence first) and the ones in
  * force. The app shows the waiting count as a badge on the button.
  */
-export function tasteState(): { waiting: TasteItem[]; learned: TasteItem[] } {
+export function tasteState(now = new Date()): { waiting: TasteItem[]; learned: TasteItem[]; learning: Learning } {
   const signals = readSignals();
   const byId = new Map(signals.map((s) => [s.id, s]));
   const store = loadStore();
@@ -156,7 +157,11 @@ export function tasteState(): { waiting: TasteItem[]; learned: TasteItem[] } {
     waiting.push(q);
     rest.prefs = rest.prefs.filter((p) => p.id !== q!.id);
   }
-  return { waiting: waiting.map(item), learned: store.prefs.filter((p) => p.status === 'active').map(item) };
+  return {
+    waiting: waiting.map(item),
+    learned: store.prefs.filter((p) => p.status === 'active').map(item),
+    learning: learning(store, signals, loadDream().readThrough ?? {}, waiting.length, now),
+  };
 }
 
 /** Whether the app should offer the cold start: never run, proposals waiting, or done. */

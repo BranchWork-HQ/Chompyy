@@ -59,6 +59,9 @@ struct DreamState: Decodable {
 struct TasteState: Decodable {
     let waiting: [TasteItem]
     let learned: [TasteItem]
+    /// Learning as a number (cli/src/learning.ts). Older CLIs: nil.
+    let learning: Learning?
+    struct Learning: Decodable { let learned: Int; let learnedThisWeek: Int; let line: String }
 }
 
 struct TasteItem: Decodable, Identifiable {
