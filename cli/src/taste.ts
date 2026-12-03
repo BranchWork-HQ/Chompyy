@@ -54,18 +54,78 @@ export function insertUnderHeading(text: string, scope: string, line: string): s
 export function tasteForPrompt(): string {
   const path = tastePath();
   if (!existsSync(path)) return '';
-  const retired = new Set(loadStore().prefs.filter((p) => p.status === 'retired').map((p) => p.id));
-  const lines = readFileSync(path, 'utf8')
+  return promptLines(readFileSync(path, 'utf8'), retiredIds()).join('\n').replace(/(## [^\n]+\n)(?=## |$)/g, '').trim();
+}
+
+function retiredIds(): Set<string> {
+  return new Set(loadStore().prefs.filter((p) => p.status === 'retired').map((p) => p.id));
+}
+
+/**
+ * The line filter agents see: bullets and "## " headings only, retired ids dropped, "(learned …)" tails cut.
+ * Empty when there are headings but no preferences.
+ */
+function promptLines(text: string, retired: Set<string>): string[] {
+  const kept = text
     .split('\n')
     .filter((l) => {
       const id = l.match(MARK)?.[1];
       return !id || !retired.has(id);
     })
-    .map((l) => l.replace(/\s+\((learned|from your history)[^)]*\)\s*$/, ''));
-  const kept = lines.filter((l) => /^\s*[-*]\s+\S/.test(l) || l.startsWith('## '));
+    .map((l) => l.replace(/\s+\((learned|from your history)[^)]*\)\s*$/, ''))
+    .filter((l) => /^\s*[-*]\s+\S/.test(l) || l.startsWith('## '));
   // Only headings, no preferences: nothing to say.
-  if (!kept.some((l) => !l.startsWith('## '))) return '';
-  return kept.join('\n').replace(/(## [^\n]+\n)(?=## |$)/g, '').trim();
+  return kept.some((l) => !l.startsWith('## ')) ? kept : [];
+}
+
+/**
+ * One project's rules from taste.md text: the "## Everywhere" section plus the "## <project>" section, through
+ * the same filter as tasteForPrompt(). Sections with no rules are left out. Empty when neither has a rule.
+ */
+export function tasteRulesFor(text: string, project: string, retired: Set<string> = new Set()): string {
+  const wanted = new Set(['Everywhere', project.trim()]);
+  const sections: string[][] = [];
+  let current: string[] | null = null;
+  for (const line of promptLines(text, retired)) {
+    if (line.startsWith('## ')) {
+      current = wanted.has(line.slice(3).trim()) ? [line] : null;
+      if (current) sections.push(current);
+    } else current?.push(line);
+  }
+  return sections
+    .filter((s) => s.length > 1)
+    .map((s) => s.join('\n'))
+    .join('\n\n');
+}
+
+/** tasteRulesFor() on the real taste.md, with retired preferences left out. */
+export function tasteRulesForProject(project: string): string {
+  const path = tastePath();
+  return existsSync(path) ? tasteRulesFor(readFileSync(path, 'utf8'), project, retiredIds()) : '';
+}
+
+export const AGENTS_START = '<!-- chompyy:taste:start -->';
+export const AGENTS_END = '<!-- chompyy:taste:end -->';
+
+/**
+ * AGENTS.md text with `rules` between the chompyy taste markers. Replaces an existing block, or appends one at
+ * the end. Everything outside the markers is kept byte for byte, so the same rules give back the same text.
+ * Throws when the markers are broken (a start without an end, or doubled), rather than guess.
+ */
+export function renderAgentsBlock(text: string, rules: string): string {
+  const block = `${AGENTS_START}\n${rules.trim()}\n${AGENTS_END}`;
+  const start = text.indexOf(AGENTS_START);
+  const end = text.indexOf(AGENTS_END);
+  const count = (m: string) => text.split(m).length - 1;
+  if (start < 0 && end < 0) {
+    if (text === '') return `${block}\n`;
+    const sep = text.endsWith('\n\n') ? '' : text.endsWith('\n') ? '\n' : '\n\n';
+    return `${text}${sep}${block}\n`;
+  }
+  if (start < 0 || end < start || count(AGENTS_START) > 1 || count(AGENTS_END) > 1) {
+    throw new Error(`The chompyy taste markers are broken: keep one ${AGENTS_START} line before one ${AGENTS_END} line. Nothing changed.`);
+  }
+  return text.slice(0, start) + block + text.slice(end + AGENTS_END.length);
 }
 
 const DAY_MS = 86_400_000;

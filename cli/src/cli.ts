@@ -3,7 +3,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { backfillTokens, median } from './tokenstore.js';
 import { compact, formatTokens, totalTokens } from './tokens.js';
-import { closeSync, existsSync, openSync, readFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { away, cacheEnv, runCard, type AwayDeps } from './away.js';
@@ -35,7 +35,7 @@ import { blueprintHash, drawPicture } from './picture.js';
 import { costRange, formatCostRange, readRuns, tasteEffect, tasteEffectLine, trendLines } from './costs.js';
 import {
   answerPreference, distill, distillDue, formatPrefs, formatQuestion, formatWhy, getPref, learnedCount, loadStore, nextQuestion,
-  readSignals, recordOutcome, retirePreference, syncTasteFile, tasteChangesSince, type Answer,
+  readSignals, recordOutcome, renderAgentsBlock, retirePreference, syncTasteFile, tasteChangesSince, tasteRulesForProject, type Answer,
 } from './taste.js';
 import { cachedWorkspaces, dream, dreamDue, formatDream, formatWorkspaces, projectsDir, readLogPath, setTicked } from './dream.js';
 import { byKind, compare, formatExtras, formatUsage, loadLedger, periodDays, PERIODS, prCosts, usageView, type Period } from './usage.js';
@@ -129,6 +129,7 @@ Taste (learned from what you keep, undo, edit and rate)
   chompyy taste why <id>        the cards, edits and quotes behind a preference
   chompyy taste yes|not-now|never <id>   answer a question (yes writes it to taste.md)
   chompyy taste retire <id>     stop using a preference (kept, with the reason)
+  chompyy taste agents <project> <file>   copy Everywhere + <project> rules into a marked block in an AGENTS.md
   chompyy distill [--force]     read new signals and update preferences now (one model call; runs after away too)
 
 Triggers (start away runs on their own; the budget gate still decides every card)
@@ -1330,7 +1331,20 @@ async function main(argv: string[]): Promise<void> {
         const p = retirePreference(need(args[1], 'chompyy taste retire <id>'), now);
         return console.log(`Retired ${p.id}: "${p.text}". It's kept in \`chompyy taste list\` with the reason.`);
       }
-      if (sub) throw new Error('Usage: chompyy taste [list | why <id> | yes|not-now|never <id> | retire <id>]');
+      if (sub === 'agents') {
+        const usage = 'chompyy taste agents <project> <file>';
+        const project = need(args[1], usage);
+        const file = resolve(need(args[2], usage));
+        const rules = tasteRulesForProject(project);
+        if (!rules) throw new Error(`Add a rule under "## Everywhere" or "## ${project}" in taste.md first: no rules to copy. Nothing changed.`);
+        const before = existsSync(file) ? readFileSync(file, 'utf8') : '';
+        const after = renderAgentsBlock(before, rules);
+        if (after === before) return console.log(`Nothing to do: ${file} already has these rules.`);
+        writeFileSync(file, after);
+        const n = rules.split('\n').filter((l) => !l.startsWith('## ') && l.trim()).length;
+        return console.log(`Wrote ${n} rule${n === 1 ? '' : 's'} for ${project} to ${file}. Text outside the chompyy:taste block is unchanged.`);
+      }
+      if (sub) throw new Error('Usage: chompyy taste [list | why <id> | yes|not-now|never <id> | retire <id> | agents <project> <file>]');
       const { path, text, created } = readTaste();
       if (created) console.log(`(created ${path})\n`);
       console.log(text);
