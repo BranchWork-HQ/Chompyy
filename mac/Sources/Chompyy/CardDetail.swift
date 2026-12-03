@@ -34,6 +34,11 @@ struct CardDetail: View {
                     }
                     if card.run != nil && !card.needsYou { runFacts }
                     if card.column == "review" || card.column == "done" { ratingSection }
+                    // Ask, don't assume: one taste question per report, strongest evidence first.
+                    if card.run != nil && !card.isAdvice && (card.column == "review" || card.column == "done"),
+                       let q = store.state?.taste?.waiting.first {
+                        TasteQuestionBox(item: q)
+                    }
                 }
                 .padding(20)
             }

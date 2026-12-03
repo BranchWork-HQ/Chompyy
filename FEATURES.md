@@ -305,7 +305,7 @@ Chompyy's main difference (see [the top](#what-makes-chompyy-different-taste-lea
 | Personal assistant beyond work (a separate opt-in store, never sent to coding agents) | 💭 | Only if Chompyy grows past coding work |
 | `taste.md` stub and `/taste` | ✅ | Plain text, user edits win |
 | **Evidence behind every preference**: "why do you think that?" shows the cards, edits and quotes | ✅ | `chompyy taste why <id>`; citations checked against `signals.jsonl`. What makes it feel cared for rather than creepy |
-| **Ask, don't assume**: new preferences arrive as one-tap questions in the report | ✅ | One per report, strongest evidence first; `taste yes / not-now / never`; in the app JSON as `tasteQuestion` (app UI 📋). |
+| **Ask, don't assume**: new preferences arrive as one-tap questions in the report | ✅ | One per report, strongest evidence first; `taste yes / not-now / never`; in the app since 2026-12-03 as "One question from Chompyy" at the end of a finished card's report (Yes / Not now / Never, with receipts); all waiting questions are in Heard from you. |
 | **Rating asks "What would have made it a 5?"** with 3–4 card-specific options (cheap model, cached) + "Something else"; 5★ asks "What made it great?" | ✅ | Saved as `toFive` in signals.jsonl; generic options when no window is active |
 | **Feedback view**: everything recorded from you (ratings, to-a-5 picks, edits, answers) | ✅ | Toolbar 💬; `chompyy signals` |
 | **Warm, not noisy** (rules below) | ◐ | 2, 3 and 5 ✅ (one question per report, asked only with evidence, "not now" waits for a new card, "never" stops it); quiet hours and "mention it once" 📋 |
