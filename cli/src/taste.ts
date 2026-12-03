@@ -9,6 +9,7 @@
 // - Your edits win: delete a learned line from taste.md and the preference is retired.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import type { BoardData, Card } from './board.js';
+import { refreshDaytime } from './daytime.js';
 import { appendJsonl, homePath, readJson, writeJson } from './home.js';
 import type { Runner } from './runner.js';
 
@@ -643,6 +644,8 @@ export function syncTasteFile(now: Date): string[] {
   }
   if (out !== text) writeFileSync(path, out);
   saveStore(store);
+  // Everyday sessions see the change from their next start (only when you turned that on).
+  refreshDaytime();
   return retiredByYou;
 }
 

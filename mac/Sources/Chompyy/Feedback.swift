@@ -59,6 +59,15 @@ struct FeedbackView: View {
                             ForEach(learned) { TasteRow(item: $0, waiting: false) }
                         } header: {
                             Label("What Chompyy learned", systemImage: "checkmark.seal").font(.headline).foregroundStyle(Brand.chocolate)
+                        } footer: {
+                            if let on = store.state?.taste?.daytime {
+                                Toggle(isOn: Binding(get: { on }, set: { v in Task { await store.act("daytime", ["taste", "daytime", v ? "on" : "off"]) } })) {
+                                    Text("Use them in my everyday Claude Code sessions too").font(.callout)
+                                }
+                                .toggleStyle(.switch).controlSize(.small)
+                                .disabled(store.busy.contains("daytime"))
+                                .help("Adds one import line to ~/.claude/CLAUDE.md, so new sessions load these rules. Off takes it out. Away runs use them either way.")
+                            }
                         }
                     }
                     Section {
