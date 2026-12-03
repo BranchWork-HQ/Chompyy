@@ -1,5 +1,6 @@
 // What the Mac app reads (`chompyy state --json`) and the card actions it needs beyond the CLI's.
 // The app holds no logic of its own: it shows this JSON and calls chompyy commands.
+import { daytimeState } from './daytime.js';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import { clashOf } from './refresh.js';
@@ -139,7 +140,7 @@ export interface TasteItem {
  * For "What Chompyy heard from you": the rules waiting for your yes (strongest evidence first) and the ones in
  * force. The app shows the waiting count as a badge on the button.
  */
-export function tasteState(): { waiting: TasteItem[]; learned: TasteItem[] } {
+export function tasteState(): { waiting: TasteItem[]; learned: TasteItem[]; daytime: boolean } {
   const signals = readSignals();
   const byId = new Map(signals.map((s) => [s.id, s]));
   const store = loadStore();
@@ -156,7 +157,7 @@ export function tasteState(): { waiting: TasteItem[]; learned: TasteItem[] } {
     waiting.push(q);
     rest.prefs = rest.prefs.filter((p) => p.id !== q!.id);
   }
-  return { waiting: waiting.map(item), learned: store.prefs.filter((p) => p.status === 'active').map(item) };
+  return { waiting: waiting.map(item), learned: store.prefs.filter((p) => p.status === 'active').map(item), daytime: daytimeState().on };
 }
 
 /** Whether the app should offer the cold start: never run, proposals waiting, or done. */

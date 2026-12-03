@@ -135,6 +135,7 @@ Each card in a git repo runs in its own worktree at `~/.chompyy/worktrees/<id>` 
 | `chompyy taste list` / `why <id>` | Every learned preference and its status / the cards, edits and quotes behind one |
 | `chompyy taste yes\|not-now\|never <id>` | Answer the report's question. Only *yes* writes it to `taste.md`; *never* stops Chompyy proposing it again |
 | `chompyy taste retire <id>` | Stop using a preference; it stays in `taste list` with the reason |
+| `chompyy taste daytime [on\|off]` | Your rules in every Claude Code session too: one import line in `~/.claude/CLAUDE.md` loads `~/.chompyy/taste-for-claude.md`, which Chompyy keeps up to date. Off takes the line out |
 | `chompyy dream [--dry-run] [--force] [--since 7d]` | The nightly read: learn taste from your recent Claude Code sessions in ticked folders now. Runs on its own at bedtime when on |
 | `chompyy dream workspaces` / `tick <folder>` / `untick <folder>` / `on\|off` | Which folders the nightly read may learn from; turn it on or off |
 | `chompyy distill [--force]` | Read new signals and update preferences now (also runs after every away run) |
