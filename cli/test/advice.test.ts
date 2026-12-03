@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { adviceFrom, applyDue, approveAdvice, IDLE_BEFORE_APPLY_MS, undoAdvice, upsertAdvice } from '../src/advice.js';
-import { awayQueue, dropCard, type BoardData } from '../src/board.js';
+import { addCard, awayQueue, dropCard, moveCard, type BoardData } from '../src/board.js';
 import type { DetectResult } from '../src/detect.js';
 import { describeSignal, newSignals, readSignals, signalWeight } from '../src/taste.js';
 
@@ -109,6 +109,44 @@ describe('approving', () => {
     approveAdvice(plugin!, NOW);
     expect([plugin!.column, plugin!.advice!.state]).toEqual(['approved', 'waiting']);
     expect(awayQueue(b)).toEqual([]);
+  });
+
+  it('closes a habit or manual card at once, from Suggested or Later', () => {
+    for (const from of ['suggested', 'later'] as const) {
+      const b = board();
+      upsertAdvice(b, adviceFrom(result, { nudgeOn: false, settings: settingsFile() }), NOW);
+      const habit = b.cards.find((c) => c.advice!.lane === 'habit')!;
+      const manual = b.cards.find((c) => c.advice!.lane === 'manual')!;
+      habit.column = from;
+      manual.column = from;
+      expect(approveAdvice(habit, NOW)).toMatch(/^✅ #\d+ closed: trying it from today\./);
+      expect(approveAdvice(manual, NOW)).toMatch(/^✅ #\d+ closed\./);
+      expect([habit.column, habit.advice!.state]).toEqual(['done', 'trying']);
+      expect([manual.column, manual.advice!.state]).toEqual(['done', 'done']);
+    }
+  });
+
+  it('a settings card waits in approved, then closes when applyDue applies it', () => {
+    const b = board();
+    upsertAdvice(b, adviceFrom(result, { settings: settingsFile() }), NOW);
+    const plugin = b.cards.find((c) => c.advice!.lane === 'settings')!;
+    plugin.column = 'later';
+    expect(approveAdvice(plugin, NOW)).toContain('approved');
+    expect([plugin.column, plugin.advice!.state]).toEqual(['approved', 'waiting']);
+    applyDue(b, NOW, NOW.getTime() - 60_000);
+    expect([plugin.column, plugin.advice!.state]).toEqual(['approved', 'waiting']);
+    applyDue(b, NOW, NOW.getTime() - IDLE_BEFORE_APPLY_MS - 1);
+    expect([plugin.column, plugin.advice!.state]).toEqual(['done', 'applied']);
+  });
+
+  it('a work card stays approved and goes on the away run', () => {
+    const b = board();
+    const c = addCard(b, 'Trim CLAUDE.md', '/tmp/repo', NOW, 'suggested', null);
+    c.blueprint = '## Goal\nTrim it.';
+    c.advice = { key: 'S2:/tmp/repo/CLAUDE.md', rule: 'S2', lane: 'work', basis: 'estimated', check: 'Under 200 lines.' };
+    moveCard(b, c.id, 'approved', NOW);
+    expect(c.column).toBe('approved');
+    expect(awayQueue(b).map((x) => x.id)).toEqual([c.id]);
   });
 
   it('applies the exact change only once no session is active, backs it up, and undo puts it back', () => {
