@@ -23,6 +23,60 @@ enum Brand {
     }
 }
 
+/// Fresh from the oven: three wisps of steam rising off the cookie while a conversation's cache is warm.
+/// When the steam stops, the cache has gone cold.
+struct Steam: View {
+    let size: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let wisp = scheme == .dark ? Color.white : Color(red: 0.55, green: 0.47, blue: 0.40)
+        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: reduceMotion)) { tl in
+            let t = reduceMotion ? 0.4 : tl.date.timeIntervalSinceReferenceDate
+            Canvas { ctx, box in
+                for i in 0..<3 {
+                    // Each wisp rises and fades on its own 2.4 s loop, a third out of step with the next.
+                    let phase = (t / 2.4 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
+                    let x0 = box.width * (0.30 + 0.20 * Double(i))
+                    let rise = box.height * phase
+                    var path = Path()
+                    for k in 0...12 {
+                        let f = Double(k) / 12
+                        let y = box.height - rise - f * box.height * 0.45
+                        let x = x0 + sin(f * .pi * 2 + t * 2 + Double(i)) * size * 0.05
+                        k == 0 ? path.move(to: CGPoint(x: x, y: y)) : path.addLine(to: CGPoint(x: x, y: y))
+                    }
+                    let fade = sin(phase * .pi) // in, then out
+                    ctx.stroke(path, with: .color(wisp.opacity(0.55 * fade)), style: StrokeStyle(lineWidth: max(1.2, size / 28), lineCap: .round))
+                }
+            }
+        }
+        .frame(width: size * 0.8, height: size * 0.5)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// "Warm till 14:32 · app": when the cache that expires first goes cold. Nothing when no cache is warm.
+struct OvenTimer: View {
+    let caches: [WarmCache]
+
+    var body: some View {
+        if let first = caches.first, let till = first.warmTillDate {
+            let more = caches.count - 1
+            HStack(spacing: 4) {
+                Image(systemName: "flame.fill").foregroundStyle(Brand.warn)
+                Text("Warm till \(till.formatted(date: .omitted, time: .shortened)) ·").fixedSize()
+                Text(first.project).truncationMode(.middle)
+                if more > 0 { Text("+\(more)").fixedSize() }
+            }
+            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            .help("Fresh from the oven: \(first.project)'s cache stays warm till then, so your next message there is cheap. After that it's written again in full (\(UsageFormat.tokens(Double(first.context))) tokens).\(more > 0 ? " \(more) more conversation\(more == 1 ? " is" : "s are") warm too." : "")")
+        }
+    }
+}
+
 /// Pick a flavor in the panel's ⋯ menu. Only the colors change: the bite, the face and the numbers stay.
 enum CookieFlavor: String, CaseIterable, Identifiable {
     case classic, mint, doubleChocolate, matcha, redVelvet, strawberry, oatmeal
@@ -538,6 +592,35 @@ func renderFlavorSheet(to path: String) {
         .environment(\.colorScheme, scheme)
     }
     let renderer = ImageRenderer(content: VStack(spacing: 0) { row(.dark); row(.light) })
+    renderer.scale = 2
+    if let tiff = renderer.nsImage?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+        try? png.write(to: URL(fileURLWithPath: path))
+    }
+}
+
+/// `CHOMPYY_RENDER_OVEN=/path/oven.png Chompyy`: the panel header with steam and the oven timer, dark and light.
+@MainActor
+func renderOvenSheet(to path: String) {
+    let caches = [WarmCache(session: "a", project: "token-saving-research", context: 180_000, warmTill: ISO8601DateFormatter().string(from: Date().addingTimeInterval(32 * 60))),
+                  WarmCache(session: "b", project: "app", context: 90_000, warmTill: ISO8601DateFormatter().string(from: Date().addingTimeInterval(50 * 60)))]
+    func header(_ scheme: ColorScheme) -> some View {
+        HStack(spacing: 14) {
+            CookieView(left: 0.76, size: 64, mood: .content, still: "neutral")
+                .overlay(alignment: .top) { Steam(size: 64).offset(y: -22) }
+            VStack(alignment: .leading, spacing: 3) {
+                Text("76% left").font(.title2.weight(.semibold))
+                Text("Resets at 14:40").foregroundStyle(.secondary)
+                Text("Pro").font(.caption).foregroundStyle(.tertiary)
+                OvenTimer(caches: caches)
+            }
+        }
+        .padding(.horizontal, 18).padding(.top, 34).padding(.bottom, 16)
+        .frame(width: 340, alignment: .leading)
+        .foregroundStyle(scheme == .dark ? .white : .black)
+        .background(scheme == .dark ? Color(red: 0.13, green: 0.12, blue: 0.11) : Color(red: 0.98, green: 0.96, blue: 0.93))
+        .environment(\.colorScheme, scheme)
+    }
+    let renderer = ImageRenderer(content: HStack(spacing: 0) { header(.dark); header(.light) })
     renderer.scale = 2
     if let tiff = renderer.nsImage?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
         try? png.write(to: URL(fileURLWithPath: path))

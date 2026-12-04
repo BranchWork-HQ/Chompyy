@@ -20,6 +20,11 @@ final class Store: ObservableObject {
     @Published var landing: [String: Column] = [:]
     /// Conversations about to go cold (live suggestions, `chompyy nudge`), newest last.
     @Published var goingCold: [GoingCold] = []
+
+    /// Caches still warm at `now`, soonest to expire first (from the last state read).
+    func warmCaches(at now: Date = Date()) -> [WarmCache] {
+        (state?.caches ?? []).filter { ($0.warmTillDate ?? .distantPast) > now }
+    }
     private var ticks = 0
     /// What the live suggestions saved, and the cold-return trend (every 10 minutes; a 14-day scan takes ~1 s).
     @Published var nudgeImpact: NudgeImpact?

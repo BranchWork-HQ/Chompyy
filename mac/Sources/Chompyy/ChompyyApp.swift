@@ -76,6 +76,10 @@ struct ChompyyApp: App {
             renderAdviceSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_OVEN"] {
+            renderOvenSheet(to: path)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_FLAVORS"] {
             renderFlavorSheet(to: path)
             exit(0)
@@ -159,6 +163,7 @@ struct MenuPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
                 CookieView(left: store.fiveHourLeft, size: 64, mood: store.cookieMood)
+                    .overlay(alignment: .top) { if store.warmCaches().first != nil { Steam(size: 64).offset(y: -22) } }
                 VStack(alignment: .leading, spacing: 3) {
                     if let five = store.state?.quota.fiveHour, five.known, let left = five.leftPct {
                         Text("\(Int(left.rounded()))% left").font(.title2.weight(.semibold))
@@ -175,6 +180,7 @@ struct MenuPanel: View {
                         if store.state?.quota.askKeychain == true { AllowKeychainButton() }
                     }
                     if let plan = store.state?.quota.plan { Text(plan).font(.caption).foregroundStyle(.tertiary) }
+                    OvenTimer(caches: store.warmCaches())
                 }
             }
             if let week = store.state?.quota.sevenDay, week.known, let used = week.usedPct, let ms = week.msLeft {

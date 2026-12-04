@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFile
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { coldWarningText, impact, learnedQuiet, quietText, warnOutcomes, decide, goingCold, takeGoingCold, hookCommand, loadNudges, loadPrefs, nudgeInstalled, nudgeOnSince, nudgeText, outcomes, runHook, setNudge, type NudgeEvent } from '../src/nudge.js';
+import { coldWarningText, impact, learnedQuiet, quietText, warnOutcomes, decide, goingCold, takeGoingCold, warmCaches, hookCommand, loadNudges, loadPrefs, nudgeInstalled, nudgeOnSince, nudgeText, outcomes, runHook, setNudge, type NudgeEvent } from '../src/nudge.js';
 
 const MIN = 60_000;
 const T0 = Date.parse('2026-11-26T09:00:00Z');
@@ -187,6 +187,14 @@ describe('before it goes cold', () => {
     expect(goingCold(T0 + 61 * MIN, projects(), [])).toEqual([]);
     expect(goingCold(T0 + 50 * MIN, projects('-Users-me-app', 20_000), [])).toEqual([]);
     expect(goingCold(T0 + 50 * MIN, projects('-private-var-folders-x'), [])).toEqual([]);
+  });
+
+  it('lists warm caches with when they expire, from the first minute until cold', () => {
+    expect(warmCaches(T0 + 5 * MIN, projects())).toEqual([
+      { session: 'abc', project: 'app', context: 180_003, warmTill: new Date(T0 + 60 * MIN).toISOString() },
+    ]);
+    expect(warmCaches(T0 + 61 * MIN, projects())).toEqual([]);
+    expect(warmCaches(T0 + 5 * MIN, projects('-Users-me-app', 20_000))).toEqual([]);
   });
 
   it('stays quiet once you compacted it: nothing big is left to go cold', () => {

@@ -26,6 +26,7 @@ import { gitRoot } from './workspace.js';
 import { writeBlueprintFile } from './blueprint.js';
 import { outboxes } from './send.js';
 import { exe } from './exe.js';
+import { warmCaches, type WarmCache } from './nudge.js';
 import { parseQuestions, type Question } from './questions.js';
 
 export interface CardView extends Card {
@@ -106,8 +107,18 @@ export function appState(board: BoardData, snap: Snapshot | null, config: Config
     taste: tasteState(),
     dream: dreamState(config, now),
     pictures: config.pictures,
+    /** Conversations whose cache is still warm, soonest to expire first: the cookie steams while there are any. */
+    caches: safeWarmCaches(now),
     triggers: { installed: agentInstalled(), lastHour: config.lastHourTrigger, bedtime: config.bedtime, ...loadTriggerState() },
   };
+}
+
+function safeWarmCaches(now: Date): WarmCache[] {
+  try {
+    return warmCaches(now.getTime());
+  } catch {
+    return [];
+  }
 }
 
 /** The nightly read for the app: on or off, the workspaces with their ticks, and how last night went. */
