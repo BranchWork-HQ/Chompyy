@@ -23,6 +23,63 @@ enum Brand {
     }
 }
 
+/// Pick a flavor in the panel's ⋯ menu. Only the colors change: the bite, the face and the numbers stay.
+enum CookieFlavor: String, CaseIterable, Identifiable {
+    case classic, mint, doubleChocolate, matcha, redVelvet, strawberry, oatmeal
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .classic: "Classic chocolate chip"
+        case .mint: "Mint chocolate"
+        case .doubleChocolate: "Double chocolate"
+        case .matcha: "Matcha white chocolate"
+        case .redVelvet: "Red velvet"
+        case .strawberry: "Strawberry"
+        case .oatmeal: "Oatmeal raisin"
+        }
+    }
+    private static func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
+    private static let white = rgb(0.97, 0.94, 0.86)
+    var dough: Color {
+        switch self {
+        case .classic: Brand.dough
+        case .mint: Self.rgb(0.66, 0.87, 0.75)
+        case .doubleChocolate: Self.rgb(0.46, 0.29, 0.19)
+        case .matcha: Self.rgb(0.68, 0.78, 0.45)
+        case .redVelvet: Self.rgb(0.72, 0.22, 0.24)
+        case .strawberry: Self.rgb(0.97, 0.72, 0.76)
+        case .oatmeal: Self.rgb(0.88, 0.75, 0.55)
+        }
+    }
+    var edge: Color {
+        switch self {
+        case .classic: Brand.doughEdge
+        case .mint: Self.rgb(0.42, 0.68, 0.56)
+        case .doubleChocolate: Self.rgb(0.31, 0.18, 0.11)
+        case .matcha: Self.rgb(0.47, 0.58, 0.27)
+        case .redVelvet: Self.rgb(0.50, 0.11, 0.14)
+        case .strawberry: Self.rgb(0.86, 0.50, 0.58)
+        case .oatmeal: Self.rgb(0.72, 0.57, 0.37)
+        }
+    }
+    var chip: Color {
+        switch self {
+        case .classic, .mint: Brand.chip
+        case .doubleChocolate, .matcha, .redVelvet: Self.white
+        case .strawberry: Self.rgb(0.36, 0.20, 0.14)
+        case .oatmeal: Self.rgb(0.36, 0.17, 0.20)
+        }
+    }
+    /// Dark eyes on light dough, light eyes on dark dough.
+    var eyes: Color {
+        switch self {
+        case .doubleChocolate, .redVelvet: Self.white
+        default: MascotEyes.color
+        }
+    }
+    static var current: CookieFlavor { CookieFlavor(rawValue: UserDefaults.standard.string(forKey: "cookieFlavor") ?? "") ?? .classic }
+}
+
 /// The cookie, eaten bite by bite from the top right, the way you'd eat a real one. `eaten` (0...1) is the
 /// share of the 5-hour window used. The eaten side ends in a scalloped row of bites: at first one round bite
 /// out of the top right, at the end a crescent. One parameter, `bite` (how far the bite edge has moved in), is
@@ -156,6 +213,8 @@ struct CookieView: View {
     var mood: CookieMood? = nil
     /// Hold one expression, for previews and snapshots (no mouse, no clock).
     var still: String? = nil
+    @AppStorage("cookieFlavor") private var flavorName = CookieFlavor.classic.rawValue
+    private var flavor: CookieFlavor { CookieFlavor(rawValue: flavorName) ?? .classic }
 
     var eaten: Double { left.map { 1 - max(0, min(1, $0)) } ?? 0 }
     private var showsFace: Bool { mood != nil && size >= 40 }
@@ -173,7 +232,7 @@ struct CookieView: View {
                 let pupils = (still != nil || reduceMotion) ? [CGPoint.zero, .zero] : eyes.step(t, size: size)
                 ZStack {
                     dough(face: true) // the same every frame: drawn once, then only moved
-                    MascotEyes(pose: pose, pupils: pupils, center: CGPoint(x: spot.x, y: spot.y), scale: spot.scale, size: size)
+                    MascotEyes(pose: pose, pupils: pupils, center: CGPoint(x: spot.x, y: spot.y), scale: spot.scale, size: size, color: flavor.eyes)
                 }
                     .rotationEffect(.degrees(pose.roll))
                     .scaleEffect(x: 1 + pose.squash * 0.5, y: 1 - pose.squash, anchor: .bottom)
@@ -201,7 +260,7 @@ struct CookieView: View {
 
     /// The cookie without the eyes. With a face, chips near the eyes are left out so the eyes never read as chips.
     private func dough(face: Bool) -> some View {
-        CookieDough(eaten: eaten, size: size, face: face, spot: CGPoint(x: spot.x, y: spot.y), scale: spot.scale)
+        CookieDough(eaten: eaten, size: size, face: face, spot: CGPoint(x: spot.x, y: spot.y), scale: spot.scale, flavor: flavor)
             .equatable()
             .drawingGroup() // one bitmap instead of 20 shapes redrawn every frame
     }
@@ -213,6 +272,7 @@ struct CookieDough: View, Equatable {
     let face: Bool
     let spot: CGPoint
     let scale: Double
+    var flavor: CookieFlavor = .classic
 
     // Chip positions as fractions of the radius (x, y, size): a well-loaded cookie.
     static let chips: [(CGFloat, CGFloat, CGFloat)] = [
@@ -226,13 +286,13 @@ struct CookieDough: View, Equatable {
     var body: some View {
         let shape = CookieShape(eaten: eaten)
         ZStack {
-            shape.fill(RadialGradient(colors: [Brand.dough, Brand.doughEdge], center: .center, startRadius: 0, endRadius: size * 0.6))
+            shape.fill(RadialGradient(colors: [flavor.dough, flavor.edge], center: .center, startRadius: 0, endRadius: size * 0.6))
             ZStack {
                 ForEach(0..<Self.chips.count, id: \.self) { i in
                     let (x, y, s) = Self.chips[i]
                     let nearFace = face && abs(Double(x - spot.x)) < 0.55 * scale && abs(Double(y - spot.y) + 0.05) < 0.45 * scale
                     Ellipse()
-                        .fill(Brand.chip)
+                        .fill(flavor.chip)
                         .frame(width: size * s * 0.42, height: size * s * 0.34)
                         .rotationEffect(.degrees(Double(i) * 37))
                         .offset(x: x * size / 2, y: y * size / 2)
@@ -452,5 +512,34 @@ func renderCookieFrames(to dir: String, width: CGFloat = 960, height: CGFloat = 
         if let tiff = renderer.nsImage?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
             try? png.write(to: URL(fileURLWithPath: String(format: "%@/f%04d.png", dir, f)))
         }
+    }
+}
+
+/// `CHOMPYY_RENDER_FLAVORS=/path/flavors.png Chompyy`: every flavor, whole and half eaten, on dark and cream.
+@MainActor
+func renderFlavorSheet(to path: String) {
+    func row(_ scheme: ColorScheme) -> some View {
+        HStack(alignment: .top, spacing: 18) {
+            ForEach(CookieFlavor.allCases) { f in
+                VStack(spacing: 6) {
+                    ZStack {
+                        CookieDough(eaten: 0.35, size: 72, face: true, spot: CGPoint(x: CookieShape.faceSpot(left: 0.65).x, y: CookieShape.faceSpot(left: 0.65).y), scale: CookieShape.faceSpot(left: 0.65).scale, flavor: f)
+                        MascotEyes(pose: MascotDirector.pose(named: "neutral"), pupils: [.zero, .zero], center: CGPoint(x: CookieShape.faceSpot(left: 0.65).x, y: CookieShape.faceSpot(left: 0.65).y), scale: CookieShape.faceSpot(left: 0.65).scale, size: 72, color: f.eyes)
+                    }
+                    .frame(width: 72, height: 72)
+                    CookieDough(eaten: 0, size: 22, face: false, spot: .zero, scale: 1, flavor: f)
+                    Text(f.label).font(.caption).multilineTextAlignment(.center).frame(width: 84)
+                        .foregroundStyle(scheme == .dark ? .white : .black)
+                }
+            }
+        }
+        .padding(18)
+        .background(scheme == .dark ? Color(red: 0.13, green: 0.12, blue: 0.11) : Color(red: 0.98, green: 0.96, blue: 0.93))
+        .environment(\.colorScheme, scheme)
+    }
+    let renderer = ImageRenderer(content: VStack(spacing: 0) { row(.dark); row(.light) })
+    renderer.scale = 2
+    if let tiff = renderer.nsImage?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+        try? png.write(to: URL(fileURLWithPath: path))
     }
 }

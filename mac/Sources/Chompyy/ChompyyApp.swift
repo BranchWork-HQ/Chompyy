@@ -76,6 +76,10 @@ struct ChompyyApp: App {
             renderAdviceSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_FLAVORS"] {
+            renderFlavorSheet(to: path)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_PANEL"] {
             renderPanelTiles(to: path)
             exit(0)
@@ -147,6 +151,7 @@ extension MenuBarIcon {
 struct MenuPanel: View {
     @EnvironmentObject var store: Store
     @AppStorage("menuBarShows") private var menuBarShows = "left"
+    @AppStorage("cookieFlavor") private var cookieFlavor = CookieFlavor.classic.rawValue
     @State private var loginItem = LoginItem.isOn
     @Environment(\.openWindow) private var openWindow
 
@@ -226,6 +231,9 @@ struct MenuPanel: View {
                         Text("% of the window left").tag("left")
                         Text("Today's tokens").tag("tokens")
                         Text("Today's API value").tag("value")
+                    }
+                    Picker("Cookie flavor", selection: $cookieFlavor) {
+                        ForEach(CookieFlavor.allCases) { Text($0.label).tag($0.rawValue) }
                     }
                     Divider()
                     Button("Quit Chompyy") { NSApp.terminate(nil) }

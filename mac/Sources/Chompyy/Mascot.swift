@@ -189,6 +189,7 @@ struct MascotEyes: View {
     let center: CGPoint
     let scale: Double
     let size: CGFloat
+    var color: Color = MascotEyes.color
 
     /// open-mascot's default face, in design units (its blob is 220 wide).
     static let eyeWidth = 23.0, eyeHeight = 56.0, eyeGap = 42.0, eyeY = -10.0
@@ -214,7 +215,7 @@ struct MascotEyes: View {
                 e.translateBy(x: origin.x + CGFloat(cx) * k, y: origin.y + CGFloat(cy) * k)
                 e.rotate(by: .degrees(eye.rot))
                 let rect = CGRect(x: -w / 2, y: -h / 2, width: w, height: h)
-                e.fill(Path(roundedRect: rect, cornerRadius: min(w, h) / 2), with: .color(Self.color))
+                e.fill(Path(roundedRect: rect, cornerRadius: min(w, h) / 2), with: .color(color))
             }
         }
         .frame(width: size, height: size)
