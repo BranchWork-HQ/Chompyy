@@ -139,12 +139,11 @@ struct MenuBarIcon: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        // Redrawn every 20 s so the frost creeps in while a conversation goes cold.
-        TimelineView(.periodic(from: .now, by: 20)) { tl in
-            HStack(spacing: 4) {
-                Image(nsImage: cookieMenuImage(left: left, frost: store.frost(at: tl.date)))
-                Text(title)
-            }
+        // No TimelineView here: in a menu bar label every redraw hands the status item a new image, which resizes it
+        // and asks for another redraw (100% CPU until macOS kills the app). The frost steps come from the store.
+        HStack(spacing: 4) {
+            Image(nsImage: cookieMenuImage(left: left, frost: store.menuFrost))
+            Text(title)
         }
         .task {
             AppDelegate.openBoard = {
