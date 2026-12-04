@@ -50,9 +50,17 @@ struct NudgeImpact: Decodable {
     /// Saved so far: every stop plus each re-counted fix times the session starts since (before-vs-after left out).
     let total: Total?
 
+    /// Cold returns in the last 7 days and the 7 before.
+    let thisWeek: Week?
+    let lastWeek: Week?
+    struct Week: Decodable { let count: Int; let tokens: Double }
+
     struct Total: Decodable {
         let tokens: Int
+        /// The first day counted (ISO date).
+        let since: String?
         let line: String
+        var sinceDate: Date? { since.flatMap { ISO8601DateFormatter.withFractions.date(from: $0) ?? ISO8601DateFormatter().date(from: $0) } }
     }
 
     struct Verdict: Decodable {
@@ -79,29 +87,7 @@ struct GoingColdRows: View {
                     }
                 }
             }
-            Divider()
-        }
-        if let t = store.nudgeImpact?.total {
-            Label(t.line, systemImage: t.tokens >= 0 ? "leaf.fill" : "exclamationmark.triangle")
-                .font(.caption.weight(.semibold)).foregroundStyle(t.tokens >= 0 ? Brand.ok : Brand.warn)
-                .fixedSize(horizontal: false, vertical: true)
-                .help("Only what was counted: what each live-suggestion stop kept from being written again, plus each fix re-counted at a session start, times the session starts since. Week-to-week trends are shown on their own, never added in. Details: chompyy worked")
-        }
-        if let i = store.nudgeImpact, i.on {
-            Label(i.line, systemImage: i.saved > 0 ? "leaf.fill" : "snowflake")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                .help("Live suggestions (chompyy nudge). Cold return: coming back to a conversation after its cache expired, so all of it was written again.")
-            if let v = i.verdict {
-                let look: (String, Color) = switch v.verdict {
-                case "worked": ("checkmark.seal.fill", Brand.ok)
-                case "short", "worse": ("exclamationmark.triangle", Brand.warn)
-                case "too-early": ("hourglass", .secondary)
-                default: ("questionmark.circle", .secondary)
-                }
-                Label("Did the nudge work? \(v.line)", systemImage: look.0)
-                    .font(.caption).foregroundStyle(look.1).fixedSize(horizontal: false, vertical: true)
-                    .help("Cold returns a week since you turned live suggestions on, against the week before. It worked if week two has a third fewer. Details: chompyy worked")
-            }
+            .panelTile(.blue)
         }
     }
 }

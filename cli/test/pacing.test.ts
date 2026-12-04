@@ -4,6 +4,7 @@ import { budgetGate } from '../src/gate.js';
 import { snapshotFromProvider } from '../src/livequota.js';
 import {
   weekForecast,
+  weekCurve,
   windowShareOfWeek,
   dailyAllowance, dayBounds, forecastWindow, formatAllowance, formatDelta, formatForecast, formatForecastShort, loadSamples, paceDelta, pacing, recordSample,
   FIVE_HOURS, WEEK, type Sample,
@@ -193,5 +194,24 @@ describe('the week: will it reset unused?', () => {
     const early = { ...(snap(2) as object), sevenDay: { usedPct: 2, resetsAt: (at + 160 * H) / 1000 } } as never;
     expect(weekForecast(early, [], new Date(at))).toBeNull();
     expect(windowShareOfWeek([])).toBeNull();
+  });
+});
+
+describe('weekCurve', () => {
+  const H = 3600_000;
+  const resets = Date.UTC(2026, 11, 6, 15) / 1000; // Sun 15:00
+  const start = resets * 1000 - 7 * 24 * H;
+  it('starts at 0, keeps this week only, ends at now, thinned to max points', () => {
+    const samples = [
+      { at: start - H, week: { usedPct: 90, resetsAt: resets - 7 * 24 * 3600 } }, // last week
+      ...Array.from({ length: 200 }, (_, i) => ({ at: start + i * 0.5 * H, week: { usedPct: i / 10, resetsAt: resets } })),
+    ];
+    const now = new Date(start + 100 * H);
+    const c = weekCurve(samples, resets, now, 21);
+    expect(c[0]).toEqual({ t: 0, used: 0 });
+    expect(c.at(-1)).toEqual({ t: Math.round((100 / 168) * 1000) / 1000, used: 21 });
+    expect(c.length).toBeLessThanOrEqual(50);
+    expect(c.every((p) => p.used < 90)).toBe(true);
+    expect(c.map((p) => p.t)).toEqual([...c.map((p) => p.t)].sort((a, b) => a - b));
   });
 });
