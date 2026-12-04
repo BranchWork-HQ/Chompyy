@@ -278,11 +278,44 @@ export interface GoingCold {
  */
 export function goingCold(now = Date.now(), dir = projectsDir(), events = loadNudges()): GoingCold[] {
   const out: GoingCold[] = [];
+  for (const { transcript, session, last, first } of bigConversations(now, dir, WARN_AFTER_MS - 60_000)) {
+    const idleMs = now - last.at;
+    if (idleMs < WARN_AFTER_MS || idleMs >= COLD_AFTER_MS) continue;
+    if (events.some((e) => e.kind === 'warned' && e.session === session && Date.parse(e.at) > last.at)) continue;
+    const cwd = cwdOf(transcript);
+    const fresh = first && first.context < last.context / 2 ? first.context : undefined;
+    out.push({ session, transcript, project: cwd ? basename(cwd) : basename(dirname(transcript)), context: last.context, ...(fresh ? { fresh } : {}), idleMs, coldAt: new Date(last.at + COLD_AFTER_MS).toISOString() });
+  }
+  return out;
+}
+
+/** A conversation whose cache is still warm: big enough to matter, last reply under an hour ago. */
+export interface WarmCache {
+  session: string;
+  project: string;
+  context: number;
+  /** When the cache expires (ISO). */
+  warmTill: string;
+}
+
+/** Every warm cache right now, the one expiring soonest first. */
+export function warmCaches(now = Date.now(), dir = projectsDir()): WarmCache[] {
+  const out: WarmCache[] = [];
+  for (const { transcript, session, last } of bigConversations(now, dir, 0)) {
+    if (now - last.at >= COLD_AFTER_MS) continue;
+    const cwd = cwdOf(transcript);
+    out.push({ session, project: cwd ? basename(cwd) : basename(dirname(transcript)), context: last.context, warmTill: new Date(last.at + COLD_AFTER_MS).toISOString() });
+  }
+  return out.sort((a, b) => a.warmTill.localeCompare(b.warmTill));
+}
+
+/** Transcripts written in the last hour (and at least `minIdleMs` ago) whose last reply is big and not compacted. */
+function* bigConversations(now: number, dir: string, minIdleMs: number) {
   let folders: string[] = [];
   try {
     folders = readdirSync(dir).filter((f) => !isAutomated(f));
   } catch {
-    return out;
+    return;
   }
   for (const folder of folders) {
     let files: string[] = [];
@@ -295,22 +328,15 @@ export function goingCold(now = Date.now(), dir = projectsDir(), events = loadNu
       const transcript = join(dir, folder, f);
       try {
         const mtime = statSync(transcript).mtimeMs;
-        if (now - mtime > COLD_AFTER_MS || now - mtime < WARN_AFTER_MS - 60_000) continue;
+        if (now - mtime > COLD_AFTER_MS || now - mtime < minIdleMs) continue;
         const { last, first, compacted } = replies(transcript);
         if (!last || compacted || last.context < MIN_CONTEXT) continue;
-        const idleMs = now - last.at;
-        if (idleMs < WARN_AFTER_MS || idleMs >= COLD_AFTER_MS) continue;
-        const session = f.replace(/\.jsonl$/, '');
-        if (events.some((e) => e.kind === 'warned' && e.session === session && Date.parse(e.at) > last.at)) continue;
-        const cwd = cwdOf(transcript);
-        const fresh = first && first.context < last.context / 2 ? first.context : undefined;
-        out.push({ session, transcript, project: cwd ? basename(cwd) : folder, context: last.context, ...(fresh ? { fresh } : {}), idleMs, coldAt: new Date(last.at + COLD_AFTER_MS).toISOString() });
+        yield { transcript, session: f.replace(/\.jsonl$/, ''), last, first };
       } catch {
         /* one bad file never hides the others */
       }
     }
   }
-  return out;
 }
 
 function cwdOf(transcript: string): string {
