@@ -182,7 +182,18 @@ struct MenuPanel: View {
     @AppStorage("menuBarShows") private var menuBarShows = "left"
     @AppStorage("cookieFlavor") private var cookieFlavor = CookieFlavor.classic.rawValue
     @State private var loginItem = LoginItem.isOn
+    @State private var flavorHop = false
     @Environment(\.openWindow) private var openWindow
+
+    /// The next earned flavor after the current one, wrapping around.
+    private func nextFlavor() {
+        let earned = CookieFlavor.allCases.filter(FlavorLocker.has)
+        guard earned.count > 1 else { return }
+        let i = earned.firstIndex { $0.rawValue == cookieFlavor } ?? -1
+        cookieFlavor = earned[(i + 1) % earned.count].rawValue
+        withAnimation(.spring(duration: 0.18)) { flavorHop = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { withAnimation(.spring(duration: 0.3)) { flavorHop = false } }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -191,6 +202,11 @@ struct MenuPanel: View {
                     CookieView(left: store.fiveHourLeft, size: 64, mood: store.cookieMood, frost: store.frost(at: tl.date))
                 }
                 .frame(width: 64, height: 64)
+                // Click the cookie for the next flavor you've earned, with a little hop.
+                .scaleEffect(flavorHop ? 1.12 : 1)
+                .contentShape(Circle())
+                .onTapGesture { nextFlavor() }
+                .help("Click for the next flavor (\(CookieFlavor.allCases.filter(FlavorLocker.has).count) earned)")
                 .overlay(alignment: .top) { if store.warmCaches().first != nil { Steam(size: 64).offset(y: -22) } }
                 VStack(alignment: .leading, spacing: 3) {
                     if let five = store.state?.quota.fiveHour, five.known, let left = five.leftPct {

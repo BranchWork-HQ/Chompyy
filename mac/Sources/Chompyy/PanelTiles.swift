@@ -138,8 +138,8 @@ struct SavedTile: View {
                 .help(RanksPage.savedMeaning + "\n" + t.line + "\nOnly what was counted: each live-suggestion stop, plus each fix re-counted at a session start. Week-to-week trends are never added in. Details: chompyy worked")
             }
             if let now = impact.thisWeek, let before = impact.lastWeek, now.count + before.count > 0 {
-                CompareBars(before: before.count, after: now.count, tint: now.count <= before.count ? Brand.ok : Brand.warn)
-                    .help("Cold return: coming back to a conversation after its cache expired, so all of it was written again. This week \(UsageFormat.tokens(now.tokens)) tokens, last week \(UsageFormat.tokens(before.tokens)).")
+                CompareBars(before: before.tokens, after: now.tokens, tint: now.tokens <= before.tokens ? Brand.ok : Brand.warn)
+                    .help("Coming back to a chat after its cache expired sends all of it again. This week \(now.count) times, last week \(before.count).")
             }
             if let v = impact.verdict, v.verdict != "too-early" {
                 Label(v.line, systemImage: v.verdict == "worked" ? "checkmark.seal.fill" : "questionmark.circle")
@@ -151,26 +151,37 @@ struct SavedTile: View {
     }
 }
 
-/// Cold returns, last week against this week: fewer is better.
+/// Tokens resent by coming back to cold chats, last week against this week, and what to do about it.
 struct CompareBars: View {
-    let before: Int
-    let after: Int
+    let before: Double
+    let after: Double
     let tint: Color
 
+    /// "576k resent this week, 73% less than last week."
+    var headline: String {
+        let head = "\(UsageFormat.tokens(after)) resent this week"
+        guard before > 0 else { return head }
+        let change = Int(((after - before) / before * 100).rounded())
+        if change == 0 { return head + ", same as last week" }
+        return head + ", \(abs(change))% \(change < 0 ? "less" : "more") than last week"
+    }
+
     var body: some View {
-        let top = Double(max(before, after, 1))
+        let top = max(before, after, 1)
         VStack(alignment: .leading, spacing: 3) {
+            Text(headline).font(.caption.weight(.semibold)).foregroundStyle(after <= before ? Brand.ok : .secondary)
             ForEach([("last week", before, Color.secondary.opacity(0.35)), ("this week", after, tint)], id: \.0) { label, n, c in
                 HStack(spacing: 6) {
                     Text(label).font(.caption2).foregroundStyle(.secondary).frame(width: 56, alignment: .leading)
                     GeometryReader { g in
-                        Capsule().fill(c).frame(width: max(4, g.size.width * Double(n) / top))
+                        Capsule().fill(c).frame(width: max(4, g.size.width * n / top))
                     }
                     .frame(height: 8)
-                    Text("\(n)").font(.caption2.monospacedDigit().weight(.semibold)).frame(width: 22, alignment: .trailing)
+                    Text(UsageFormat.tokens(n)).font(.caption2.monospacedDigit().weight(.semibold)).frame(width: 40, alignment: .trailing)
                 }
             }
-            Text("Cold returns: fewer is better").font(.caption2).foregroundStyle(.secondary)
+            Text("When the cookie frosts, compact before a break.").font(.caption2).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
