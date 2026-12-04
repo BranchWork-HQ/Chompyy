@@ -6,12 +6,20 @@ import Charts
 
 extension View {
     /// A rounded tile in the panel, tinted dough by default.
-    func panelTile(_ tint: Color = Brand.dough) -> some View {
-        self
+    func panelTile(_ tint: Color = Brand.dough) -> some View { modifier(PanelTile(tint: tint)) }
+}
+
+/// The tint's outline reads well on cream but glows on dark brown, so by night the edge is a faint light line.
+struct PanelTile: ViewModifier {
+    let tint: Color
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        content
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(tint.opacity(0.25)))
+            .background(tint.opacity(scheme == .dark ? 0.12 : 0.10), in: shape)
+            .overlay(shape.stroke(scheme == .dark ? Color.white.opacity(0.07) : tint.opacity(0.25)))
     }
 }
 
@@ -160,24 +168,26 @@ struct CompareBars: View {
 /// Still, on purpose: the cookie at the top is the one that plays.
 struct SavedJar: View {
     var saved: Double
-    var size: CGFloat = 66
+    var size: CGFloat = 46
+    @Environment(\.colorScheme) private var scheme
     private var count: Int { saved <= 0 ? 0 : min(7, max(1, Int((saved / 100_000).rounded()))) }
     // Where each cookie sits, bottom row first, as a share of the jar body (x, y from the bottom, tilt).
     private let spots: [(CGFloat, CGFloat, Double)] = [(0.28, 0.20, -12), (0.72, 0.20, 18), (0.50, 0.24, 4),
                                                        (0.32, 0.50, 25), (0.68, 0.50, -20), (0.50, 0.58, 8), (0.50, 0.84, -6)]
     var body: some View {
-        let w = size * 0.86, bodyH = size * 0.78, lidH = size * 0.14, c = size * 0.27
+        let w = size * 0.86, bodyH = size * 0.78, lidH = size * 0.14, c = size * 0.30
         VStack(spacing: 1) {
             RoundedRectangle(cornerRadius: lidH * 0.35).fill(Brand.chocolate).frame(width: w * 0.70, height: lidH)
             ZStack {
-                RoundedRectangle(cornerRadius: size * 0.18, style: .continuous).fill(Brand.ok.opacity(0.10))
+                RoundedRectangle(cornerRadius: size * 0.18, style: .continuous).fill((scheme == .dark ? Color.white : Brand.ok).opacity(0.08))
                 ForEach(0..<count, id: \.self) { i in
                     let p = spots[i]
                     CookieView(left: 1, size: c)
                         .rotationEffect(.degrees(p.2))
                         .position(x: w * p.0, y: bodyH * (1 - p.1))
                 }
-                RoundedRectangle(cornerRadius: size * 0.18, style: .continuous).stroke(Brand.ok.opacity(0.55), lineWidth: 1.5)
+                RoundedRectangle(cornerRadius: size * 0.18, style: .continuous)
+                    .stroke(scheme == .dark ? Color.white.opacity(0.30) : Brand.ok.opacity(0.55), lineWidth: 1.2)
                 Capsule().fill(.white.opacity(0.35)).frame(width: 2.5, height: bodyH * 0.38)
                     .position(x: w * 0.14, y: bodyH * 0.32)
             }
