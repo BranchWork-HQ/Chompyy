@@ -76,6 +76,10 @@ struct ChompyyApp: App {
             renderAdviceSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_FROST"] {
+            renderFrostSheet(to: path)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_FLAVORS"] {
             renderFlavorSheet(to: path)
             exit(0)
@@ -94,7 +98,7 @@ struct ChompyyApp: App {
         MenuBarExtra {
             MenuPanel().environmentObject(store)
         } label: {
-            MenuBarIcon(left: store.fiveHourLeft, today: store.usage?.today)
+            MenuBarIcon(left: store.fiveHourLeft, today: store.usage?.today, store: store)
         }
         .menuBarExtraStyle(.window)
 
@@ -115,14 +119,18 @@ struct ChompyyApp: App {
 struct MenuBarIcon: View {
     let left: Double?
     let today: UsageData.Tally?
+    @ObservedObject var store: Store
     /// What sits beside the cookie: the window's % left (default), today's tokens, or today's API value.
     @AppStorage("menuBarShows") private var shows = "left"
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        HStack(spacing: 4) {
-            Image(nsImage: cookieMenuImage(left: left))
-            Text(title)
+        // Redrawn every 20 s so the frost creeps in while a conversation goes cold.
+        TimelineView(.periodic(from: .now, by: 20)) { tl in
+            HStack(spacing: 4) {
+                Image(nsImage: cookieMenuImage(left: left, frost: store.frost(at: tl.date)))
+                Text(title)
+            }
         }
         .task {
             AppDelegate.openBoard = {
@@ -158,7 +166,10 @@ struct MenuPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
-                CookieView(left: store.fiveHourLeft, size: 64, mood: store.cookieMood)
+                TimelineView(.periodic(from: .now, by: 20)) { tl in
+                    CookieView(left: store.fiveHourLeft, size: 64, mood: store.cookieMood, frost: store.frost(at: tl.date))
+                }
+                .frame(width: 64, height: 64)
                 VStack(alignment: .leading, spacing: 3) {
                     if let five = store.state?.quota.fiveHour, five.known, let left = five.leftPct {
                         Text("\(Int(left.rounded()))% left").font(.title2.weight(.semibold))

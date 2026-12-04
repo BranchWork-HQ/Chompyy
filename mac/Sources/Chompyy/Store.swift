@@ -20,6 +20,14 @@ final class Store: ObservableObject {
     @Published var landing: [String: Column] = [:]
     /// Conversations about to go cold (live suggestions, `chompyy nudge`), newest last.
     @Published var goingCold: [GoingCold] = []
+
+    /// How frosty the cookie is: 0 while nothing is going cold, then from 0.2 when a warning comes (about 15
+    /// minutes before the cache expires) to 1 at the moment it does. The most urgent conversation wins.
+    func frost(at now: Date = Date()) -> Double {
+        let left = goingCold.compactMap { $0.coldDate?.timeIntervalSince(now) }.filter { $0 > 0 }
+        guard let soonest = left.min() else { return 0 }
+        return 0.2 + 0.8 * max(0, min(1, 1 - soonest / (15 * 60)))
+    }
     private var ticks = 0
     /// What the live suggestions saved, and the cold-return trend (every 10 minutes; a 14-day scan takes ~1 s).
     @Published var nudgeImpact: NudgeImpact?
