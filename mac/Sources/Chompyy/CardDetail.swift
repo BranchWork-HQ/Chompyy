@@ -22,6 +22,8 @@ struct CardDetail: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header
+                    // Kept work as a recipe: ingredients (files), steps, baking time, oven, taste test.
+                    if card.outcome == "kept" && card.unkept == nil && card.run != nil && !card.isAdvice { KeptRecipe(card: card) }
                     if card.isAdvice {
                         // Advice isn't an away run: its own picture, no blueprint map or sandbox.
                         AdviceView(card: card)
