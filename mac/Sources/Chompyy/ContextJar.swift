@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A conversation's context window as a jar of cookie dough: it fills as the conversation grows. Full is where the
+/// A conversation's context window as a glass jar of cookies: it fills as the conversation grows. Full is where the
 /// agent would compact by itself (90% of the window, cli/src/context.ts), so a nearly full jar says "compact now,
 /// on your terms". The window is the model's: 200k, or 1M once the conversation sent more than that.
 struct ContextJar: View {
@@ -10,41 +10,42 @@ struct ContextJar: View {
     @Environment(\.colorScheme) private var scheme
 
     static let fullAt = 0.9
-    /// Chips in the dough: x, height from the bottom (shares of the jar), size (share of the jar).
-    static let chips: [(CGFloat, Double, CGFloat)] = [(0.22, 0.08, 0.06), (0.62, 0.12, 0.05), (0.40, 0.24, 0.055), (0.80, 0.30, 0.045),
-                                                      (0.18, 0.40, 0.05), (0.55, 0.47, 0.06), (0.32, 0.62, 0.045), (0.74, 0.66, 0.055),
-                                                      (0.48, 0.80, 0.05), (0.20, 0.86, 0.045)]
+    /// Where each cookie sits, bottom row first, as a share of the jar body (x, y from the bottom, tilt):
+    /// the same stack as the old Saved jar, so 7 cookies is a full jar.
+    static let spots: [(CGFloat, CGFloat, Double)] = [(0.28, 0.20, -12), (0.72, 0.20, 18), (0.50, 0.24, 4),
+                                                      (0.32, 0.50, 25), (0.68, 0.50, -20), (0.50, 0.58, 8), (0.50, 0.78, -6)]
     static func fill(_ context: Int, _ window: Int) -> Double {
         window > 0 ? max(0, min(1, Double(context) / (Double(window) * fullAt))) : 0
     }
     var fill: Double { Self.fill(context, window) }
-    /// Dough while there's room, warm orange when it's time to compact.
-    var tint: Color { fill >= 0.8 ? Brand.warn : Brand.dough }
+    /// Whole cookies in the jar: one as soon as there's context, 7 when it's full.
+    var count: Int { fill <= 0 ? 0 : min(Self.spots.count, max(1, Int((fill * Double(Self.spots.count)).rounded()))) }
+    /// The glass warms up when it's time to compact; no alarm, just a hint.
+    private var edge: Color {
+        if fill >= 0.8 { return Brand.warn.opacity(scheme == .dark ? 0.8 : 0.7) }
+        return scheme == .dark ? Color.white.opacity(0.30) : Brand.ok.opacity(0.55)
+    }
 
     var body: some View {
-        let w = size * 0.82, bodyH = size * 0.8, lidH = max(2, size * 0.13)
-        let glass = RoundedRectangle(cornerRadius: size * 0.2, style: .continuous)
-        VStack(spacing: max(0.5, size * 0.03)) {
-            RoundedRectangle(cornerRadius: lidH * 0.4).fill(Brand.chocolate).frame(width: w * 0.68, height: lidH)
-            ZStack(alignment: .bottom) {
-                glass.fill((scheme == .dark ? Color.white : Brand.doughEdge).opacity(0.08))
-                // The dough, with chips scattered in whatever part of the jar it has filled.
-                Rectangle().fill(LinearGradient(colors: [tint.opacity(0.85), tint], startPoint: .top, endPoint: .bottom))
-                    .frame(height: bodyH * fill)
-                if size >= 30 {
-                    ForEach(Array(Self.chips.enumerated()), id: \.offset) { _, c in
-                        if c.1 < fill - 0.06 {
-                            Ellipse().fill(Brand.chip.opacity(0.8))
-                                .frame(width: size * c.2, height: size * c.2 * 0.75)
-                                .rotationEffect(.degrees(c.0 * 90))
-                                .position(x: w * c.0, y: bodyH * (1 - c.1))
-                        }
-                    }
+        let w = size * 0.86, bodyH = size * 0.78, lidH = max(2, size * 0.14), c = size * 0.30
+        let glass = RoundedRectangle(cornerRadius: size * 0.18, style: .continuous)
+        VStack(spacing: max(0.5, size * 0.02)) {
+            RoundedRectangle(cornerRadius: lidH * 0.35).fill(Brand.chocolate).frame(width: w * 0.70, height: lidH)
+            ZStack {
+                glass.fill((scheme == .dark ? Color.white : Brand.ok).opacity(0.08))
+                ForEach(0..<count, id: \.self) { i in
+                    let p = Self.spots[i]
+                    CookieView(left: 1, size: c)
+                        .rotationEffect(.degrees(p.2))
+                        .position(x: w * p.0, y: bodyH * (1 - p.1))
                 }
-                glass.stroke(scheme == .dark ? Color.white.opacity(0.35) : Brand.doughEdge.opacity(0.6), lineWidth: max(0.8, size / 30))
+                glass.stroke(edge, lineWidth: max(0.8, size / 38))
+                if size >= 24 {
+                    Capsule().fill(.white.opacity(0.35)).frame(width: max(1.5, size * 0.055), height: bodyH * 0.38)
+                        .position(x: w * 0.14, y: bodyH * 0.32)
+                }
             }
             .frame(width: w, height: bodyH)
-            .clipShape(glass.inset(by: -0.5))
         }
         .frame(width: size, height: size)
         .accessibilityLabel("Context \(Int((fill * 100).rounded()))% full")
