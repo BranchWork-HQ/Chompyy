@@ -33,6 +33,12 @@ final class Store: ObservableObject {
         guard let soonest = left.min() else { return 0 }
         return 0.2 + 0.8 * max(0, min(1, 1 - soonest / (15 * 60)))
     }
+    /// The frost for the menu bar cookie, in steps of 0.05, so the icon changes only when the frost visibly does.
+    @Published private(set) var menuFrost: Double = 0
+    func updateMenuFrost(at now: Date = Date()) {
+        let f = (frost(at: now) * 20).rounded() / 20
+        if f != menuFrost { menuFrost = f }
+    }
     private var ticks = 0
     /// What the live suggestions saved, and the cold-return trend (every 10 minutes; a 14-day scan takes ~1 s).
     @Published var nudgeImpact: NudgeImpact?
@@ -47,6 +53,7 @@ final class Store: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 await self?.refresh()
+                self?.updateMenuFrost()
                 // Live suggestions: every minute, ask which conversations are about to go cold (~0.1 s).
                 self?.ticks += 1
                 if (self?.ticks ?? 0) % 4 == 1 {
@@ -109,6 +116,7 @@ final class Store: ObservableObject {
               let due = try? JSONDecoder().decode([GoingCold].self, from: Data(r.out.utf8)) else { return }
         goingCold = goingCold.filter { ($0.coldDate ?? .distantPast) > Date() } + due
         due.forEach(Notifier.post)
+        updateMenuFrost()
     }
 
     func refresh(forceQuota: Bool = false) async {
