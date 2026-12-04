@@ -118,13 +118,13 @@ struct SavedTile: View {
                         Text(t.tokens >= 0 ? "Saved ~\(UsageFormat.tokens(Double(t.tokens))) tokens" : "Lost ~\(UsageFormat.tokens(Double(-t.tokens))) tokens")
                             .font(.title3.weight(.bold)).foregroundStyle(t.tokens >= 0 ? Brand.ok : Brand.warn)
                         if let d = t.sinceDate {
-                            Text("since \(d.formatted(.dateTime.month(.abbreviated).day()))").font(.caption).foregroundStyle(.secondary)
+                            Text("not sent again since \(d.formatted(.dateTime.month(.abbreviated).day()))").font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     Spacer()
                     SavedJar(saved: Double(max(0, t.tokens)))
                 }
-                .help(t.line + "\nOnly what was counted: each live-suggestion stop, plus each fix re-counted at a session start. Week-to-week trends are never added in. Details: chompyy worked")
+                .help(RanksPage.savedMeaning + "\n" + t.line + "\nOnly what was counted: each live-suggestion stop, plus each fix re-counted at a session start. Week-to-week trends are never added in. Details: chompyy worked")
             }
             if let now = impact.thisWeek, let before = impact.lastWeek, now.count + before.count > 0 {
                 CompareBars(before: before.count, after: now.count, tint: now.count <= before.count ? Brand.ok : Brand.warn)
