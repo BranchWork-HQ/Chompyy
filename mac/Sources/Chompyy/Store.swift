@@ -21,6 +21,11 @@ final class Store: ObservableObject {
     /// Conversations about to go cold (live suggestions, `chompyy nudge`), newest last.
     @Published var goingCold: [GoingCold] = []
 
+    /// Caches still warm at `now`, soonest to expire first (from the last state read).
+    func warmCaches(at now: Date = Date()) -> [WarmCache] {
+        (state?.caches ?? []).filter { ($0.warmTillDate ?? .distantPast) > now }
+    }
+
     /// How frosty the cookie is: 0 while nothing is going cold, then from 0.2 when a warning comes (about 15
     /// minutes before the cache expires) to 1 at the moment it does. The most urgent conversation wins.
     func frost(at now: Date = Date()) -> Double {

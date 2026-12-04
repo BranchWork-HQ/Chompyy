@@ -13,6 +13,8 @@ struct AppState: Decodable {
     let taste: TasteState?
     /// The nightly read: which workspaces it learns from, and how last night went.
     let dream: DreamState?
+    /// Conversations whose cache is still warm, soonest to expire first.
+    let caches: [WarmCache]?
     /// Set only after a forced refresh: what the live quota check did.
     let quotaRefresh: QuotaRefresh?
     /// Whether cards get a picture after their blueprint (config `pictures`). Missing from older CLIs: on.
@@ -543,4 +545,13 @@ struct Question: Decodable, Hashable {
     let title: String
     let context: String
     let options: [Option]
+}
+
+/// A conversation whose cache is still warm (`warmCaches` in nudge.ts).
+struct WarmCache: Decodable, Hashable {
+    let session: String
+    let project: String
+    let context: Int
+    let warmTill: String
+    var warmTillDate: Date? { ISO8601DateFormatter.withFractions.date(from: warmTill) ?? ISO8601DateFormatter().date(from: warmTill) }
 }
