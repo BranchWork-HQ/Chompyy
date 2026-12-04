@@ -1171,7 +1171,7 @@ async function main(argv: string[]): Promise<void> {
         // Plus the running total: what was counted (stops, re-counted fixes), from the results `worked` last wrote.
         const i = impact();
         const { proof: p, total } = savedSoFar(loadBoard().cards, now, { on: i.on });
-        return json({ ...i, ...(p ? { verdict: { verdict: p.result.verdict, line: p.result.line, dueAt: p.result.dueAt } } : {}), ...(total ? { total: { tokens: total.tokens, line: total.line } } : {}) });
+        return json({ ...i, ...(p ? { verdict: { verdict: p.result.verdict, line: p.result.line, dueAt: p.result.dueAt } } : {}), ...(total ? { total: { tokens: total.tokens, since: total.since, line: total.line } } : {}) });
       }
       return console.log([nudgeText(nudgeInstalled()), impact().line].join('\n'));
     }

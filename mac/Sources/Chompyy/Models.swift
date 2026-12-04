@@ -108,6 +108,11 @@ struct Quota: Decodable {
         let resetsAt: Double
         let line: String
         let short: String
+        /// Where your pace takes the week by the reset (capped at 100).
+        let projectedPct: Double?
+        /// This week's readings: t = share of the week passed (0-1), used = % used.
+        let curve: [CurvePoint]?
+        struct CurvePoint: Decodable { let t: Double; let used: Double }
     }
 
     var capturedDate: Date? {
