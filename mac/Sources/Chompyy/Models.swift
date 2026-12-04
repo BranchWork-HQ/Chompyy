@@ -468,6 +468,8 @@ struct UsageData: Decodable {
         /// How full its context window is now: the last request's tokens and the window (cli/src/context.ts).
         var context: Int? = nil
         var window: Int? = nil
+        /// The model of its last main request (OvenDial); "" for away runs.
+        var model: String? = nil
         var id: String { session }
     }
     struct Week: Decodable {
@@ -557,6 +559,8 @@ struct WarmCache: Decodable, Hashable {
     let context: Int
     /// The window that context fills (cli/src/context.ts); missing from an older CLI.
     var window: Int? = nil
+    /// The model of its last reply: the oven it bakes in (OvenDial); missing from an older CLI.
+    var model: String? = nil
     let warmTill: String
     var warmTillDate: Date? { ISO8601DateFormatter.withFractions.date(from: warmTill) ?? ISO8601DateFormatter().date(from: warmTill) }
 }

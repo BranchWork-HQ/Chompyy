@@ -125,9 +125,9 @@ describe('the ledger', () => {
       assistant({ id: 'b', at: '2026-11-21T11:00:00Z', usage: small }), // after a compaction
       assistant({ id: 'c', at: '2026-11-21T11:30:00Z', agent: 'x', usage: big }), // a helper never counts
     ]);
-    file('app/s2.jsonl', [assistant({ id: 'd', session: 's2', at: '2026-11-21T12:00:00Z', usage: small })]);
+    file('app/s2.jsonl', [assistant({ id: 'd', session: 's2', at: '2026-11-21T12:00:00Z', model: 'claude-sonnet-5-5', usage: small })]);
     const v = usageView(loadLedger(), NOW, 7);
-    expect(v.conversations.find((c) => c.session === 's1')).toMatchObject({ context: 60_010, window: 1_000_000 });
-    expect(v.conversations.find((c) => c.session === 's2')).toMatchObject({ context: 60_010, window: 200_000 });
+    expect(v.conversations.find((c) => c.session === 's1')).toMatchObject({ context: 60_010, window: 1_000_000, model: 'claude-opus-5-5' });
+    expect(v.conversations.find((c) => c.session === 's2')).toMatchObject({ context: 60_010, window: 200_000, model: 'claude-sonnet-5-5' });
   });
 });

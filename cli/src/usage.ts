@@ -303,6 +303,8 @@ export interface Conversation extends Tally {
   context: number;
   /** The window that context fills: its model's default, or 1M once it sent more than that. */
   window: number;
+  /** The model of the last main-session request (the oven it bakes in now); '' for away runs. */
+  model: string;
 }
 
 export interface UsageView {
@@ -358,7 +360,7 @@ export function usageView(ledger: Ledger, now: Date, days = 7, top = 10, canShow
       if (r.agent) helperOnly.add(r.session);
       const away = r.basis === 'recorded';
       const shown = away || canShowTitle(r.workspace);
-      c = { ...zero(), session: r.session, title: shown ? ledger.titles[r.session] ?? null : null, workspace: r.workspace, start: r.at, end: r.at, models: [], away, private: !shown, context: 0, window: 0 };
+      c = { ...zero(), session: r.session, title: shown ? ledger.titles[r.session] ?? null : null, workspace: r.workspace, start: r.at, end: r.at, models: [], away, private: !shown, context: 0, window: 0, model: '' };
       convs.set(r.session, c);
     }
     add(c, r);
@@ -378,7 +380,7 @@ export function usageView(ledger: Ledger, now: Date, days = 7, top = 10, canShow
   }
   for (const [session, k] of ctx) {
     const c = convs.get(session);
-    if (c) Object.assign(c, { context: k.context, window: windowFor(k.model, k.peak) });
+    if (c) Object.assign(c, { context: k.context, window: windowFor(k.model, k.peak), model: k.model });
   }
   const sortTally = <T extends { total: Tally }>(xs: T[]) => xs.sort((a, b) => b.total.costUsd - a.total.costUsd);
   const today = dayMap.get(localDay(now.toISOString())) ?? zero();

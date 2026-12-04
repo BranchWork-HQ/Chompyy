@@ -77,6 +77,9 @@ struct OvenTimer: View {
                 if let jar = ContextJar(context: first.context, window: first.window, size: 15) {
                     jar.help(ContextJar.help(context: first.context, window: first.window ?? 0))
                 }
+                if let model = first.model, let dial = OvenDial(model: model, size: 14) {
+                    dial.help(OvenDial.help(model: model, heat: dial.heat))
+                }
                 if more > 0 { Text("+\(more)").fixedSize() }
             }
             .font(.caption).foregroundStyle(.secondary).lineLimit(1)
