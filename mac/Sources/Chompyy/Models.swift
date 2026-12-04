@@ -268,6 +268,8 @@ struct Card: Decodable, Identifiable, Hashable {
     let answers: [Answer]?
     let files: [String]
     let questionsText: String?
+    /// QUESTIONS.md read into questions; those with options show as a pick list.
+    let questions: [Question]?
     let source: String?
     let why: String?
     let picture: PictureInfo?
@@ -528,4 +530,12 @@ struct Trace: Decodable {
         let usd: Double
         var id: String { "\(kind)\(turn)\(label ?? "")\(tokens)" }
     }
+}
+
+/// One question from a run's QUESTIONS.md; with 2+ options it shows as a pick list.
+struct Question: Decodable, Hashable {
+    struct Option: Decodable, Hashable { let label: String; let detail: String; let recommended: Bool }
+    let title: String
+    let context: String
+    let options: [Option]
 }

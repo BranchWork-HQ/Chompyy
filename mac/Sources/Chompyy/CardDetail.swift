@@ -274,7 +274,12 @@ struct CardDetail: View {
                     .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
             }
 
-            if card.hasQuestions, let q = card.questionsText {
+            if card.hasQuestions, let qs = card.questions, qs.contains(where: { !$0.options.isEmpty }) {
+                QuestionPicker(questions: qs) { text in
+                    Task { await store.act("answer\(card.id)", ["answer", card.id], stdin: text) }
+                }
+                .id(card.updatedAt)
+            } else if card.hasQuestions, let q = card.questionsText {
                 BlueprintBody(doc: BlueprintDoc(q))
                     .padding(12)
                     .background(Brand.warn.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
@@ -693,5 +698,76 @@ struct WhereItWorks: View {
 
     private func reveal(_ path: String) {
         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+    }
+}
+
+/// A run's questions as pick lists: the recommended option starts picked, so one click sends it.
+/// A note box covers anything the options miss; questions without options are answered in the note.
+struct QuestionPicker: View {
+    let questions: [Question]
+    let send: (String) -> Void
+    @State private var picks: [Int?]
+    @State private var note = ""
+
+    init(questions: [Question], send: @escaping (String) -> Void) {
+        self.questions = questions
+        self.send = send
+        _picks = State(initialValue: questions.map { q in q.options.firstIndex(where: \.recommended) })
+    }
+
+    private var answer: String {
+        let lines = questions.enumerated().compactMap { i, q -> String? in
+            guard let p = picks[i], q.options.indices.contains(p) else { return nil }
+            return "\(q.title.isEmpty ? "Question \(i + 1)" : q.title): \(q.options[p].label)"
+        }
+        let n = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (lines + (n.isEmpty ? [] : [n])).joined(separator: "\n")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(Array(questions.enumerated()), id: \.offset) { i, q in
+                VStack(alignment: .leading, spacing: 8) {
+                    if !q.title.isEmpty { Text(md(q.title)).font(.callout.weight(.semibold)) }
+                    if !q.context.isEmpty {
+                        Text(md(q.context)).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+                    }
+                    ForEach(Array(q.options.enumerated()), id: \.offset) { j, o in
+                        Button { picks[i] = picks[i] == j ? nil : j } label: {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Image(systemName: picks[i] == j ? "largecircle.fill.circle" : "circle")
+                                    .foregroundStyle(picks[i] == j ? Brand.chocolate : .secondary)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    (Text(md(o.label)).font(.callout.weight(.medium))
+                                     + Text(o.recommended ? "  Recommended" : "").font(.caption.weight(.semibold)).foregroundColor(Brand.ok))
+                                    if !o.detail.isEmpty {
+                                        Text(md(o.detail)).font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(picks[i] == j ? Brand.chocolate.opacity(0.10) : Color.clear,
+                                        in: RoundedRectangle(cornerRadius: 8))
+                            .overlay(RoundedRectangle(cornerRadius: 8)
+                                .stroke(picks[i] == j ? Brand.chocolate.opacity(0.6) : Color.secondary.opacity(0.25)))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(12)
+                .background(Brand.warn.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
+            }
+            TextField("Add a note (optional)", text: $note, axis: .vertical)
+                .lineLimit(1...6)
+                .textFieldStyle(.roundedBorder)
+            Button { send(answer) } label: { Label("Send answer", systemImage: "paperplane.fill") }
+                .buttonStyle(.borderedProminent).tint(Brand.chocolate)
+                .disabled(answer.isEmpty)
+            Text("The card goes back to approved and continues on the next away run.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
     }
 }

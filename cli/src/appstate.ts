@@ -26,11 +26,14 @@ import { gitRoot } from './workspace.js';
 import { writeBlueprintFile } from './blueprint.js';
 import { outboxes } from './send.js';
 import { exe } from './exe.js';
+import { parseQuestions, type Question } from './questions.js';
 
 export interface CardView extends Card {
   files: string[];
   /** Full QUESTIONS.md from the run, if any. */
   questionsText: string | null;
+  /** QUESTIONS.md read into questions; those with an "Options:" list show as a pick list in the app. */
+  questions: Question[];
   /** The picture was drawn from an older blueprint. */
   pictureStale: boolean;
   /** Expected cost from similar past runs, for cards that haven't run. */
@@ -45,10 +48,12 @@ export interface CardView extends Card {
 
 export function cardView(card: Card, runs: RunRecord[] = readRuns()): CardView {
   const qPath = card.run ? join(card.run.workdir, 'QUESTIONS.md') : '';
+  const questionsText = qPath && existsSync(qPath) ? readFileSync(qPath, 'utf8') : null;
   return {
     ...card,
     files: card.run ? changedFiles(card) : [],
-    questionsText: qPath && existsSync(qPath) ? readFileSync(qPath, 'utf8') : null,
+    questionsText,
+    questions: questionsText ? parseQuestions(questionsText) : [],
     pictureStale: Boolean(card.picture && card.picture.blueprintHash !== blueprintHash(card.blueprint)),
     costRange: card.run ? null : costRange(card, runs),
     folderBranch: card.column === 'review' && card.run?.branch ? (card.run.base?.branch || currentBranch(card.cwd)) : null,

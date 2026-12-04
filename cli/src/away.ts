@@ -27,7 +27,9 @@ export function safetyRules(workdir: string): string {
 2. Nothing outward: no git push, merge, rebase or pull request; no sending email or messages, no posting,
    no publishing packages, no purchases, no changes to remote services.
 3. If you need a decision only the user can make, stop and write the question(s) to QUESTIONS.md in this
-   directory, with the options you see and your recommendation. Don't guess on anything irreversible.
+   directory. Don't guess on anything irreversible. The user picks an answer from a list, so for each question:
+   a "## " heading that asks it, one or two lines of why, then a line "Options:" and a numbered list of 2-4
+   options. Start each option with a short sentence saying what you'd do, and put "(Recommended)" on yours.
 4. Stay inside the blueprint's scope. Don't commit: leave your changes as files in this directory. Chompyy
    commits them to this folder's branch when you finish (the branch is how the user reviews and undoes it), and
    the repo's .git is read-only to you. git status, git diff and git log work.
