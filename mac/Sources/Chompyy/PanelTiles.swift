@@ -106,7 +106,7 @@ struct PaceChart: View {
     }
 }
 
-/// Saved so far, the jar, and cold returns this week against last.
+/// Saved so far with your baker rank crest, and cold returns this week against last.
 struct SavedTile: View {
     let impact: NudgeImpact
 
@@ -122,7 +122,11 @@ struct SavedTile: View {
                         }
                     }
                     Spacer()
-                    SavedJar(saved: Double(max(0, t.tokens)))
+                    let rank = BakerRank.of(saved: max(0, t.tokens))
+                    VStack(spacing: 1) {
+                        RankCrest(rank: rank, size: 44)
+                        Text(rank.name).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                    }
                 }
                 .help(t.line + "\nOnly what was counted: each live-suggestion stop, plus each fix re-counted at a session start. Week-to-week trends are never added in. Details: chompyy worked")
             }
@@ -161,39 +165,6 @@ struct CompareBars: View {
             }
             Text("Cold returns: fewer is better").font(.caption2).foregroundStyle(.secondary)
         }
-    }
-}
-
-/// The tokens you kept, as cookies kept in a jar: one per ~100k saved, up to a full jar of 7.
-/// Still, on purpose: the cookie at the top is the one that plays.
-struct SavedJar: View {
-    var saved: Double
-    var size: CGFloat = 46
-    @Environment(\.colorScheme) private var scheme
-    private var count: Int { saved <= 0 ? 0 : min(7, max(1, Int((saved / 100_000).rounded()))) }
-    // Where each cookie sits, bottom row first, as a share of the jar body (x, y from the bottom, tilt).
-    private let spots: [(CGFloat, CGFloat, Double)] = [(0.28, 0.20, -12), (0.72, 0.20, 18), (0.50, 0.24, 4),
-                                                       (0.32, 0.50, 25), (0.68, 0.50, -20), (0.50, 0.58, 8), (0.50, 0.84, -6)]
-    var body: some View {
-        let w = size * 0.86, bodyH = size * 0.78, lidH = size * 0.14, c = size * 0.30
-        VStack(spacing: 1) {
-            RoundedRectangle(cornerRadius: lidH * 0.35).fill(Brand.chocolate).frame(width: w * 0.70, height: lidH)
-            ZStack {
-                RoundedRectangle(cornerRadius: size * 0.18, style: .continuous).fill((scheme == .dark ? Color.white : Brand.ok).opacity(0.08))
-                ForEach(0..<count, id: \.self) { i in
-                    let p = spots[i]
-                    CookieView(left: 1, size: c)
-                        .rotationEffect(.degrees(p.2))
-                        .position(x: w * p.0, y: bodyH * (1 - p.1))
-                }
-                RoundedRectangle(cornerRadius: size * 0.18, style: .continuous)
-                    .stroke(scheme == .dark ? Color.white.opacity(0.30) : Brand.ok.opacity(0.55), lineWidth: 1.2)
-                Capsule().fill(.white.opacity(0.35)).frame(width: 2.5, height: bodyH * 0.38)
-                    .position(x: w * 0.14, y: bodyH * 0.32)
-            }
-            .frame(width: w, height: bodyH)
-        }
-        .accessibilityLabel("A jar of \(count) cookies")
     }
 }
 

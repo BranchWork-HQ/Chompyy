@@ -10,6 +10,7 @@ import { formatDuration } from './duration.js';
 import { appendJsonl, homePath } from './home.js';
 import { coldReturns, isAutomated, scan } from './detect.js';
 import { projectsDir } from './dream.js';
+import { windowFor } from './context.js';
 
 /** The main conversation's cache lives an hour (5 minutes on API keys): past an hour it's cold either way. */
 export const COLD_AFTER_MS = 60 * 60_000;
@@ -157,17 +158,25 @@ function slice(file: string, bytes: number, fromEnd: boolean): string {
  * The conversation's last reply, its first (about what a fresh conversation costs: tools, CLAUDE.md, memory), and
  * a compaction after the last reply, if there was one.
  */
-export function replies(transcript: string): { last: Reply | null; first: Reply | null; compacted: Compaction | null } {
+/** `withPeak` also reads every reply in the tail for the biggest context (warm caches); the hook skips it to stay fast. */
+export function replies(transcript: string, withPeak = false): { last: Reply | null; first: Reply | null; compacted: Compaction | null; peak: number; model: string } {
   const tail = slice(transcript, 4 << 20, true).split('\n');
   let last: Reply | null = null;
   let compacted: Compaction | null = null;
-  for (let i = tail.length - 1; i >= 0 && !last; i--) {
-    last = replyOf(tail[i]!);
-    if (!last) compacted ??= compactionOf(tail[i]!);
+  let peak = 0;
+  let model = '';
+  for (let i = tail.length - 1; i >= 0; i--) {
+    if (last && !withPeak) break;
+    const r = replyOf(tail[i]!);
+    if (r) peak = Math.max(peak, r.context);
+    if (last) continue;
+    last = r;
+    if (last) model = tail[i]!.match(/"model":"([^"]+)"/)?.[1] ?? '';
+    else compacted ??= compactionOf(tail[i]!);
   }
   let first: Reply | null = null;
   for (const line of slice(transcript, 2 << 20, false).split('\n')) if ((first = replyOf(line))) break;
-  return { last, first, compacted };
+  return { last, first, compacted, peak, model };
 }
 
 export function loadNudges(): NudgeEvent[] {
@@ -294,6 +303,8 @@ export interface WarmCache {
   session: string;
   project: string;
   context: number;
+  /** The context window it fills (context.ts): 200k, or 1M once the conversation sent more. */
+  window: number;
   /** When the cache expires (ISO). */
   warmTill: string;
 }
@@ -301,16 +312,16 @@ export interface WarmCache {
 /** Every warm cache right now, the one expiring soonest first. */
 export function warmCaches(now = Date.now(), dir = projectsDir()): WarmCache[] {
   const out: WarmCache[] = [];
-  for (const { transcript, session, last } of bigConversations(now, dir, 0)) {
+  for (const { transcript, session, last, peak, model } of bigConversations(now, dir, 0, true)) {
     if (now - last.at >= COLD_AFTER_MS) continue;
     const cwd = cwdOf(transcript);
-    out.push({ session, project: cwd ? basename(cwd) : basename(dirname(transcript)), context: last.context, warmTill: new Date(last.at + COLD_AFTER_MS).toISOString() });
+    out.push({ session, project: cwd ? basename(cwd) : basename(dirname(transcript)), context: last.context, window: windowFor(model, peak), warmTill: new Date(last.at + COLD_AFTER_MS).toISOString() });
   }
   return out.sort((a, b) => a.warmTill.localeCompare(b.warmTill));
 }
 
 /** Transcripts written in the last hour (and at least `minIdleMs` ago) whose last reply is big and not compacted. */
-function* bigConversations(now: number, dir: string, minIdleMs: number) {
+function* bigConversations(now: number, dir: string, minIdleMs: number, withPeak = false) {
   let folders: string[] = [];
   try {
     folders = readdirSync(dir).filter((f) => !isAutomated(f));
@@ -329,9 +340,9 @@ function* bigConversations(now: number, dir: string, minIdleMs: number) {
       try {
         const mtime = statSync(transcript).mtimeMs;
         if (now - mtime > COLD_AFTER_MS || now - mtime < minIdleMs) continue;
-        const { last, first, compacted } = replies(transcript);
+        const { last, first, compacted, peak, model } = replies(transcript, withPeak);
         if (!last || compacted || last.context < MIN_CONTEXT) continue;
-        yield { transcript, session: f.replace(/\.jsonl$/, ''), last, first };
+        yield { transcript, session: f.replace(/\.jsonl$/, ''), last, first, peak, model };
       } catch {
         /* one bad file never hides the others */
       }

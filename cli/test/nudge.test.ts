@@ -191,7 +191,7 @@ describe('before it goes cold', () => {
 
   it('lists warm caches with when they expire, from the first minute until cold', () => {
     expect(warmCaches(T0 + 5 * MIN, projects())).toEqual([
-      { session: 'abc', project: 'app', context: 180_003, warmTill: new Date(T0 + 60 * MIN).toISOString() },
+      { session: 'abc', project: 'app', context: 180_003, window: 200_000, warmTill: new Date(T0 + 60 * MIN).toISOString() },
     ]);
     expect(warmCaches(T0 + 61 * MIN, projects())).toEqual([]);
     expect(warmCaches(T0 + 5 * MIN, projects('-Users-me-app', 20_000))).toEqual([]);
