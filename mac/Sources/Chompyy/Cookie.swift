@@ -36,7 +36,8 @@ struct Steam: View {
 
     var body: some View {
         let wisp = scheme == .dark ? Color.white : Color(red: 0.55, green: 0.47, blue: 0.40)
-        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: reduceMotion || still || !visible)) { tl in
+        // 12 fps: the wisps drift slowly (2.4 s loop), so more frames only cost CPU.
+        TimelineView(.animation(minimumInterval: 1.0 / 12, paused: reduceMotion || still || !visible)) { tl in
             let t = reduceMotion ? 0.4 : tl.date.timeIntervalSinceReferenceDate
             Canvas { ctx, box in
                 for i in 0..<3 {
@@ -327,7 +328,8 @@ struct CookieView: View {
 
     var body: some View {
         if showsFace {
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || still != nil || !visible)) { tl in
+            // 20 fps: smooth enough for blinks and glances at 64 pt, a third less drawing than 30.
+            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: reduceMotion || still != nil || !visible)) { tl in
                 let t = tl.date.timeIntervalSinceReferenceDate
                 let pose = still.map { MascotDirector.pose(named: $0) }
                     ?? director.step(t, reducedMotion: reduceMotion)
@@ -459,7 +461,7 @@ final class EyeMotion {
 
     /// Each pupil's place in its socket, -1...1. Zero while the mouse rests: the expression leads then.
     func step(_ now: Double, size: CGFloat) -> [CGPoint] {
-        let dt = min(now - (lastTime ?? now), 1.0 / 30)
+        let dt = min(now - (lastTime ?? now), 1.0 / 20) // one frame at 20 fps
         lastTime = now
         var want = CGPoint.zero
         if let m = mouse() {
