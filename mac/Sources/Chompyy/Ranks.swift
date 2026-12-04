@@ -263,7 +263,9 @@ struct RanksPage: View {
                 VStack(spacing: 10) {
                     RankCrest(rank: rank, size: 150)
                     Text(rank.name).font(.system(size: 28, weight: .bold, design: .rounded))
-                    Text("~\(UsageFormat.tokens(Double(stats.saved))) tokens saved").foregroundStyle(.secondary)
+                    Text("~\(UsageFormat.tokens(Double(stats.saved))) tokens saved by Chompyy").foregroundStyle(.secondary)
+                    Text(savedMeaning).font(.caption).foregroundStyle(.tertiary)
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 340)
                     if let next = rank.next {
                         let span = Double(next.floor - rank.floor)
                         let into = Double(stats.saved - rank.floor)
@@ -293,6 +295,10 @@ struct RanksPage: View {
             }
             .padding(24)
     }
+
+    /// What "saved" means, so it isn't read as quota left.
+    static let savedMeaning = "Tokens Claude didn't have to resend: you compacted before a chat went cold, or applied a fix. Not your quota."
+    private var savedMeaning: String { Self.savedMeaning }
 
     private func ladder(_ rank: BakerRank) -> some View {
         HStack(alignment: .top, spacing: 4) {
@@ -347,7 +353,7 @@ struct RanksPage: View {
                 }
                 Text("Your baker rank").font(.title2.weight(.bold))
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("Climb from Crumb to Master Baker as Chompyy saves you tokens.", systemImage: "arrow.up.circle.fill")
+                    Label("Climb from Crumb to Master Baker as Chompyy saves you tokens (not your quota).", systemImage: "arrow.up.circle.fill")
                     Label("Unlock cookie flavors on the way.", systemImage: "lock.open.fill")
                     Label("What you unlock stays yours.", systemImage: "heart.fill")
                 }
