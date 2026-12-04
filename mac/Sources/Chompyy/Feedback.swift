@@ -42,6 +42,12 @@ struct FeedbackView: View {
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
             }
             .padding(16)
+            if let on = store.state?.taste?.daytime, !(store.state?.taste?.learned ?? []).isEmpty {
+                DaytimeBox(on: on, busy: store.busy.contains("daytime")) { v in
+                    Task { await store.act("daytime", ["taste", "daytime", v ? "on" : "off"]) }
+                }
+                .padding(.horizontal, 16).padding(.bottom, 12)
+            }
             Divider()
             let waiting = store.state?.taste?.waiting ?? []
             let learned = store.state?.taste?.learned ?? []
@@ -65,15 +71,6 @@ struct FeedbackView: View {
                             ForEach(learned) { TasteRow(item: $0, waiting: false) }
                         } header: {
                             Label("What Chompyy learned", systemImage: "checkmark.seal").font(.headline).foregroundStyle(Brand.chocolate)
-                        } footer: {
-                            if let on = store.state?.taste?.daytime {
-                                Toggle(isOn: Binding(get: { on }, set: { v in Task { await store.act("daytime", ["taste", "daytime", v ? "on" : "off"]) } })) {
-                                    Text("Use them in my everyday Claude Code sessions too").font(.callout)
-                                }
-                                .toggleStyle(.switch).controlSize(.small)
-                                .disabled(store.busy.contains("daytime"))
-                                .help("Adds one import line to ~/.claude/CLAUDE.md, so new sessions load these rules. Off takes it out. Away runs use them either way.")
-                            }
                         }
                     }
                     Section {
@@ -268,5 +265,33 @@ struct TasteQuestionBox: View {
         .padding(12)
         .background(Brand.chocolate.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
         .id(item.id)
+    }
+}
+
+/// Whether your everyday Claude Code sessions follow the learned rules: up top, where it's seen.
+struct DaytimeBox: View {
+    let on: Bool
+    let busy: Bool
+    let set: (Bool) -> Void
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: on ? "checkmark.circle.fill" : "sun.max.fill")
+                .font(.title3)
+                .foregroundStyle(on ? Brand.ok : Brand.warn)
+            Text(on ? "Your everyday Claude Code sessions follow these rules." : "Your everyday Claude Code sessions don't follow these rules yet.")
+                .font(.callout.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            if on {
+                Button("Turn off") { set(false) }.controlSize(.small).disabled(busy)
+            } else {
+                Button("Turn on") { set(true) }
+                    .buttonStyle(.borderedProminent).tint(Brand.chocolate).disabled(busy)
+            }
+        }
+        .padding(12)
+        .background((on ? Brand.ok : Brand.warn).opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+        .help("Away runs follow them either way.")
     }
 }
