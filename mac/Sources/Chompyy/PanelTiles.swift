@@ -109,6 +109,8 @@ struct PaceChart: View {
 /// Saved so far with your baker rank crest, and cold returns this week against last.
 struct SavedTile: View {
     let impact: NudgeImpact
+    /// Clicking the crest opens the ranks window (nil in snapshots).
+    var openRanks: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -123,10 +125,15 @@ struct SavedTile: View {
                     }
                     Spacer()
                     let rank = BakerRank.of(saved: max(0, t.tokens))
-                    VStack(spacing: 1) {
-                        RankCrest(rank: rank, size: 44)
-                        Text(rank.name).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                    Button { openRanks?() } label: {
+                        VStack(spacing: 1) {
+                            RankCrest(rank: rank, size: 44)
+                            Text(rank.name).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .help(rank.next.map { "\(rank.name): \(UsageFormat.tokens(Double($0.floor - max(0, t.tokens)))) more to \($0.name). Click for ranks and flavors." } ?? "Master Baker. Click for ranks and flavors.")
                 }
                 .help(RanksPage.savedMeaning + "\n" + t.line + "\nOnly what was counted: each live-suggestion stop, plus each fix re-counted at a session start. Week-to-week trends are never added in. Details: chompyy worked")
             }

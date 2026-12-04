@@ -52,10 +52,12 @@ final class Store: ObservableObject {
         // The CLI itself limits live quota requests to one per 5 minutes.
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                await self?.refresh()
+                self?.ticks += 1
+                // Every 15 s while you look at a Chompyy window; otherwise once a minute is enough for the menu bar
+                // (each read starts ~20 git processes).
+                if Store.windowShown || (self?.ticks ?? 0) % 4 == 1 { await self?.refresh() }
                 self?.updateMenuFrost()
                 // Live suggestions: every minute, ask which conversations are about to go cold (~0.1 s).
-                self?.ticks += 1
                 if (self?.ticks ?? 0) % 4 == 1 {
                     await self?.checkGoingCold()
                     // Approved settings advice goes in once no Claude Code session is active (the CLI checks).
@@ -73,6 +75,13 @@ final class Store: ObservableObject {
                 // Usage changes slowly and costs a file scan: every 2 minutes, once something has shown it.
                 if self?.usage != nil || UserDefaults.standard.string(forKey: "menuBarShows") ?? "left" != "left" { await self?.loadUsage() }
             }
+        }
+    }
+
+    /// Is any Chompyy window (the panel, the board, Usage, ranks) on screen? The status item itself doesn't count.
+    static var windowShown: Bool {
+        NSApp.windows.contains { w in
+            w.isVisible && w.occlusionState.contains(.visible) && !w.className.contains("StatusBar")
         }
     }
 
