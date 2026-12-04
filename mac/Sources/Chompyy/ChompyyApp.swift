@@ -76,6 +76,10 @@ struct ChompyyApp: App {
             renderAdviceSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_RANKS"] {
+            renderRanksSheet(to: path)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_OVEN"] {
             renderOvenSheet(to: path)
             exit(0)
@@ -115,6 +119,12 @@ struct ChompyyApp: App {
             UsageWindow().environmentObject(store)
         }
         .defaultSize(width: 1100, height: 760)
+
+        Window("Your baker rank", id: "ranks") {
+            RanksView().environmentObject(store)
+        }
+        .defaultSize(width: 600, height: 820)
+        .windowResizability(.contentMinSize)
     }
 }
 
@@ -190,7 +200,10 @@ struct MenuPanel: View {
                             .font(.caption).foregroundStyle(.secondary).lineLimit(3)
                         if store.state?.quota.askKeychain == true { AllowKeychainButton() }
                     }
-                    if let plan = store.state?.quota.plan { Text(plan).font(.caption).foregroundStyle(.tertiary) }
+                    HStack(spacing: 8) {
+                        if let plan = store.state?.quota.plan { Text(plan).font(.caption).foregroundStyle(.tertiary) }
+                        RankChip(stats: store.bakerStats) { openRanks() }
+                    }
                     OvenTimer(caches: store.warmCaches())
                 }
             }
@@ -250,8 +263,9 @@ struct MenuPanel: View {
                         Text("Today's API value").tag("value")
                     }
                     Picker("Cookie flavor", selection: $cookieFlavor) {
-                        ForEach(CookieFlavor.allCases) { Text($0.label).tag($0.rawValue) }
+                        ForEach(CookieFlavor.allCases.filter(FlavorLocker.has)) { Text($0.label).tag($0.rawValue) }
                     }
+                    Button("Ranks and flavors…") { openRanks() }
                     Divider()
                     Button("Quit Chompyy") { NSApp.terminate(nil) }
                 } label: { Image(systemName: "ellipsis.circle") }
@@ -267,6 +281,11 @@ struct MenuPanel: View {
     private func openUsage(_ section: UsageSection) {
         UserDefaults.standard.set(section.rawValue, forKey: "usageSection")
         openWindow(id: "usage")
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private func openRanks() {
+        openWindow(id: "ranks")
         NSApp.activate(ignoringOtherApps: true)
     }
 
