@@ -160,6 +160,8 @@ struct CompareBars: View {
     var body: some View {
         let top = Double(max(before, after, 1))
         VStack(alignment: .leading, spacing: 3) {
+            // Say what's counted before the numbers, so "13" reads as "13 times".
+            Text("Times you came back to a cold chat").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             ForEach([("last week", before, Color.secondary.opacity(0.35)), ("this week", after, tint)], id: \.0) { label, n, c in
                 HStack(spacing: 6) {
                     Text(label).font(.caption2).foregroundStyle(.secondary).frame(width: 56, alignment: .leading)
@@ -167,10 +169,10 @@ struct CompareBars: View {
                         Capsule().fill(c).frame(width: max(4, g.size.width * Double(n) / top))
                     }
                     .frame(height: 8)
-                    Text("\(n)").font(.caption2.monospacedDigit().weight(.semibold)).frame(width: 22, alignment: .trailing)
+                    Text("\(n)×").font(.caption2.monospacedDigit().weight(.semibold)).frame(width: 28, alignment: .trailing)
                 }
             }
-            Text("Cold returns: fewer is better").font(.caption2).foregroundStyle(.secondary)
+            Text("Each one sends the whole chat again. Fewer is better.").font(.caption2).foregroundStyle(.secondary)
         }
     }
 }
