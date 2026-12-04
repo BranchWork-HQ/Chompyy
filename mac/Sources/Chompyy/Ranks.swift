@@ -369,24 +369,6 @@ struct RanksPage: View {
     }
 }
 
-/// The panel's small rank chip: crest, name, and how far to the next rank. Opens the ranks page.
-struct RankChip: View {
-    let stats: BakerStats
-    let open: () -> Void
-    var body: some View {
-        let rank = stats.rank
-        Button(action: open) {
-            HStack(spacing: 4) {
-                RankCrest(rank: rank, size: 22)
-                Text(rank.name).font(.caption.weight(.semibold))
-                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
-            }
-        }
-        .buttonStyle(.plain)
-        .help(rank.next.map { "\(UsageFormat.tokens(Double($0.floor - stats.saved))) more tokens saved to reach \($0.name)" } ?? "Master Baker")
-    }
-}
-
 /// CHOMPYY_RENDER_RANKS: the crest ladder, the page (with and without the intro), dark and light.
 @MainActor
 func renderRanksSheet(to path: String) {

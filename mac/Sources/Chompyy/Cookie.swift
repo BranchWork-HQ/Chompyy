@@ -27,12 +27,16 @@ enum Brand {
 /// When the steam stops, the cache has gone cold.
 struct Steam: View {
     let size: CGFloat
+    /// For snapshots: no window to watch (ImageRenderer can't draw the anchor).
+    var still = false
+    /// Paused while the panel is closed: a hidden window keeps its TimelineView ticking otherwise (~15% CPU).
+    @State private var visible = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let wisp = scheme == .dark ? Color.white : Color(red: 0.55, green: 0.47, blue: 0.40)
-        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: reduceMotion)) { tl in
+        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: reduceMotion || still || !visible)) { tl in
             let t = reduceMotion ? 0.4 : tl.date.timeIntervalSinceReferenceDate
             Canvas { ctx, box in
                 for i in 0..<3 {
@@ -52,6 +56,7 @@ struct Steam: View {
                 }
             }
         }
+        .background { if !still { EyeAnchor(motion: nil) { visible = $0 } } }
         .frame(width: size * 0.8, height: size * 0.5)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -471,7 +476,8 @@ final class EyeMotion {
 /// Lets the face find itself on screen, so the eyes can follow the mouse, and says when its window is hidden
 /// (closed, minimised or covered), so the animation can pause instead of drawing for nobody.
 struct EyeAnchor: NSViewRepresentable {
-    let motion: EyeMotion
+    /// Nil when only the visibility matters (Steam).
+    let motion: EyeMotion?
     var onVisible: (Bool) -> Void = { _ in }
 
     final class Anchor: NSView {
@@ -493,21 +499,21 @@ struct EyeAnchor: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
         let v = Anchor()
         v.onVisible = onVisible
-        motion.anchor = v
+        motion?.anchor = v
         return v
     }
     func updateNSView(_ nsView: NSView, context: Context) {
         (nsView as? Anchor)?.onVisible = onVisible
-        motion.anchor = nsView
+        motion?.anchor = nsView
     }
 }
 
 /// The menu bar icon: the same cookie, rendered small. The same inputs give back the same image object: a new
 /// NSImage on every redraw makes the status item resize and redraw again, a loop that pins the CPU.
 @MainActor
-func cookieMenuImage(left: Double?, frost: Double = 0) -> NSImage {
+func cookieMenuImage(left: Double?, frost: Double = 0, flavor: String = CookieFlavor.current.rawValue) -> NSImage {
     let scale = NSScreen.main?.backingScaleFactor ?? 2
-    let key = "\(left.map { Int(($0 * 100).rounded()) } ?? -1)|\(Int((frost * 100).rounded()))|\(CookieFlavor.current.rawValue)|\(scale)"
+    let key = "\(left.map { Int(($0 * 100).rounded()) } ?? -1)|\(Int((frost * 100).rounded()))|\(flavor)|\(scale)"
     if let hit = MenuImageCache.images[key] { return hit }
     let image = renderCookieMenuImage(left: left, frost: frost, scale: scale)
     if MenuImageCache.images.count > 64 { MenuImageCache.images.removeAll() }
@@ -666,7 +672,7 @@ func renderOvenSheet(to path: String) {
     func header(_ scheme: ColorScheme) -> some View {
         HStack(spacing: 14) {
             CookieView(left: 0.76, size: 64, mood: .content, still: "neutral")
-                .overlay(alignment: .top) { Steam(size: 64).offset(y: -22) }
+                .overlay(alignment: .top) { Steam(size: 64, still: true).offset(y: -22) }
             VStack(alignment: .leading, spacing: 3) {
                 Text("76% left").font(.title2.weight(.semibold))
                 Text("Resets at 14:40").foregroundStyle(.secondary)

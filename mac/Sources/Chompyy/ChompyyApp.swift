@@ -108,7 +108,8 @@ struct ChompyyApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuPanel().environmentObject(store)
+            // Fresh on open: while nothing is on screen the store reads only once a minute.
+            MenuPanel().environmentObject(store).onAppear { Task { await store.refresh() } }
         } label: {
             MenuBarIcon(left: store.fiveHourLeft, today: store.usage?.today, store: store)
         }
@@ -118,6 +119,7 @@ struct ChompyyApp: App {
             BoardView().environmentObject(store)
         }
         .defaultSize(width: 1440, height: 800)
+        .windowResizability(.contentMinSize) // never smaller than the board can show
 
         Window("Usage", id: "usage") {
             UsageWindow().environmentObject(store)
@@ -140,13 +142,15 @@ struct MenuBarIcon: View {
     @ObservedObject var store: Store
     /// What sits beside the cookie: the window's % left (default), today's tokens, or today's API value.
     @AppStorage("menuBarShows") private var shows = "left"
+    /// Read here so picking a flavor redraws the menu bar cookie at once (the image cache keys on it).
+    @AppStorage("cookieFlavor") private var flavor = CookieFlavor.classic.rawValue
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         // No TimelineView here: in a menu bar label every redraw hands the status item a new image, which resizes it
         // and asks for another redraw (100% CPU until macOS kills the app). The frost steps come from the store.
         HStack(spacing: 4) {
-            Image(nsImage: cookieMenuImage(left: left, frost: store.menuFrost))
+            Image(nsImage: cookieMenuImage(left: left, frost: store.menuFrost, flavor: flavor))
             Text(title)
         }
         .task {
@@ -203,10 +207,7 @@ struct MenuPanel: View {
                             .font(.caption).foregroundStyle(.secondary).lineLimit(3)
                         if store.state?.quota.askKeychain == true { AllowKeychainButton() }
                     }
-                    HStack(spacing: 8) {
-                        if let plan = store.state?.quota.plan { Text(plan).font(.caption).foregroundStyle(.tertiary) }
-                        RankChip(stats: store.bakerStats) { openRanks() }
-                    }
+                    if let plan = store.state?.quota.plan { Text(plan).font(.caption).foregroundStyle(.tertiary) }
                     OvenTimer(caches: store.warmCaches())
                 }
             }
@@ -218,7 +219,7 @@ struct MenuPanel: View {
                 }
             }
             GoingColdRows()
-            if let i = store.nudgeImpact, i.total != nil || i.on { SavedTile(impact: i) }
+            if let i = store.nudgeImpact, i.total != nil || i.on { SavedTile(impact: i, openRanks: openRanks) }
             TodayTile(today: store.usage?.today, days: Array((store.usage?.days ?? []).suffix(14)),
                       openConversations: { openUsage(.conversations) }, openUsage: { openUsage(.overview) })
                 .task { await store.loadUsage() }

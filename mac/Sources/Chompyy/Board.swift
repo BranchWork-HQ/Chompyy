@@ -29,8 +29,11 @@ struct BoardView: View {
             if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_FEEDBACK"] != nil { showFeedback = true }
             if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_USAGE"] != nil { openWindow(id: "usage") }
         }
-        .frame(minWidth: 1240, minHeight: 560)
+        .frame(minWidth: 1000, minHeight: 560)
     }
+
+    /// Six columns at their minimum (170 pt plus 10 pt padding each side, ColumnView), the gaps and the padding.
+    static let columnsMinWidth: CGFloat = CGFloat(Column.allCases.count) * 190 + CGFloat(Column.allCases.count - 1) * 12 + 28
 
     private var boardBody: some View {
         VStack(spacing: 0) {
@@ -40,13 +43,20 @@ struct BoardView: View {
                 ContentUnavailableView("Can't reach Chompyy", systemImage: "exclamationmark.triangle", description: Text(error))
             } else {
                 ColdStartBanner(open: $showColdStart)
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(Column.allCases) { column in
-                        ColumnView(column: column)
+                // Columns share the width; in a narrow window they keep their minimum and scroll sideways
+                // instead of being cut off.
+                GeometryReader { g in
+                    ScrollView(.horizontal) {
+                        HStack(alignment: .top, spacing: 12) {
+                            ForEach(Column.allCases) { column in
+                                ColumnView(column: column)
+                            }
+                        }
+                        .padding(14)
+                        .frame(width: max(g.size.width, Self.columnsMinWidth), height: g.size.height, alignment: .top)
                     }
+                    .scrollIndicators(.automatic)
                 }
-                .padding(14)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .background(Brand.boardBackground)
             }
         }
