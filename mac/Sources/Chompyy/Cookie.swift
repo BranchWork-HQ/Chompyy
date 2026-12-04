@@ -23,6 +23,44 @@ enum Brand {
     }
 }
 
+/// Frost on the cookie: an icy rim that creeps toward the middle, with crystals along the edge.
+/// A soft "this conversation is going cold" that you see in the menu bar before the cache expires.
+struct Frost: View {
+    let eaten: Double
+    let size: CGFloat
+    /// 0...1
+    let amount: Double
+    static let ice = Color(red: 0.78, green: 0.90, blue: 1.0)
+    // Crystal spots on the rim (angle in degrees, distance from the centre as a share of the radius, size).
+    private static let crystals: [(Double, CGFloat, CGFloat)] = [
+        (200, 0.86, 0.10), (235, 0.80, 0.07), (160, 0.84, 0.08), (120, 0.88, 0.09), (275, 0.85, 0.08),
+        (90, 0.82, 0.07), (320, 0.70, 0.07), (185, 0.66, 0.06), (140, 0.70, 0.06), (250, 0.64, 0.05),
+    ]
+
+    var body: some View {
+        let shape = CookieShape(eaten: eaten)
+        let r = size / 2
+        ZStack {
+            shape.fill(RadialGradient(
+                stops: [.init(color: .clear, location: 0), .init(color: .clear, location: max(0, 1 - amount) * 0.85),
+                        .init(color: Self.ice.opacity(0.35 + 0.35 * amount), location: 0.95), .init(color: .white.opacity(0.75), location: 1)],
+                center: .center, startRadius: 0, endRadius: r))
+            ForEach(0..<Int((Double(Self.crystals.count) * amount).rounded()), id: \.self) { i in
+                let (deg, d, s) = Self.crystals[i]
+                let a = deg * .pi / 180
+                Image(systemName: "snowflake")
+                    .font(.system(size: max(3, size * s * 1.6), weight: .bold))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .position(x: r + cos(a) * d * r, y: r + sin(a) * d * r)
+            }
+            shape.stroke(Self.ice.opacity(0.9 * amount), lineWidth: max(0.8, size / 22))
+        }
+        .frame(width: size, height: size)
+        .clipShape(shape)
+        .allowsHitTesting(false)
+    }
+}
+
 /// Pick a flavor in the panel's ⋯ menu. Only the colors change: the bite, the face and the numbers stay.
 enum CookieFlavor: String, CaseIterable, Identifiable {
     case classic, mint, doubleChocolate, matcha, redVelvet, strawberry, oatmeal
@@ -213,6 +251,8 @@ struct CookieView: View {
     var mood: CookieMood? = nil
     /// Hold one expression, for previews and snapshots (no mouse, no clock).
     var still: String? = nil
+    /// 0 = fresh, 1 = a conversation's cache is about to expire: frost creeps in from the rim (Store.frost).
+    var frost: Double = 0
     @AppStorage("cookieFlavor") private var flavorName = CookieFlavor.classic.rawValue
     private var flavor: CookieFlavor { CookieFlavor(rawValue: flavorName) ?? .classic }
 
@@ -262,6 +302,8 @@ struct CookieView: View {
     private func dough(face: Bool) -> some View {
         CookieDough(eaten: eaten, size: size, face: face, spot: CGPoint(x: spot.x, y: spot.y), scale: spot.scale, flavor: flavor)
             .equatable()
+            .saturation(1 - 0.45 * frost)
+            .overlay { if frost > 0 { Frost(eaten: eaten, size: size, amount: frost) } }
             .drawingGroup() // one bitmap instead of 20 shapes redrawn every frame
     }
 }
@@ -405,8 +447,8 @@ struct EyeAnchor: NSViewRepresentable {
 
 /// The menu bar icon: the same cookie, rendered small.
 @MainActor
-func cookieMenuImage(left: Double?) -> NSImage {
-    let renderer = ImageRenderer(content: CookieView(left: left, size: 18).padding(1))
+func cookieMenuImage(left: Double?, frost: Double = 0) -> NSImage {
+    let renderer = ImageRenderer(content: CookieView(left: left, size: 18, frost: frost).padding(1))
     renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
     let image = renderer.nsImage ?? NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)!
     image.isTemplate = false
@@ -534,6 +576,41 @@ func renderFlavorSheet(to path: String) {
             }
         }
         .padding(18)
+        .background(scheme == .dark ? Color(red: 0.13, green: 0.12, blue: 0.11) : Color(red: 0.98, green: 0.96, blue: 0.93))
+        .environment(\.colorScheme, scheme)
+    }
+    let renderer = ImageRenderer(content: VStack(spacing: 0) { row(.dark); row(.light) })
+    renderer.scale = 2
+    if let tiff = renderer.nsImage?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+        try? png.write(to: URL(fileURLWithPath: path))
+    }
+}
+
+/// `CHOMPYY_RENDER_FROST=/path/frost.png Chompyy`: the cookie from fresh to about-to-go-cold, at menu bar size
+/// (drawn large so you can see it) and at panel size, on a dark and a light menu bar.
+@MainActor
+func renderFrostSheet(to path: String) {
+    let steps: [Double] = [0, 0.25, 0.5, 0.75, 1]
+    func row(_ scheme: ColorScheme) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 22) {
+                ForEach(steps, id: \.self) { f in
+                    VStack(spacing: 6) {
+                        HStack(spacing: 4) {
+                            Image(nsImage: cookieMenuImage(left: 0.76, frost: f))
+                            Text("76%").font(.system(size: 13))
+                        }
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(scheme == .dark ? Color(white: 0.18) : Color(white: 0.92), in: RoundedRectangle(cornerRadius: 5))
+                        .scaleEffect(2.4).frame(width: 150, height: 60)
+                        CookieView(left: 0.76, size: 64, mood: .content, still: "neutral", frost: f)
+                        Text(f == 0 ? "warm" : f == 1 ? "about to go cold" : "\(Int(f * 15)) min in").font(.caption)
+                    }
+                }
+            }
+        }
+        .padding(18)
+        .foregroundStyle(scheme == .dark ? .white : .black)
         .background(scheme == .dark ? Color(red: 0.13, green: 0.12, blue: 0.11) : Color(red: 0.98, green: 0.96, blue: 0.93))
         .environment(\.colorScheme, scheme)
     }
