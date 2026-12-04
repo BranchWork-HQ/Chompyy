@@ -465,6 +465,9 @@ struct UsageData: Decodable {
         let costUsd: Double
         let away: Bool
         let `private`: Bool
+        /// How full its context window is now: the last request's tokens and the window (cli/src/context.ts).
+        var context: Int? = nil
+        var window: Int? = nil
         var id: String { session }
     }
     struct Week: Decodable {
@@ -552,6 +555,8 @@ struct WarmCache: Decodable, Hashable {
     let session: String
     let project: String
     let context: Int
+    /// The window that context fills (cli/src/context.ts); missing from an older CLI.
+    var window: Int? = nil
     let warmTill: String
     var warmTillDate: Date? { ISO8601DateFormatter.withFractions.date(from: warmTill) ?? ISO8601DateFormatter().date(from: warmTill) }
 }

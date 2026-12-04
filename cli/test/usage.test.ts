@@ -117,4 +117,17 @@ describe('the ledger', () => {
     expect(hidden).toMatchObject({ title: null, private: true });
     expect(v.conversations.find((c) => c.session === 's1')!.title).toBe('Work');
   });
+  it("gives each conversation its context now (last main request) and the window it fills", () => {
+    const big = { input_tokens: 10, cache_read_input_tokens: 250_000, cache_creation_input_tokens: 0, output_tokens: 1 };
+    const small = { input_tokens: 10, cache_read_input_tokens: 60_000, cache_creation_input_tokens: 0, output_tokens: 1 };
+    file('app/s1.jsonl', [
+      assistant({ id: 'a', at: '2026-11-21T10:00:00Z', usage: big }),
+      assistant({ id: 'b', at: '2026-11-21T11:00:00Z', usage: small }), // after a compaction
+      assistant({ id: 'c', at: '2026-11-21T11:30:00Z', agent: 'x', usage: big }), // a helper never counts
+    ]);
+    file('app/s2.jsonl', [assistant({ id: 'd', session: 's2', at: '2026-11-21T12:00:00Z', usage: small })]);
+    const v = usageView(loadLedger(), NOW, 7);
+    expect(v.conversations.find((c) => c.session === 's1')).toMatchObject({ context: 60_010, window: 1_000_000 });
+    expect(v.conversations.find((c) => c.session === 's2')).toMatchObject({ context: 60_010, window: 200_000 });
+  });
 });

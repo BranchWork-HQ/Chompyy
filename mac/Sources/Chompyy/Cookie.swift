@@ -69,6 +69,9 @@ struct OvenTimer: View {
                 Image(systemName: "flame.fill").foregroundStyle(Brand.warn)
                 Text("Warm till \(till.formatted(date: .omitted, time: .shortened)) ·").fixedSize()
                 Text(first.project).truncationMode(.middle)
+                if let jar = ContextJar(context: first.context, window: first.window, size: 15) {
+                    jar.help(ContextJar.help(context: first.context, window: first.window ?? 0))
+                }
                 if more > 0 { Text("+\(more)").fixedSize() }
             }
             .font(.caption).foregroundStyle(.secondary).lineLimit(1)

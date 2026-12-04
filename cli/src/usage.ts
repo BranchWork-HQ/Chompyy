@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { projectsDir } from './dream.js';
 import { homePath, readJson, writeJson } from './home.js';
 import { CLAUDE_PRICES, type PriceRow } from './vendor/codeburn/prices.js';
+import { windowFor } from './context.js';
 
 export interface UsageRow {
   /** message.id + requestId: the same request logged twice counts once. */
@@ -298,6 +299,10 @@ export interface Conversation extends Tally {
   away: boolean;
   /** Title held back: the conversation is outside the workspaces you let Chompyy read (its numbers still count). */
   private: boolean;
+  /** Tokens the last main-session request sent: how full its context window is now (context.ts). */
+  context: number;
+  /** The window that context fills: its model's default, or 1M once it sent more than that. */
+  window: number;
 }
 
 export interface UsageView {
@@ -333,6 +338,8 @@ export function usageView(ledger: Ledger, now: Date, days = 7, top = 10, canShow
   const models = new Map<string, Tally>();
   const convs = new Map<string, Conversation>();
   const helperOnly = new Set<string>();
+  // Per conversation: the last main-session request (its context and model) and the biggest one.
+  const ctx = new Map<string, { at: string; context: number; model: string; peak: number }>();
   const all = zero();
   for (const r of inRange) {
     add(all, r);
@@ -351,13 +358,27 @@ export function usageView(ledger: Ledger, now: Date, days = 7, top = 10, canShow
       if (r.agent) helperOnly.add(r.session);
       const away = r.basis === 'recorded';
       const shown = away || canShowTitle(r.workspace);
-      c = { ...zero(), session: r.session, title: shown ? ledger.titles[r.session] ?? null : null, workspace: r.workspace, start: r.at, end: r.at, models: [], away, private: !shown };
+      c = { ...zero(), session: r.session, title: shown ? ledger.titles[r.session] ?? null : null, workspace: r.workspace, start: r.at, end: r.at, models: [], away, private: !shown, context: 0, window: 0 };
       convs.set(r.session, c);
     }
     add(c, r);
     if (r.at < c.start) c.start = r.at;
     if (r.at > c.end) c.end = r.at;
     if (!c.models.includes(r.model)) c.models.push(r.model);
+    // Away runs keep only their totals, never one request's size: no context for them.
+    if (!r.agent && r.basis !== 'recorded') {
+      const sent = r.input + r.cacheRead + r.cacheWrite5m + r.cacheWrite1h;
+      const k = ctx.get(r.session);
+      if (!k) ctx.set(r.session, { at: r.at, context: sent, model: r.model, peak: sent });
+      else {
+        k.peak = Math.max(k.peak, sent);
+        if (r.at >= k.at) Object.assign(k, { at: r.at, context: sent, model: r.model });
+      }
+    }
+  }
+  for (const [session, k] of ctx) {
+    const c = convs.get(session);
+    if (c) Object.assign(c, { context: k.context, window: windowFor(k.model, k.peak) });
   }
   const sortTally = <T extends { total: Tally }>(xs: T[]) => xs.sort((a, b) => b.total.costUsd - a.total.costUsd);
   const today = dayMap.get(localDay(now.toISOString())) ?? zero();
