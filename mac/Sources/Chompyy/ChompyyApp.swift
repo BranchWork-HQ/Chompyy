@@ -80,6 +80,10 @@ struct ChompyyApp: App {
             renderFlavorSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_PANEL"] {
+            renderPanelTiles(to: path)
+            exit(0)
+        }
         if let dir = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_FRAMES"] {
             renderCookieFrames(to: dir)
             exit(0)
@@ -152,7 +156,7 @@ struct MenuPanel: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
                 CookieView(left: store.fiveHourLeft, size: 64, mood: store.cookieMood)
                 VStack(alignment: .leading, spacing: 3) {
@@ -174,32 +178,19 @@ struct MenuPanel: View {
                 }
             }
             if let week = store.state?.quota.sevenDay, week.known, let used = week.usedPct, let ms = week.msLeft {
-                WeekPace(usedPct: used, elapsedPct: max(0, min(100, (1 - ms / (7 * 24 * 3600 * 1000)) * 100)))
-            }
-            if let wf = store.state?.quota.pacing?.week {
-                // Will the week reset unused? The 5-hour window can't say; this does, from your own readings.
-                Text(wf.short).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                if (wf.spareWindows ?? 0) >= 2 {
-                    Button {
-                        store.showSuggest = true
-                        openBoard()
-                    } label: { Label("Suggest tasks to fill it", systemImage: "sparkles") }
-                        .buttonStyle(.link).font(.caption)
-                        .help("Chompyy reads a repo's docs, issues and TODOs and suggests a few tasks to approve for your away runs")
+                WeekTile(usedPct: used, elapsedPct: max(0, min(100, (1 - ms / (7 * 24 * 3600 * 1000)) * 100)),
+                         forecast: store.state?.quota.pacing?.week) {
+                    store.showSuggest = true
+                    openBoard()
                 }
             }
-            Divider()
             GoingColdRows()
-            if let t = store.usage?.today { UsageToday(today: t) }
-            UsageInsights(compact: true)
-            HStack(spacing: 14) {
-                Button { openUsage(.conversations) } label: { Label("Conversations", systemImage: "list.bullet.rectangle") }
-                Button { openUsage(.overview) } label: { Label("All usage", systemImage: "chart.bar.xaxis") }
-            }
-            .buttonStyle(.link).font(.caption)
-            .help("Open the Usage window: click a conversation to see it turn by turn")
-            Divider()
+            if let i = store.nudgeImpact, i.total != nil || i.on { SavedTile(impact: i) }
+            TodayTile(today: store.usage?.today, days: Array((store.usage?.days ?? []).suffix(14)),
+                      openConversations: { openUsage(.conversations) }, openUsage: { openUsage(.overview) })
+                .task { await store.loadUsage() }
             let needs = store.needsYou
+            VStack(alignment: .leading, spacing: 6) {
             if needs.isEmpty {
                 let approved = store.cards(in: .approved).filter { !$0.isAdvice }.count
                 Label(approved > 0 ? "\(approved) card\(approved == 1 ? "" : "s") ready for your next away run" : "Nothing waiting for you",
@@ -223,7 +214,8 @@ struct MenuPanel: View {
                     .buttonStyle(.plain)
                 }
             }
-            Divider()
+            }
+            .panelTile(needs.isEmpty ? Brand.dough : Brand.warn)
             HStack {
                 Button { openBoard() } label: { Label("Open board", systemImage: "rectangle.split.3x1") }
                     .buttonStyle(.borderedProminent).tint(Brand.chocolate)

@@ -1,0 +1,286 @@
+import SwiftUI
+import Charts
+
+// The menu panel as warm tiles ("Cookie bakery", picked 2026-12-04): one picture per question.
+// Pace chart idea from ccburn and CodexBar's burndown (both MIT): even pace, used, heading.
+
+extension View {
+    /// A rounded tile in the panel, tinted dough by default.
+    func panelTile(_ tint: Color = Brand.dough) -> some View { modifier(PanelTile(tint: tint)) }
+}
+
+/// The tint's outline reads well on cream but glows on dark brown, so by night the edge is a faint light line.
+struct PanelTile: ViewModifier {
+    let tint: Color
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        content
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(tint.opacity(scheme == .dark ? 0.12 : 0.10), in: shape)
+            .overlay(shape.stroke(scheme == .dark ? Color.white.opacity(0.07) : tint.opacity(0.25)))
+    }
+}
+
+/// This week: used so far, the even pace, and where your pace is heading by the reset.
+struct WeekTile: View {
+    let usedPct: Double
+    let elapsedPct: Double
+    let forecast: Quota.WeekForecast?
+    var onSuggest: (() -> Void)?
+
+    var body: some View {
+        let ahead = usedPct > elapsedPct
+        let tint = ahead ? Brand.warn : Brand.dough
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("This week").font(.headline)
+                Spacer()
+                Text("\(Int(usedPct.rounded()))% used").font(.callout.weight(.semibold)).foregroundStyle(ahead ? Brand.warn : Brand.doughEdge)
+            }
+            PaceChart(curve: forecast?.curve ?? [], usedPct: usedPct, elapsed: elapsedPct / 100,
+                      projectedPct: forecast?.projectedPct, tint: tint)
+            HStack(spacing: 10) {
+                Label("even pace", systemImage: "line.diagonal").foregroundStyle(.secondary)
+                Label("used", systemImage: "minus").foregroundStyle(tint)
+                if forecast?.projectedPct != nil { Label("heading", systemImage: "ellipsis").foregroundStyle(tint.opacity(0.8)) }
+            }
+            .font(.system(size: 10))
+            if let wf = forecast {
+                Text(wf.short).font(.callout).fixedSize(horizontal: false, vertical: true)
+                if (wf.spareWindows ?? 0) >= 2, let onSuggest {
+                    Button(action: onSuggest) { Label("Suggest tasks to fill it", systemImage: "sparkles") }
+                        .buttonStyle(.plain).font(.callout.weight(.semibold)).foregroundStyle(Brand.dough)
+                        .help("Chompyy reads a repo's docs, issues and TODOs and suggests a few tasks to approve for your away runs")
+                }
+            }
+        }
+        .panelTile(tint)
+        .help("Chompyy only runs away cards while you're behind an even pace for the week, and never past 90%.")
+    }
+}
+
+struct PaceChart: View {
+    let curve: [Quota.WeekForecast.CurvePoint]
+    let usedPct: Double
+    /// Share of the week passed, 0-1.
+    let elapsed: Double
+    let projectedPct: Double?
+    let tint: Color
+
+    var body: some View {
+        let pts = curve.isEmpty ? [.init(t: 0, used: 0), .init(t: elapsed, used: usedPct)] : curve
+        Chart {
+            ForEach([0.0, 1.0], id: \.self) { x in
+                LineMark(x: .value("week", x), y: .value("used", x * 100), series: .value("s", "pace"))
+                    .foregroundStyle(.secondary.opacity(0.6))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
+            }
+            ForEach(Array(pts.enumerated()), id: \.offset) { _, p in
+                AreaMark(x: .value("week", p.t), y: .value("used", p.used), series: .value("s", "area"))
+                    .foregroundStyle(tint.opacity(0.22))
+                LineMark(x: .value("week", p.t), y: .value("used", p.used), series: .value("s", "used"))
+                    .foregroundStyle(tint).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+            }
+            if let projectedPct {
+                ForEach([(elapsed, usedPct), (1.0, projectedPct)], id: \.0) { p in
+                    LineMark(x: .value("week", p.0), y: .value("used", p.1), series: .value("s", "heading"))
+                        .foregroundStyle(tint.opacity(0.75))
+                        .lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                }
+            }
+            RuleMark(x: .value("now", elapsed)).foregroundStyle(.secondary.opacity(0.35))
+            PointMark(x: .value("week", elapsed), y: .value("used", usedPct)).foregroundStyle(tint).symbolSize(36)
+        }
+        .chartXScale(domain: 0...1)
+        .chartXAxis(.hidden)
+        .chartYScale(domain: 0...100)
+        .chartYAxis {
+            AxisMarks(values: [0, 50, 100]) { v in
+                AxisGridLine().foregroundStyle(.secondary.opacity(0.15))
+                AxisValueLabel { Text("\(v.as(Int.self) ?? 0)%").font(.system(size: 9)) }
+            }
+        }
+        .frame(height: 92)
+    }
+}
+
+/// Saved so far, the jar, and cold returns this week against last.
+struct SavedTile: View {
+    let impact: NudgeImpact
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let t = impact.total {
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(t.tokens >= 0 ? "Saved ~\(UsageFormat.tokens(Double(t.tokens))) tokens" : "Lost ~\(UsageFormat.tokens(Double(-t.tokens))) tokens")
+                            .font(.title3.weight(.bold)).foregroundStyle(t.tokens >= 0 ? Brand.ok : Brand.warn)
+                        if let d = t.sinceDate {
+                            Text("since \(d.formatted(.dateTime.month(.abbreviated).day()))").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    SavedJar(saved: Double(max(0, t.tokens)))
+                }
+                .help(t.line + "\nOnly what was counted: each live-suggestion stop, plus each fix re-counted at a session start. Week-to-week trends are never added in. Details: chompyy worked")
+            }
+            if let now = impact.thisWeek, let before = impact.lastWeek, now.count + before.count > 0 {
+                CompareBars(before: before.count, after: now.count, tint: now.count <= before.count ? Brand.ok : Brand.warn)
+                    .help("Cold return: coming back to a conversation after its cache expired, so all of it was written again. This week \(UsageFormat.tokens(now.tokens)) tokens, last week \(UsageFormat.tokens(before.tokens)).")
+            }
+            if let v = impact.verdict, v.verdict != "too-early" {
+                Label(v.line, systemImage: v.verdict == "worked" ? "checkmark.seal.fill" : "questionmark.circle")
+                    .font(.caption).foregroundStyle(v.verdict == "worked" ? Brand.ok : .secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .panelTile(Brand.ok)
+    }
+}
+
+/// Cold returns, last week against this week: fewer is better.
+struct CompareBars: View {
+    let before: Int
+    let after: Int
+    let tint: Color
+
+    var body: some View {
+        let top = Double(max(before, after, 1))
+        VStack(alignment: .leading, spacing: 3) {
+            ForEach([("last week", before, Color.secondary.opacity(0.35)), ("this week", after, tint)], id: \.0) { label, n, c in
+                HStack(spacing: 6) {
+                    Text(label).font(.caption2).foregroundStyle(.secondary).frame(width: 56, alignment: .leading)
+                    GeometryReader { g in
+                        Capsule().fill(c).frame(width: max(4, g.size.width * Double(n) / top))
+                    }
+                    .frame(height: 8)
+                    Text("\(n)").font(.caption2.monospacedDigit().weight(.semibold)).frame(width: 22, alignment: .trailing)
+                }
+            }
+            Text("Cold returns: fewer is better").font(.caption2).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// The tokens you kept, as cookies kept in a jar: one per ~100k saved, up to a full jar of 7.
+/// Still, on purpose: the cookie at the top is the one that plays.
+struct SavedJar: View {
+    var saved: Double
+    var size: CGFloat = 46
+    @Environment(\.colorScheme) private var scheme
+    private var count: Int { saved <= 0 ? 0 : min(7, max(1, Int((saved / 100_000).rounded()))) }
+    // Where each cookie sits, bottom row first, as a share of the jar body (x, y from the bottom, tilt).
+    private let spots: [(CGFloat, CGFloat, Double)] = [(0.28, 0.20, -12), (0.72, 0.20, 18), (0.50, 0.24, 4),
+                                                       (0.32, 0.50, 25), (0.68, 0.50, -20), (0.50, 0.58, 8), (0.50, 0.84, -6)]
+    var body: some View {
+        let w = size * 0.86, bodyH = size * 0.78, lidH = size * 0.14, c = size * 0.30
+        VStack(spacing: 1) {
+            RoundedRectangle(cornerRadius: lidH * 0.35).fill(Brand.chocolate).frame(width: w * 0.70, height: lidH)
+            ZStack {
+                RoundedRectangle(cornerRadius: size * 0.18, style: .continuous).fill((scheme == .dark ? Color.white : Brand.ok).opacity(0.08))
+                ForEach(0..<count, id: \.self) { i in
+                    let p = spots[i]
+                    CookieView(left: 1, size: c)
+                        .rotationEffect(.degrees(p.2))
+                        .position(x: w * p.0, y: bodyH * (1 - p.1))
+                }
+                RoundedRectangle(cornerRadius: size * 0.18, style: .continuous)
+                    .stroke(scheme == .dark ? Color.white.opacity(0.30) : Brand.ok.opacity(0.55), lineWidth: 1.2)
+                Capsule().fill(.white.opacity(0.35)).frame(width: 2.5, height: bodyH * 0.38)
+                    .position(x: w * 0.14, y: bodyH * 0.32)
+            }
+            .frame(width: w, height: bodyH)
+        }
+        .accessibilityLabel("A jar of \(count) cookies")
+    }
+}
+
+/// Today's tokens and API value, the last 14 days, and the way into the Usage window.
+struct TodayTile: View {
+    let today: UsageData.Tally?
+    let days: [UsageData.Day]
+    var openConversations: () -> Void
+    var openUsage: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("Today").font(.headline)
+                if let t = today {
+                    Text("\(UsageFormat.tokens(t.tokens)) tokens · \(UsageFormat.usd(t.costUsd))").font(.callout).foregroundStyle(.secondary)
+                        .help("What today's Claude Code work would cost at API list prices. On a subscription you pay your plan, not this.")
+                }
+                Spacer()
+                Text("14 days").font(.caption).foregroundStyle(.secondary)
+            }
+            if days.isEmpty {
+                HStack { ProgressView().controlSize(.small); Text("Reading your sessions…").font(.caption).foregroundStyle(.secondary) }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            } else {
+                DayBars(days: days)
+            }
+            HStack(spacing: 14) {
+                Button(action: openConversations) { Label("Conversations", systemImage: "list.bullet.rectangle") }
+                Button(action: openUsage) { Label("All usage", systemImage: "chart.bar.xaxis") }
+            }
+            .buttonStyle(.plain).font(.caption.weight(.semibold)).foregroundStyle(Brand.doughEdge)
+            .help("Open the Usage window: calendar, projects, and each conversation turn by turn")
+        }
+        .panelTile()
+    }
+}
+
+struct DayBars: View {
+    let days: [UsageData.Day]
+
+    var body: some View {
+        let peak = max(days.map(\.total.tokens).max() ?? 0, 1)
+        HStack(alignment: .bottom, spacing: 4) {
+            ForEach(Array(days.enumerated()), id: \.element.id) { i, d in
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(i == days.count - 1 ? Brand.dough : Brand.doughEdge.opacity(d.total.tokens > 0 ? 0.8 : 0.2))
+                    .frame(height: max(2, CGFloat(d.total.tokens / peak) * 44))
+                    .frame(maxWidth: .infinity)
+                    .help("\(d.day): \(UsageFormat.tokens(d.total.tokens)) tokens · \(UsageFormat.usd(d.total.costUsd))")
+            }
+        }
+        .frame(height: 46, alignment: .bottom)
+    }
+}
+
+/// For checking the look without opening the panel: `CHOMPYY_RENDER_PANEL=/path/panel.png Chompyy` reads your
+/// real numbers once, draws the tiles (dark, then light) and quits.
+@MainActor
+func renderPanelTiles(to path: String) {
+    func load<T: Decodable>(_ args: [String], _ t: T.Type) -> T? {
+        guard let r = try? CLI.run(args), r.ok else { return nil }
+        return try? JSONDecoder().decode(T.self, from: Data(r.out.utf8))
+    }
+    let state = load(["state"], AppState.self)
+    let impact = load(["nudge", "--json"], NudgeImpact.self)
+    let usage = load(["usage", "--json", "--app", "--period", "month"], UsageData.self)
+    func page(_ scheme: ColorScheme) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 14) {
+                CookieView(left: state?.quota.fiveHour.leftPct.map { $0 / 100 }, size: 64, mood: .content, still: "neutral")
+                Text("\(Int(state?.quota.fiveHour.leftPct ?? 0))% left").font(.title2.weight(.semibold))
+            }
+            if let w = state?.quota.sevenDay, let used = w.usedPct, let ms = w.msLeft {
+                WeekTile(usedPct: used, elapsedPct: (1 - ms / (7 * 24 * 3600 * 1000)) * 100, forecast: state?.quota.pacing?.week, onSuggest: {})
+            }
+            if let impact { SavedTile(impact: impact) }
+            TodayTile(today: usage?.today, days: Array((usage?.days ?? []).suffix(14)), openConversations: {}, openUsage: {})
+        }
+        .padding(16)
+        .frame(width: 340)
+        .background(scheme == .dark ? Color(red: 0.13, green: 0.12, blue: 0.11) : Color(red: 0.98, green: 0.96, blue: 0.93))
+        .environment(\.colorScheme, scheme)
+    }
+    let renderer = ImageRenderer(content: HStack(alignment: .top, spacing: 0) { page(.dark); page(.light) })
+    renderer.scale = 2
+    if let tiff = renderer.nsImage?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+        try? png.write(to: URL(fileURLWithPath: path))
+    }
+}

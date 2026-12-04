@@ -33,6 +33,12 @@ enum CLI {
     /// the copy bundled inside the app (Contents/Resources/node + cli/), so a downloaded app works on its own.
     private static func location() throws -> Location {
         let fm = FileManager.default
+        // For developers checking a work folder's CLI with the render hooks, without touching cli.json.
+        if let script = ProcessInfo.processInfo.environment["CHOMPYY_CLI_SCRIPT"], fm.fileExists(atPath: script),
+           let data = try? Data(contentsOf: home.appendingPathComponent("cli.json")),
+           let loc = try? JSONDecoder().decode(Location.self, from: data) {
+            return Location(node: loc.node, script: script)
+        }
         let url = home.appendingPathComponent("cli.json")
         if let data = try? Data(contentsOf: url),
            let loc = try? JSONDecoder().decode(Location.self, from: data),

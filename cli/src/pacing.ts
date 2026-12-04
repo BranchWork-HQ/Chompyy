@@ -183,12 +183,30 @@ export interface WeekForecast {
   spareWindows: number | null;
   /** Running every window left flat out: the most of the week you could still use. Under 100 = some is lost anyway. */
   maxReachablePct: number | null;
+  /** Where your pace takes the week by the reset, capped at 100. */
+  projectedPct: number;
+  /** This week's readings for a chart: t = share of the week passed (0-1), used = % used. At most 48 points. */
+  curve: { t: number; used: number }[];
   line: string;
   /** The line without "Week N% used, resets …": for places that already show those. */
   short: string;
 }
 
 const dayClock = (ms: number) => `${new Date(ms).toLocaleDateString('en-US', { weekday: 'short' })} ${clock(ms)}`;
+
+/** This week's readings as (share of the week passed, % used), thinned to `max` points, ending at now. */
+export function weekCurve(samples: Sample[], resetsAt: number, now: Date, usedNow: number, max = 48): { t: number; used: number }[] {
+  const start = resetsAt * 1000 - WEEK;
+  const t = (at: number) => Math.max(0, Math.min(1, (at - start) / WEEK));
+  const pts = samples
+    .filter((x) => x.week?.resetsAt === resetsAt && x.at >= start && x.at <= now.getTime() && typeof x.week.usedPct === 'number')
+    .map((x) => ({ t: t(x.at), used: x.week!.usedPct as number }));
+  const buckets = new Map<number, { t: number; used: number }>();
+  for (const p of pts) buckets.set(Math.floor(p.t * max), p); // last reading in each slice
+  const out = [{ t: 0, used: 0 }, ...buckets.values()].sort((a, b) => a.t - b.t);
+  out.push({ t: t(now.getTime()), used: usedNow });
+  return out.map((p) => ({ t: Math.round(p.t * 1000) / 1000, used: p.used }));
+}
 
 export function weekForecast(snap: Snapshot | null, samples: Sample[], now: Date): WeekForecast | null {
   const v = windowView(snap?.sevenDay, now);
@@ -221,7 +239,8 @@ export function weekForecast(snap: Snapshot | null, samples: Sample[], now: Date
     else line += '. Less than one 5-hour window left before then.';
   }
   const short = line.slice(head.length + 1);
-  return { usedPct: v.usedPct, resetsAt: v.resetsAt, unusedPct, ...(runsOutAt ? { runsOutAt } : {}), windowPct, spareWindows, maxReachablePct, line, short };
+  const curve = weekCurve(samples, v.resetsAt, now, v.usedPct);
+  return { usedPct: v.usedPct, resetsAt: v.resetsAt, unusedPct, projectedPct: Math.min(100, projected), curve, ...(runsOutAt ? { runsOutAt } : {}), windowPct, spareWindows, maxReachablePct, line, short };
 }
 
 // ---------- rolling daily allowance ----------
