@@ -344,6 +344,10 @@ struct Card: Decodable, Identifiable, Hashable {
     struct Oven: Decodable {
         let since: String
         let until: String
+        /// When it usually comes out (median of similar past runs); nil with too few runs.
+        let expect: String?
+        let from: Int?
+        var expectDate: Date? { expect.flatMap { ISO8601DateFormatter.withFractions.date(from: $0) ?? ISO8601DateFormatter().date(from: $0) } }
         var sinceDate: Date? { ISO8601DateFormatter.withFractions.date(from: since) ?? ISO8601DateFormatter().date(from: since) }
         var untilDate: Date? { ISO8601DateFormatter.withFractions.date(from: until) ?? ISO8601DateFormatter().date(from: until) }
     }

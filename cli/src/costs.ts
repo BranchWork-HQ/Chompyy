@@ -87,6 +87,8 @@ export interface CostRange {
   high: number;
   durationLowMs: number;
   durationHighMs: number;
+  /** The typical run (median) of the same past runs: the oven timer's estimate. */
+  durationMidMs: number;
   /** How many past runs it is based on. */
   n: number;
   basis: 'similar' | 'all';
@@ -118,6 +120,7 @@ export function costRange(card: Pick<Card, 'id' | 'title' | 'idea' | 'cwd'>, run
     high: percentile(pcts, hi),
     durationLowMs: percentile(durs, lo),
     durationHighMs: percentile(durs, hi),
+    durationMidMs: percentile(durs, 50),
     n: pool.length,
     basis,
   };

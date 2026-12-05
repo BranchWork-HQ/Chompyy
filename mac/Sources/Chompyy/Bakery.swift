@@ -152,16 +152,21 @@ func renderBakerySheet(to path: String, state: String) {
     }
 }
 
-/// The kitchen timer on a card in the oven: a ring that runs down from when it went in to the latest it comes out
-/// (its time limit), and the minutes left. It ticks every 30 seconds, so it costs nothing while you watch.
+/// The kitchen timer on a card in the oven. It counts down to when the card usually comes out: the median of its
+/// most similar past runs (`expect`). Past that, "any minute now". The time limit (`until`) is enforced, so it's the
+/// one exact time: shown in the hover, and used for the ring only when there are too few past runs to estimate.
+/// It ticks every 30 seconds, so it costs nothing while you watch.
 struct KitchenTimer: View {
     let since: Date
     let until: Date
+    var expect: Date? = nil
+    var from: Int? = nil
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { tl in
-            let total = max(1, until.timeIntervalSince(since))
-            let left = max(0, until.timeIntervalSince(tl.date))
+            let target = expect ?? until
+            let total = max(1, target.timeIntervalSince(since))
+            let left = max(0, target.timeIntervalSince(tl.date))
             let mins = Int((left / 60).rounded(.up))
             HStack(spacing: 5) {
                 ZStack {
@@ -172,15 +177,22 @@ struct KitchenTimer: View {
                     Capsule().fill(Brand.warn).frame(width: 4, height: 2).offset(y: -8.5) // the knob
                 }
                 .frame(width: 13, height: 13)
-                Text(left > 0 ? "≤\(mins)m left" : "Any minute").monospacedDigit()
+                Text(left > 0 ? (expect != nil ? "~\(mins)m left" : "≤\(mins)m left") : "Any minute now").monospacedDigit()
             }
             .font(.caption2.weight(.medium))
             .foregroundStyle(Brand.warn)
             .padding(.horizontal, 7).padding(.vertical, 3)
             .background(Brand.warn.opacity(0.13), in: Capsule())
             .fixedSize()
-            .help("In the oven since \(since.formatted(date: .omitted, time: .shortened)); out by \(until.formatted(date: .omitted, time: .shortened)) at the latest.")
+            .help(help)
         }
+    }
+
+    private var help: String {
+        let t = { (d: Date) in d.formatted(date: .omitted, time: .shortened) }
+        let latest = "Out by \(t(until)) at the latest (its time limit)."
+        guard let expect else { return "In the oven since \(t(since)). \(latest) Not enough past runs to say when it usually comes out." }
+        return "In the oven since \(t(since)). Usually out by \(t(expect)), from \(from ?? 0) similar past run\((from ?? 0) == 1 ? "" : "s"). \(latest)"
     }
 }
 
@@ -190,9 +202,9 @@ func renderTimerSheet(to path: String) {
     let now = Date()
     func sheet(_ scheme: ColorScheme) -> some View {
         HStack(spacing: 10) {
+            KitchenTimer(since: now.addingTimeInterval(-2 * 60), until: now.addingTimeInterval(28 * 60), expect: now.addingTimeInterval(5 * 60), from: 8)
+            KitchenTimer(since: now.addingTimeInterval(-9 * 60), until: now.addingTimeInterval(21 * 60), expect: now.addingTimeInterval(-2 * 60), from: 8)
             KitchenTimer(since: now.addingTimeInterval(-3 * 60), until: now.addingTimeInterval(27 * 60))
-            KitchenTimer(since: now.addingTimeInterval(-15 * 60), until: now.addingTimeInterval(15 * 60))
-            KitchenTimer(since: now.addingTimeInterval(-29 * 60), until: now.addingTimeInterval(60))
         }
         .padding(16)
         .background(scheme == .dark ? Color(red: 0.22, green: 0.20, blue: 0.18) : .white)
