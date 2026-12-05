@@ -228,8 +228,11 @@ struct TasteRow: View {
                 Text(item.scope == "Everywhere" ? "Everywhere" : "Only in \(item.scope)")
                 if let since = item.since { Text(waiting ? "· since \(String(since.prefix(10)))" : "· ordered \(OrderPad.day(since))") }
                 Text("·")
-                Button(showReceipts ? "Hide receipts" : "Receipts: \(item.evidence)") { withAnimation(.easeOut(duration: 0.15)) { showReceipts.toggle() } }
-                    .buttonStyle(.link)
+                // A plain button styled as a link (not .link, which is an AppKit control that offscreen renders can't draw).
+                Button { withAnimation(.easeOut(duration: 0.15)) { showReceipts.toggle() } } label: {
+                    Text(showReceipts ? "Hide receipts" : "Receipts: \(item.evidence)").underline().foregroundStyle(Color.accentColor)
+                }
+                .buttonStyle(.plain)
             }
             .font(.caption).foregroundStyle(.secondary)
             if showReceipts {
