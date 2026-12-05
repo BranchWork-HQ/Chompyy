@@ -15,11 +15,11 @@ For Macs with Claude Code only in the desktop app. About 5 minutes, then a week 
 
 1. **Download [Chompyy.dmg](https://github.com/BranchWork-HQ/Chompyy/releases/latest/download/Chompyy.dmg)** and drag Chompyy to Applications. It brings its own Node.
 2. **Open it.** It isn't notarized yet, so macOS blocks the first launch. Go to **System Settings → Privacy & Security** and press **Open Anyway**. You only do this once.
-3. **🍪 → Open board → Find savings.** Chompyy reads your Claude Code sessions on this Mac and adds cards for what wastes tokens.
-4. **Approve the top card**, and **Turn on live suggestions** in the sidebar.
-5. **In a week: Copy savings report** (sidebar, under See). It copies a summary with no project, skill or file names. Paste it in [Results](https://github.com/BranchWork-HQ/Chompyy/discussions/78).
+3. **🍪 → Open board → Savings** (sidebar, under Save). Chompyy reads your Claude Code sessions on this Mac and adds cards for what wastes tokens.
+4. **Press Fix for me** (or approve the top card on the board), and turn on **Live suggestions** at the top of Savings.
+5. **In a week: Copy savings report** (top of Savings). It copies a summary with no project, skill or file names. Paste it in [Results](https://github.com/BranchWork-HQ/Chompyy/discussions/78).
 
-If **Find savings** says it found no sessions, or live suggestions never fire in the desktop app, say so in [Results](https://github.com/BranchWork-HQ/Chompyy/discussions/78). Both are checked only with Claude Code in Terminal so far.
+If **Savings** says it found no sessions, or live suggestions never fire in the desktop app, say so in [Results](https://github.com/BranchWork-HQ/Chompyy/discussions/78). Both are checked only with Claude Code in Terminal so far.
 
 ## Everything, including away runs: what you need
 

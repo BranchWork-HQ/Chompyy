@@ -41,17 +41,50 @@ struct SavingsData: Decodable {
 private let fixTint = Color(red: 0.80, green: 0.42, blue: 0.30)
 
 struct SavingsWindow: View {
+    @EnvironmentObject var store: Store
     @State private var data: SavingsData?
     @State private var failed = false
     var body: some View {
         Group {
-            if let data { SavingsPage(data: data, reload: { await load() }) }
+            if let data {
+                VStack(spacing: 0) {
+                    actions
+                    Divider()
+                    SavingsPage(data: data, reload: { await load() })
+                }
+            }
             else if failed { Text("Couldn't read your savings. Try again in a minute.").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity) }
             else { VStack(spacing: 10) { ProgressView(); Text("Reading your conversations…").font(.callout).foregroundStyle(.secondary) }.frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
         .frame(minWidth: 620, minHeight: 560)
         .background(Brand.boardBackground)
         .task { await load() }
+    }
+
+    /// What used to be three sidebar rows: look for savings again, live suggestions on or off, copy the report.
+    private var actions: some View {
+        let liveOn = store.nudgeImpact?.on == true
+        return HStack(spacing: 10) {
+            Button {
+                Task { _ = await store.act("advise", ["advise"]); await load() }
+            } label: { Label(store.busy.contains("advise") ? "Looking…" : "Find savings again", systemImage: "magnifyingglass") }
+                .disabled(store.busy.contains("advise"))
+                .help("Read your sessions and setup again and turn what wastes tokens into cards to approve")
+            Toggle(isOn: Binding(get: { liveOn }, set: { v in Task { await store.setNudge(v) } })) {
+                Text("Live suggestions")
+            }
+            .toggleStyle(.switch).controlSize(.small)
+            .disabled(store.busy.contains("nudge"))
+            .help("When you come back to a big conversation after its cache expired, Chompyy stops the first message once and shows the cheaper ways. Adds a Claude Code hook; off removes it.")
+            Spacer()
+            Button {
+                Task { await store.copyShare() }
+            } label: { Label("Copy savings report", systemImage: "doc.on.clipboard") }
+                .disabled(store.busy.contains("share"))
+                .help("Copies a short text report of what Chompyy's fixes saved (tokens and dates, no project or file names) to paste anywhere")
+        }
+        .controlSize(.small)
+        .padding(.horizontal, 24).padding(.vertical, 10)
     }
 
     private func load() async {
