@@ -622,12 +622,7 @@ struct BoardSidebar: View {
     @Binding var showFeedback: Bool
     @Binding var showColdStart: Bool
     @State private var parking = false
-    @State private var showReceipt = false
-    @State private var showMenu = false
-    @State private var showRecap = false
-    @State private var showLabel = false
-    @State private var showStamps = false
-    @State private var showCertificate = false
+    @State private var showShare = false
     /// Narrow window: icons only (each keeps its tooltip), so the columns get the room.
     @Environment(\.boardCompact) private var compact
 
@@ -636,44 +631,27 @@ struct BoardSidebar: View {
             group("Do") {
                 item("New idea", "plus", help: "Park an idea for later; Chompyy drafts a blueprint") { parking = true }
                     .popover(isPresented: $parking, arrowEdge: .trailing) { ParkIdeaPopover(open: $parking).environmentObject(store) }
-                item("Find savings", "magnifyingglass", busy: store.busy.contains("advise"),
-                     help: "Read your Claude Code sessions and setup (chompyy detect) and turn what wastes tokens into cards to approve") {
-                    Task { await store.act("advise", ["advise"]) }
-                }
-                let liveOn = store.nudgeImpact?.on == true
-                item(liveOn ? "Live suggestions: on" : "Turn on live suggestions", liveOn ? "bolt.fill" : "bolt", busy: store.busy.contains("nudge"),
-                     help: liveOn ? "Chompyy stops the first message to a big conversation whose cache expired, once. Click to turn off." : "When you come back to a big conversation after its cache expired, Chompyy stops the first message once and shows the cheaper ways. Adds a Claude Code hook; click again to remove it.") {
-                    Task { await store.setNudge(!liveOn) }
-                }
                 item("Suggest tasks", "sparkles", busy: store.busy.contains("suggest"),
                      help: "Pick a repo: Chompyy reads its docs, issues and TODOs and suggests a few tasks to approve") { store.showSuggest = true }
                     .popover(isPresented: $store.showSuggest, arrowEdge: .trailing) { SuggestPopover().environmentObject(store) }
                 item("Ideas from history", "clock.arrow.circlepath", help: "Read your Claude Code history and suggest tasks and taste lines") { showColdStart = true }
             }
-            group("See") {
-                item("Usage", "chart.bar.xaxis", help: "Tokens and API value of every Claude Code conversation on this Mac") { openWindow(id: "usage") }
-                item("Savings", "leaf", help: "Where your tokens went, what's worth fixing (biggest first) and what your fixes saved") { openWindow(id: "savings") }
+            // Grouped by the question each answers (2026-12-05): save tokens, see usage, what Chompyy knows about you, share.
+            group("Save") {
+                item("Savings", "leaf", help: "Where your tokens went, what's worth fixing (biggest first), Fix for me, live suggestions and your savings report") { openWindow(id: "savings") }
+            }
+            group("Usage") {
+                item("Usage", "chart.bar.xaxis", help: "Tokens and API value of every conversation on this Mac: trend, calendar, week × hour, projects, conversations") { openWindow(id: "usage") }
+            }
+            group("You") {
                 item("Heard from you", "bubble.left.and.text.bubble.right", badge: store.state?.taste?.waiting.count ?? 0,
                      help: "What Chompyy heard from you, and what it learned") { showFeedback = true }
-                item("Copy savings report", "doc.on.clipboard", busy: store.busy.contains("share"),
-                     help: "Copies a short text report of what Chompyy's fixes saved (tokens and dates, no project or file names) to paste anywhere: a chat, a GitHub issue.") {
-                    Task { await store.copyShare() }
-                }
+                item("Your rank", "medal", help: "Your baker rank and the cookie flavors you've earned") { openWindow(id: "ranks") }
             }
             // Pictures to share, each with Copy picture: counts, tokens and dollars, never project or card names.
             group("Share") {
-                item("Bake-sale receipt", "scroll", help: "Your week as a shop receipt: cards baked, kept and burnt, tokens and their value. Safe to share.") { showReceipt = true }
-                    .popover(isPresented: $showReceipt, arrowEdge: .trailing) { ReceiptSheet() }
-                item("Chalkboard menu", "list.bullet.rectangle", help: "Every agent you used in the last 30 days as a café chalkboard: tokens and their value. Safe to share.") { showMenu = true }
-                    .popover(isPresented: $showMenu, arrowEdge: .trailing) { ChalkboardSheet() }
-                item("Monthly recap", "calendar", help: "Your month on one card: tokens and cookies, busiest day, cards baked. Safe to share.") { showRecap = true }
-                    .popover(isPresented: $showRecap, arrowEdge: .trailing) { RecapSheet() }
-                item("Nutrition label", "list.bullet.clipboard", help: "Your week as Nutrition Facts: cached reads, cache writes, tokens resent after a break. Safe to share.") { showLabel = true }
-                    .popover(isPresented: $showLabel, arrowEdge: .trailing) { NutritionLabelSheet() }
-                item("Stamp card", "seal", help: "Your loyalty stamp card: one stamp per kept card, ten to a card. Safe to share.") { showStamps = true }
-                    .popover(isPresented: $showStamps, arrowEdge: .trailing) { StampCardSheet() }
-                item("Baker's certificate", "rosette", help: "Your rank as a framed certificate: tokens saved, cards kept, flavors earned. Safe to share.") { showCertificate = true }
-                    .popover(isPresented: $showCertificate, arrowEdge: .trailing) { BakerCertificateSheet(stats: store.bakerStats) }
+                item("Share a picture", "photo.on.rectangle", help: "Six pictures of your Chompyy numbers to paste anywhere: receipt, chalkboard, recap, nutrition label, stamp card, certificate") { showShare = true }
+                    .popover(isPresented: $showShare, arrowEdge: .trailing) { SharePicker().environmentObject(store) }
             }
             group("Away") {
                 AwayMenu().menuStyle(.borderlessButton).labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon)).fixedSize()

@@ -199,7 +199,7 @@ struct ChompyyApp: App {
         .defaultSize(width: 1100, height: 760)
 
         Window("Savings", id: "savings") {
-            SavingsWindow()
+            SavingsWindow().environmentObject(store)
         }
         .defaultSize(width: 880, height: 820)
 
