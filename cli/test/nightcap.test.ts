@@ -34,3 +34,23 @@ describe('nightcap', () => {
     expect(nextBedtime(at(0, 40), '00:30', 60)).toEqual({ inMin: 0, key: 'bedtime:2026-12-05' });
   });
 });
+
+describe('the quiet stretch as the offered bedtime', () => {
+  it('offers the start of a night-time quiet stretch when it is 30 minutes to 8 hours away', async () => {
+    const { offeredBedtime } = await import('../src/nightcap.js');
+    const at = (h: number, m = 0) => new Date(2026, 11, 5, h, m);
+    expect(offeredBedtime(at(21), 1)).toBe('01:00');
+    expect(offeredBedtime(at(0, 45), 1)).not.toBe('01:00'); // only 15 minutes away
+    expect(offeredBedtime(at(21), 14)).toBe('23:30'); // a quiet afternoon isn't a bedtime
+    expect(offeredBedtime(at(21), null)).toBe('23:30');
+  });
+
+  it('says so in the offer, and only reads the quiet stretch when an offer would show', async () => {
+    const { nightcap } = await import('../src/nightcap.js');
+    let reads = 0;
+    const base = { bedtime: null, bedtimeWindowMin: 60, triggersOn: false, fired: [], awayBusy: false, quietFrom: () => (reads++, 1) };
+    expect(nightcap({ ...base, now: new Date(2026, 11, 5, 21), approved: 2 })).toMatchObject({ phase: 'offer', bedtime: '01:00', quiet: true });
+    expect(nightcap({ ...base, now: new Date(2026, 11, 5, 14), approved: 2 })).toBeNull();
+    expect(reads).toBe(1);
+  });
+});

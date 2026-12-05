@@ -6,6 +6,8 @@ struct Nightcap: Decodable {
     let phase: String
     let bedtime: String
     let cards: Int
+    /// The offered bedtime is when your quiet stretch starts (Usage → Week × hour).
+    var quiet: Bool? = nil
 }
 
 /// Bedtime's blue: the evening tile and its Yes button.
@@ -26,7 +28,7 @@ struct NightcapRow: View {
                     Text("🌙")
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title).font(.callout.weight(.semibold))
-                        Text(detail).font(.caption).foregroundStyle(.secondary)
+                        Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 HStack {
@@ -73,7 +75,7 @@ struct NightcapRow: View {
 
     private var detail: String {
         switch cap.phase {
-        case "offer": "\(cards) could run while you sleep."
+        case "offer": cap.quiet == true ? "\(cards) could run from \(cap.bedtime), when you're rarely on Claude." : "\(cards) could run while you sleep."
         case "armed": "Sleep well. In review by morning."
         case "skipped": "Back tomorrow at \(cap.bedtime)."
         default: "Your approved cards are running."
@@ -87,6 +89,7 @@ func renderNightcapSheet(to path: String) {
     func sheet(_ scheme: ColorScheme) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             NightcapRow(cap: Nightcap(phase: "offer", bedtime: "23:30", cards: 3)) { _ in }
+            NightcapRow(cap: Nightcap(phase: "offer", bedtime: "01:00", cards: 3, quiet: true)) { _ in }
             NightcapRow(cap: Nightcap(phase: "armed", bedtime: "23:30", cards: 3)) { _ in }
             NightcapRow(cap: Nightcap(phase: "skipped", bedtime: "23:30", cards: 3)) { _ in }
         }
