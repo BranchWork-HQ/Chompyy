@@ -516,11 +516,11 @@ struct EyeAnchor: NSViewRepresentable {
 /// The menu bar icon: the same cookie, rendered small. The same inputs give back the same image object: a new
 /// NSImage on every redraw makes the status item resize and redraw again, a loop that pins the CPU.
 @MainActor
-func cookieMenuImage(left: Double?, frost: Double = 0, flavor: String = CookieFlavor.current.rawValue) -> NSImage {
+func cookieMenuImage(left: Double?, frost: Double = 0, flavor: String = CookieFlavor.current.rawValue, horns: Bool = false) -> NSImage {
     let scale = NSScreen.main?.backingScaleFactor ?? 2
-    let key = "\(left.map { Int(($0 * 100).rounded()) } ?? -1)|\(Int((frost * 100).rounded()))|\(flavor)|\(scale)"
+    let key = "\(left.map { Int(($0 * 100).rounded()) } ?? -1)|\(Int((frost * 100).rounded()))|\(flavor)|\(horns)|\(scale)"
     if let hit = MenuImageCache.images[key] { return hit }
-    let image = renderCookieMenuImage(left: left, frost: frost, scale: scale)
+    let image = renderCookieMenuImage(left: left, frost: frost, horns: horns, scale: scale)
     if MenuImageCache.images.count > 64 { MenuImageCache.images.removeAll() }
     MenuImageCache.images[key] = image
     return image
@@ -530,8 +530,12 @@ func cookieMenuImage(left: Double?, frost: Double = 0, flavor: String = CookieFl
 enum MenuImageCache { static var images: [String: NSImage] = [:] }
 
 @MainActor
-private func renderCookieMenuImage(left: Double?, frost: Double, scale: CGFloat) -> NSImage {
-    let renderer = ImageRenderer(content: CookieView(left: left, size: 18, frost: frost).padding(1))
+private func renderCookieMenuImage(left: Double?, frost: Double, horns: Bool, scale: CGFloat) -> NSImage {
+    // Same size with or without horns, so the menu bar item doesn't jump: the horns poke into the top padding.
+    let renderer = ImageRenderer(content: CookieView(left: left, size: horns ? 16 : 18, frost: frost)
+        .frame(width: 18, height: 18, alignment: .bottom)
+        .overlay(alignment: .top) { if horns { DemonHorns(size: 16).offset(y: -1) } }
+        .padding(1))
     renderer.scale = scale
     let image = renderer.nsImage ?? NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)!
     image.isTemplate = false

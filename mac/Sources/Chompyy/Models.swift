@@ -19,6 +19,8 @@ struct AppState: Decodable {
     let quotaRefresh: QuotaRefresh?
     /// Whether cards get a picture after their blueprint (config `pictures`). Missing from older CLIs: on.
     let pictures: Bool?
+    /// Demon mode: eat what's left of the window before it resets. Older CLIs: none.
+    let demon: Demon?
 }
 
 /// Kept cards GitHub's main doesn't have yet, each with its own PR once sent.
