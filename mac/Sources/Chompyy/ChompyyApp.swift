@@ -80,6 +80,11 @@ struct ChompyyApp: App {
             renderRecipeSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_BAKERY"],
+           let state = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_STATE"] {
+            renderBakerySheet(to: path, state: state)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_RECEIPT"],
            let json = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_STATE"] {
             renderReceiptSheet(to: path, json: json)
