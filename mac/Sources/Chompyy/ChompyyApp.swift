@@ -110,6 +110,11 @@ struct ChompyyApp: App {
             renderTimerSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_MENU"],
+           let json = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_STATE"] {
+            renderChalkboardSheet(to: path, json: json)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_JAR"] {
             renderJarSheet(to: path)
             exit(0)
