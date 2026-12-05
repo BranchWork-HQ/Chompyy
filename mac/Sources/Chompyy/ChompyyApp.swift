@@ -120,6 +120,11 @@ struct ChompyyApp: App {
             renderChalkboardSheet(to: path, json: json)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_LABEL"],
+           let json = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_STATE"] {
+            renderNutritionLabelSheet(to: path, json: json)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_JAR"] {
             renderJarSheet(to: path)
             exit(0)

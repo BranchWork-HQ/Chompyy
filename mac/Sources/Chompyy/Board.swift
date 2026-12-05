@@ -624,6 +624,7 @@ struct BoardSidebar: View {
     @State private var showReceipt = false
     @State private var showMenu = false
     @State private var showRecap = false
+    @State private var showLabel = false
     /// Narrow window: icons only (each keeps its tooltip), so the columns get the room.
     @Environment(\.boardCompact) private var compact
 
@@ -654,12 +655,17 @@ struct BoardSidebar: View {
                      help: "Copy what worked to paste on the tester issue (#24). No project, skill or file names in it.") {
                     Task { await store.copyShare() }
                 }
+            }
+            // Pictures to share, each with Copy picture: counts, tokens and dollars, never project or card names.
+            group("Share") {
                 item("Bake-sale receipt", "scroll", help: "Your week as a shop receipt: cards baked, kept and burnt, tokens and their value. Safe to share.") { showReceipt = true }
                     .popover(isPresented: $showReceipt, arrowEdge: .trailing) { ReceiptSheet() }
                 item("Chalkboard menu", "list.bullet.rectangle", help: "Every agent you used in the last 30 days as a café chalkboard: tokens and their value. Safe to share.") { showMenu = true }
                     .popover(isPresented: $showMenu, arrowEdge: .trailing) { ChalkboardSheet() }
                 item("Monthly recap", "calendar", help: "Your month on one card: tokens and cookies, busiest day, cards baked. Safe to share.") { showRecap = true }
                     .popover(isPresented: $showRecap, arrowEdge: .trailing) { RecapSheet() }
+                item("Nutrition label", "list.bullet.clipboard", help: "Your week as Nutrition Facts: cached reads, cache writes, tokens resent after a break. Safe to share.") { showLabel = true }
+                    .popover(isPresented: $showLabel, arrowEdge: .trailing) { NutritionLabelSheet() }
             }
             group("Away") {
                 AwayMenu().menuStyle(.borderlessButton).labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon)).fixedSize()
