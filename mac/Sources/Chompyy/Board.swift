@@ -655,8 +655,8 @@ struct BoardSidebar: View {
                 item("Savings", "leaf", help: "Where your tokens went, what's worth fixing (biggest first) and what your fixes saved") { openWindow(id: "savings") }
                 item("Heard from you", "bubble.left.and.text.bubble.right", badge: store.state?.taste?.waiting.count ?? 0,
                      help: "What Chompyy heard from you, and what it learned") { showFeedback = true }
-                item("Share results", "square.and.arrow.up", busy: store.busy.contains("share"),
-                     help: "Copy what worked to paste on the tester issue (#24). No project, skill or file names in it.") {
+                item("Copy savings report", "doc.on.clipboard", busy: store.busy.contains("share"),
+                     help: "Copies a short text report of what Chompyy's fixes saved (tokens and dates, no project or file names) to paste anywhere: a chat, a GitHub issue.") {
                     Task { await store.copyShare() }
                 }
             }

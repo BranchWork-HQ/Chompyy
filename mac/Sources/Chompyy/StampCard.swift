@@ -32,7 +32,8 @@ struct StampCardView: View {
                 CookieView(left: 1, size: 34)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("CHOMPYY BAKERY").font(.system(size: 17, weight: .heavy, design: .serif))
-                    Text("Loyalty card · one stamp per kept card").font(.system(size: 11, design: .serif)).opacity(0.75)
+                    Text("Loyalty card · a stamp each time you keep a card Chompyy finished").font(.system(size: 11, design: .serif)).opacity(0.75)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
             }
@@ -93,7 +94,8 @@ struct StampCardSheet: View {
             if let card {
                 StampCardView(card: card)
                 HStack {
-                    Text("Dates only, no card titles.").font(.caption).foregroundStyle(.secondary)
+                    Text("Get a stamp: when a card Chompyy ran for you lands in Review, look it over and press Keep. Dates only, no card titles.")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     Spacer()
                     Button(copied ? "Copied" : "Copy picture") { copy(card) }
                         .buttonStyle(.borderedProminent).tint(Brand.doughEdge)
