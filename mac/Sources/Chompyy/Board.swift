@@ -17,13 +17,14 @@ struct BoardView: View {
     @Environment(\.openWindow) private var openWindow
     @State private var showFeedback = false
     @State private var showColdStart = false
+    @State private var showUsage = false
     @State private var compact = false
     /// Below this window width the board goes compact (BoardCompactKey).
     static let compactBelow: CGFloat = 1360
 
     var body: some View {
         HStack(spacing: 0) {
-            BoardSidebar(showFeedback: $showFeedback, showColdStart: $showColdStart)
+            BoardSidebar(showFeedback: $showFeedback, showColdStart: $showColdStart, showUsage: $showUsage)
             Divider()
             boardBody
         }
@@ -33,16 +34,17 @@ struct BoardView: View {
         .overlay(alignment: .bottom) { Toast() }
         .dismissOnOutsideClick(isPresented: $showFeedback, width: 680, height: 680) { FeedbackView().environmentObject(store) }
         .dismissOnOutsideClick(isPresented: $showColdStart, width: 720, height: 700) { ColdStartView().environmentObject(store) }
+        .dismissOnOutsideClick(isPresented: $showUsage, width: 1100, height: 760) { UsageWindow(popup: true).environmentObject(store) }
         // The sidebar stays clickable over a pop-up, so opening one closes the others: one panel at a time.
-        // (Usage is its own window since #51, so it isn't one of them.)
         .onChange(of: showFeedback) { _, on in if on { only(feedback: true) } }
         .onChange(of: showColdStart) { _, on in if on { only(coldStart: true) } }
+        .onChange(of: showUsage) { _, on in if on { only(usage: true) } }
         .onChange(of: store.selectedCardID) { _, id in if id != nil { only() } }
         .onAppear {
             // For testing: open a sheet straight away.
             if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_COLDSTART"] != nil { showColdStart = true }
             if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_FEEDBACK"] != nil { showFeedback = true }
-            if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_USAGE"] != nil { openWindow(id: "usage") }
+            if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_USAGE"] != nil { showUsage = true }
             if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_SAVINGS"] != nil { openWindow(id: "savings") }
         }
         .frame(minWidth: 1000, minHeight: 560)
@@ -81,10 +83,11 @@ struct BoardView: View {
     }
 
     /// Keep the named pop-up open and close the rest, the open card included.
-    private func only(feedback: Bool = false, coldStart: Bool = false) {
+    private func only(feedback: Bool = false, coldStart: Bool = false, usage: Bool = false) {
         if !feedback { showFeedback = false }
         if !coldStart { showColdStart = false }
-        if feedback || coldStart { store.selectedCardID = nil }
+        if !usage { showUsage = false }
+        if feedback || coldStart || usage { store.selectedCardID = nil }
     }
 }
 
@@ -621,6 +624,7 @@ struct BoardSidebar: View {
     @Environment(\.openWindow) private var openWindow
     @Binding var showFeedback: Bool
     @Binding var showColdStart: Bool
+    @Binding var showUsage: Bool
     @State private var parking = false
     @State private var showShare = false
     @State private var sharePicked: SharePicker.Picture?
@@ -651,7 +655,7 @@ struct BoardSidebar: View {
                 item("Savings", "leaf", help: "Where your tokens went, what's worth fixing (biggest first), Fix for me, live suggestions and your savings report") { openWindow(id: "savings") }
             }
             group("Usage") {
-                item("Usage", "chart.bar.xaxis", help: "Tokens and API value of every conversation on this Mac: trend, calendar, week × hour, projects, conversations") { openWindow(id: "usage") }
+                item("Usage", "chart.bar.xaxis", help: "Tokens and API value of every conversation on this Mac: trend, calendar, week × hour, projects, conversations") { showUsage = true }
             }
             group("You") {
                 item("Heard from you", "bubble.left.and.text.bubble.right", badge: store.state?.taste?.waiting.count ?? 0,
