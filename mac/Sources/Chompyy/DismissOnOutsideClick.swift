@@ -69,7 +69,10 @@ private struct OutsideClickPopup<Panel: View>: ViewModifier {
                                 .environment(\.closePopup, ClosePopupAction(action: close))
                                 .frame(width: max(0, min(width, geo.size.width - 64)),
                                        height: max(0, min(height, geo.size.height - 48)))
-                                .background(Color(nsColor: .windowBackgroundColor))
+                                // The bakery look, like the board behind it: warm paper and a thin awning on top.
+                                .padding(.top, 8)
+                                .background(Brand.boardBackground)
+                                .overlay(alignment: .top) { Awning(height: 9).allowsHitTesting(false) }
                                 .clipShape(RoundedRectangle(cornerRadius: 14))
                                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.primary.opacity(0.1)))
                                 .shadow(color: .black.opacity(0.35), radius: 24, y: 8)

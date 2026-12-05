@@ -40,6 +40,8 @@ struct UsageWindow: View {
                 Label(s.label, systemImage: s.icon).tag(s)
             }
             .navigationSplitViewColumnWidth(min: 170, ideal: 190)
+            .scrollContentBackground(.hidden)
+            .background(Brand.columnBackground.opacity(0.6))
         } detail: {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -54,6 +56,7 @@ struct UsageWindow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(Brand.boardBackground)
+            .safeAreaInset(edge: .top, spacing: 0) { Awning(height: 12) }
             .navigationTitle(section.label)
             .toolbar {
                 ToolbarItemGroup {
@@ -136,9 +139,9 @@ struct UsageCard<Content: View>: View {
             Text(title).font(.headline)
             content
         }
-        .padding(14)
+        .padding(2)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(Brand.cardBackground, in: RoundedRectangle(cornerRadius: 12))
+        .panelTile()
     }
 }
 
@@ -252,7 +255,7 @@ struct PullRequestsView: View {
                         .font(.callout.monospacedDigit()).frame(width: 70, alignment: .trailing)
                 }
                 .padding(10)
-                .background(Brand.cardBackground, in: RoundedRectangle(cornerRadius: 10))
+                .background(Brand.dough.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
             }
             Text("Cost = what the conversation spent from its previous pull request (or its start) until it opened this one. Follow-up fixes after that count toward the next one.")
                 .font(.caption2).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true)
