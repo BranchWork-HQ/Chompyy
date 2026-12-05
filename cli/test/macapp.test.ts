@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
-import { appZipUrl, checksumUrl, cliVersion, installApp, parseChecksum, type AppDeps } from '../src/macapp.js';
+import { appZipUrl, checksumUrl, cliVersion, installApp, installedVersion, isNewer, parseChecksum, type AppDeps } from '../src/macapp.js';
 
 const dirs: string[] = [];
 const temp = () => {
@@ -69,11 +69,56 @@ describe('chompyy app', () => {
     const zip = fakeZip();
     const ran: string[] = [];
     const deps = releaseDeps(apps, zip, ran);
-    const target = await installApp({ version: '0.1.0' }, deps);
+    const { at: target, kept } = await installApp({ version: '0.1.0' }, deps);
+    expect(kept).toBeUndefined();
     expect(target).toBe(join(apps, 'Chompyy.app'));
     expect(readFileSync(join(target, 'Contents', 'Info.plist'), 'utf8')).toBe('new');
     expect(ran).toEqual(['ditto', 'codesign', 'pkill', 'open']);
     expect(existsSync(target)).toBe(true);
+  });
+
+  // An old chompyy command (0.5.0) once replaced a 0.7.0 app. A newer app is opened as it is.
+  describe('never downgrades a newer app', () => {
+    const plist = (v: string) => `<?xml version="1.0"?><plist><dict>\n  <key>CFBundleShortVersionString</key><string>${v}</string>\n</dict></plist>`;
+    const withApp = (v: string) => {
+      const apps = temp();
+      mkdirSync(join(apps, 'Chompyy.app', 'Contents'), { recursive: true });
+      writeFileSync(join(apps, 'Chompyy.app', 'Contents', 'Info.plist'), plist(v));
+      return apps;
+    };
+
+    it('compares versions part by part', () => {
+      expect(isNewer('0.7.0', '0.5.0')).toBe(true);
+      expect(isNewer('0.10.0', '0.9.9')).toBe(true);
+      expect(isNewer('0.7.0', '0.7.0')).toBe(false);
+      expect(isNewer('0.5.0', '0.7.0')).toBe(false);
+      expect(isNewer('1.0', '0.9.9')).toBe(true);
+    });
+
+    it('reads the installed version, or null', () => {
+      expect(installedVersion(withApp('0.7.0'))).toBe('0.7.0');
+      expect(installedVersion(temp())).toBeNull();
+    });
+
+    it('opens the newer app without downloading or replacing it', async () => {
+      const apps = withApp('0.7.0');
+      const ran: string[] = [];
+      const fetched: string[] = [];
+      const deps: AppDeps = { platform: 'darwin', appsDir: apps, fetch: async (url) => { fetched.push(url); throw new Error('should not download'); }, exec: (cmd) => { ran.push(cmd); } };
+      const r = await installApp({ version: '0.5.0' }, deps);
+      expect(r).toEqual({ at: join(apps, 'Chompyy.app'), kept: '0.7.0' });
+      expect(fetched).toEqual([]);
+      expect(ran).toEqual(['open']);
+      expect(installedVersion(apps)).toBe('0.7.0');
+    });
+
+    it.skipIf(process.platform !== 'darwin')('still replaces an older app', async () => {
+      const apps = withApp('0.0.9');
+      const ran: string[] = [];
+      const r = await installApp({ version: '0.1.0' }, releaseDeps(apps, fakeZip(), ran));
+      expect(r.kept).toBeUndefined();
+      expect(ran).toEqual(['ditto', 'codesign', 'pkill', 'open']);
+    });
   });
 
   // #24: a tester wouldn't run a downloaded app that nothing checked.

@@ -47,10 +47,40 @@ const defaultDeps = (): AppDeps => ({
   appsDir: join(homedir(), 'Applications'),
 });
 
-/** Install (or update) Chompyy.app. Returns where it went. */
-export async function installApp(opts: { version?: string; open?: boolean } = {}, deps: AppDeps = defaultDeps()): Promise<string> {
+/** The version in an installed Chompyy.app's Info.plist, or null when there's no app or no readable version. */
+export function installedVersion(appsDir: string): string | null {
+  try {
+    const plist = readFileSync(join(appsDir, 'Chompyy.app', 'Contents', 'Info.plist'), 'utf8');
+    return plist.match(/<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/)?.[1]?.trim() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** True when version `a` is newer than `b` (plain x.y.z; a missing part counts as 0). */
+export function isNewer(a: string, b: string): boolean {
+  const pa = a.split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = b.split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d) return d > 0;
+  }
+  return false;
+}
+
+/**
+ * Install (or update) Chompyy.app. Returns where it is, and `kept` when a newer app was already there:
+ * an old `chompyy` command once replaced a 0.7.0 app with 0.5.0, so a newer app is opened as it is, never downgraded.
+ */
+export async function installApp(opts: { version?: string; open?: boolean } = {}, deps: AppDeps = defaultDeps()): Promise<{ at: string; kept?: string }> {
   if (deps.platform !== 'darwin') throw new Error('The Chompyy app is macOS only for now. The CLI works everywhere: `chompyy help`.');
   const version = opts.version ?? cliVersion();
+  const have = installedVersion(deps.appsDir);
+  if (have && isNewer(have, version)) {
+    const at = join(deps.appsDir, 'Chompyy.app');
+    if (opts.open !== false) deps.exec('open', [at]);
+    return { at, kept: have };
+  }
   const url = appZipUrl(version);
   const res = await deps.fetch(url);
   if (!res.ok) throw new Error(`Couldn't download the app (HTTP ${res.status}) from ${url}`);
@@ -82,7 +112,7 @@ export async function installApp(opts: { version?: string; open?: boolean } = {}
     rmSync(target, { recursive: true, force: true });
     renameSync(unpacked, target);
     if (opts.open !== false) deps.exec('open', [target]);
-    return target;
+    return { at: target };
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

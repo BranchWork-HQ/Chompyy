@@ -39,7 +39,7 @@ import { approvalsPrompt, approvalStats, approvalsText, decisions, featureStats,
 import { allWindowEnds, archiveWindowEnds, premise, premiseText } from './premise.js';
 import { keychainAllowed, loadLiveState, refreshLiveQuota } from './livequota.js';
 import { recentProjects } from './projects.js';
-import { cliVersion, installApp } from './macapp.js';
+import { cliVersion, installApp, installedVersion, isNewer } from './macapp.js';
 import { buildDigest, historyRetention, scanHistory } from './history.js';
 import { acceptColdStart, forgetColdStart, formatColdStart, loadColdStart, runColdStart } from './coldstart.js';
 import { keepHistory } from './claudesettings.js';
@@ -766,9 +766,11 @@ async function main(argv: string[]): Promise<void> {
       return console.log(formatLive(loadLive()));
     }
     case 'app': {
-      console.log(`Downloading Chompyy ${cliVersion()} for Mac…`);
-      const at = await installApp();
-      console.log(`Installed ${at} and opened it. Look for the cookie in your menu bar.`);
+      const have = installedVersion(join(homedir(), 'Applications'));
+      if (!have || !isNewer(have, cliVersion())) console.log(`Downloading Chompyy ${cliVersion()} for Mac…`);
+      const r = await installApp();
+      if (r.kept) console.log(`Opened Chompyy ${r.kept}. Kept it: this chompyy command is older (${cliVersion()}).\nUpdate the command: npm install -g chompyy@latest`);
+      else console.log(`Installed ${r.at} and opened it. Look for the cookie in your menu bar.`);
       return;
     }
     case 'history': {
