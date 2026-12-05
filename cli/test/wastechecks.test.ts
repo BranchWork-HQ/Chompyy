@@ -27,3 +27,45 @@ describe("codeburn's waste checks in Chompyy's shape", () => {
     expect(f.notProve).toMatch(/may be worth it/);
   });
 });
+
+describe('our rules on codeburn sessions (ideas from ccdbg and PRISM)', () => {
+  const call = (o: { at: number; tools?: string[]; errors?: number; ctx?: number; fresh?: number; seq?: object[]; bash?: string[] }) => ({
+    timestamp: new Date(o.at * 1000).toISOString(),
+    tools: o.tools ?? [],
+    bashCommands: o.bash ?? [],
+    toolErrors: o.errors,
+    toolSequence: o.seq ? [o.seq] : undefined,
+    usage: { inputTokens: o.fresh ?? 100, cacheCreationInputTokens: 0, outputTokens: 0, cacheReadInputTokens: o.ctx ?? 0 },
+  });
+  const projects = (sessions: object[][]) => [{ sessions: sessions.map((calls) => ({ turns: [{ assistantCalls: calls }] })) }] as never;
+
+  it('prices a failed tool call by the request after it, and names the tool that fails most', async () => {
+    const { ruleToolErrors } = await import('../src/wastechecks.js');
+    const calls = Array.from({ length: 12 }, (_, i) => call({ at: i, tools: ['Edit'], errors: i % 2 === 0 ? 1 : 0, fresh: 1000 }));
+    const [f] = ruleToolErrors(projects([calls]));
+    expect(f).toMatchObject({ rule: 'L1', tokens: 6000 });
+    expect(f!.say).toMatch(/Edit failed most \(6 times\)/);
+    expect(f!.fix).toMatch(/Read a file before editing/);
+    expect(ruleToolErrors(projects([calls.slice(0, 4)]))).toEqual([]);
+  });
+
+  it('finds where tool calls start failing as the context grows', async () => {
+    const { ruleContextDecay } = await import('../src/wastechecks.js');
+    const small = Array.from({ length: 40 }, (_, i) => call({ at: i, tools: ['Read'], ctx: 10_000, errors: i < 2 ? 1 : 0 }));
+    const big = Array.from({ length: 40 }, (_, i) => call({ at: 100 + i, tools: ['Read'], ctx: 160_000, errors: i < 14 ? 1 : 0 }));
+    const [f] = ruleContextDecay(projects([[...small, ...big]]));
+    expect(f!.title).toBe('Tool calls fail more past 150k tokens of context');
+    expect(f!.say).toMatch(/95% .* 65% past 150k/);
+    expect(ruleContextDecay(projects([small]))).toEqual([]);
+  });
+
+  it('counts the same tool on the same file three times running as a retry loop', async () => {
+    const { ruleRetryLoops } = await import('../src/wastechecks.js');
+    const same = { tool: 'Bash', command: 'npm test' };
+    const loop = (base: number) => [0, 1, 2].map((i) => call({ at: base + i, seq: [same] }));
+    const [f] = ruleRetryLoops(projects([loop(0), loop(10), loop(20)]));
+    expect(f!.say).toMatch(/3 times in 3 sessions/);
+    const varied = [0, 1, 2].map((i) => call({ at: i, seq: [{ tool: 'Bash', command: `npm test ${i}` }] }));
+    expect(ruleRetryLoops(projects([varied, varied, varied]))).toEqual([]);
+  });
+});

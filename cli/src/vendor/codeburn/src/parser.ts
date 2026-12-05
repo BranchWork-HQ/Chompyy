@@ -3132,6 +3132,8 @@ export function cachedCallToApiCall(call: CachedCall): ParsedApiCall {
     deduplicationKey: call.deduplicationKey,
     cacheCreationOneHourTokens: u.cacheCreationOneHourTokens || undefined,
     toolSequence: call.toolSequence,
+    // Chompyy patch: carry the cached tool-error count back (upstream caches it but drops it on read).
+    ...(call.toolErrors ? { toolErrors: call.toolErrors } : {}),
     activeDurationMs: call.activeDurationMs,
     activeGeneratedTokens: call.activeGeneratedTokens,
     toolWaitMs: call.toolWaitMs,
