@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { answerCard, appState, editBlueprint, editIdea } from '../src/appstate.js';
+import { answerCard, appState, cardView, editBlueprint, editIdea } from '../src/appstate.js';
 import { taskPrompt } from '../src/away.js';
 import { addCard, type BoardData } from '../src/board.js';
 import { DEFAULT_CONFIG } from '../src/config.js';
@@ -180,5 +180,21 @@ describe('the Keychain read is opt-in (#24)', () => {
   it('your answer wins', () => {
     expect(keychainAllowed({ allowKeychain: true })).toBe(true);
     expect(keychainAllowed({ allowKeychain: false })).toBe(false);
+  });
+});
+
+// #60: the tile kept saying "Drawing…" after the picture was done, because the app compared cards by updatedAt.
+describe('card fingerprint', () => {
+  useTempHome();
+  it('changes when a background job finishes, though updatedAt does not', () => {
+    const board: BoardData = { nextId: 1, cards: [] };
+    const card = addCard(board, 'add a CONTRIBUTING.md', '/tmp', NOW, 'later');
+    card.blueprint = '## Goal\nx';
+    const before = cardView(card, []);
+    card.picture = { path: '/tmp/p.svg', darkPath: '/tmp/p-dark.svg', at: NOW.toISOString(), blueprintHash: 'h', type: 'Steps' } as never;
+    const after = cardView(card, []);
+    expect(after.updatedAt).toBe(before.updatedAt);
+    expect(after.rev).not.toBe(before.rev);
+    expect(cardView(card, []).rev).toBe(after.rev);
   });
 });
