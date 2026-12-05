@@ -54,7 +54,7 @@ struct UsageInsights: View {
                 switch shown {
                 case .trend: TrendView(days: Array(u.days.suffix(14)), metric: metric, compact: compact)
                 case .calendar: CalendarHeatmap(days: u.days, metric: metric, compact: compact)
-                case .hours: PunchcardView(card: u.punchcard)
+                case .hours: PunchcardView(card: u.punchcard) { args in Task { await store.act("nightcap", args) } }
                 case .projects: ProjectsView(week: u.week, metric: metric)
                 case .conversations: ConversationsView(week: u.week, metric: metric)
                 }
@@ -483,6 +483,9 @@ extension EnvironmentValues {
 /// Chompyy could use for approved cards. Tokens only: the value switch doesn't change when you work.
 struct PunchcardView: View {
     let card: UsageData.Punchcard?
+    /// Runs a chompyy command (the bedtime trigger); nil in snapshots.
+    var act: (([String]) -> Void)? = nil
+    @State private var set = false
     private let days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
     var body: some View {
@@ -511,8 +514,18 @@ struct PunchcardView: View {
                     }
                 }
                 if let q = card.quiet {
-                    Text("You're rarely here \(String(format: "%02d:00", q.from))–\(String(format: "%02d:00", q.to)) (\(q.hours) h, outlined green). Chompyy can run approved cards then, while your quota would reset unused.")
+                    let start = String(format: "%02d:00", q.from)
+                    Text("You're rarely here \(start)–\(String(format: "%02d:00", q.to)) (\(q.hours) h, outlined green). Chompyy can run approved cards then, while your quota would reset unused.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    // Only a night-time stretch becomes a bedtime (the nightcap offers the same, nightcap.ts).
+                    if let act, q.from >= 21 || q.from <= 4 {
+                        Button(set ? "Set: approved cards run at \(start)" : "Run approved cards at \(start)") {
+                            act(["nightcap", "on", start])
+                            set = true
+                        }
+                        .buttonStyle(.borderedProminent).tint(Brand.doughEdge).controlSize(.small).disabled(set)
+                        .help("Sets your bedtime to \(start) and turns triggers on. Change or turn off any time in the panel's nightcap.")
+                    }
                 } else {
                     Text("No quiet stretch of 4 hours or more yet: you use Claude around the clock.").font(.caption).foregroundStyle(.secondary)
                 }

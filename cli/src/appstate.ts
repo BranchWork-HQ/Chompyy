@@ -21,6 +21,8 @@ import { learning, type Learning } from './learning.js';
 import { describeSignal, loadStore, nextQuestion, readSignals, receipts, type Preference, type Signal } from './taste.js';
 import { agentInstalled, awayRunning, loadTriggerState } from './triggers.js';
 import { nightcap } from './nightcap.js';
+import { punchcard } from './punchcard.js';
+import { loadLedger } from './usage.js';
 import { demonOffer } from './demon.js';
 import { planFor, type PlannedPermission } from './permissions.js';
 import { loadProfile, preflightHosts } from './preflight.js';
@@ -157,6 +159,13 @@ export function nightcapNow(board: BoardData, config: Config, now: Date) {
     approved: board.cards.filter((c) => c.column === 'approved').length,
     fired: loadTriggerState().fired,
     awayBusy: awayRunning() !== null,
+    quietFrom: () => {
+      try {
+        return punchcard(loadLedger().rows, now).quiet?.from ?? null;
+      } catch {
+        return null;
+      }
+    },
   });
 }
 
