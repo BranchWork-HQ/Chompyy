@@ -101,6 +101,12 @@ final class Store: ObservableObject {
         didSet { UserDefaults.standard.set(provider, forKey: "provider") }
     }
     var codex: CodexProvider? { state?.providers?.codex }
+    /// The panel's agent tabs: Claude first, then each agent found on this Mac.
+    var agentTabs: [AgentTab] {
+        var tabs = [AgentTab(id: "claude", name: "Claude", usedPct: state?.quota.fiveHour.usedPct)]
+        if let c = codex { tabs.append(AgentTab(id: "codex", name: "Codex", usedPct: c.allowed == true ? c.fiveHour.usedPct : nil)) }
+        return tabs
+    }
     var showingCodex: Bool { provider == "codex" && codex != nil }
     /// The shown agent's 5-hour and weekly windows. Codex's only once you allowed reading its login.
     var shownFive: WindowView? { showingCodex ? (codex?.allowed == true ? codex?.fiveHour : nil) : state?.quota.fiveHour }
