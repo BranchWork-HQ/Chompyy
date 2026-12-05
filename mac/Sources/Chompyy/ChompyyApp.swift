@@ -80,6 +80,10 @@ struct ChompyyApp: App {
             renderRecipeSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_NIGHTCAP"] {
+            renderNightcapSheet(to: path)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_DEMON"] {
             renderDemonSheet(to: path)
             exit(0)
@@ -251,6 +255,9 @@ struct MenuPanel: View {
                     store.showSuggest = true
                     openBoard()
                 }
+            }
+            if let cap = store.state?.nightcap {
+                NightcapRow(cap: cap) { args in Task { await store.act("nightcap", args) } }
             }
             if let demon = store.state?.demon, let offer = demon.offer {
                 DemonTile(offer: offer, auto: demon.auto, eat: { store.startAway(offer.duration) }) { on in

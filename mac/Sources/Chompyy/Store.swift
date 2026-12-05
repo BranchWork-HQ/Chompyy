@@ -257,11 +257,13 @@ final class Store: ObservableObject {
         }
     }
 
-    /// Demon mode (food left before the reset): Chompyy's face moves at double speed.
+    /// Demon mode (food left before the reset): the face moves at double speed. Bedtime (a run offered, planned or
+    /// going tonight, not skipped): it slows to a lazy dawdle. Demon wins if both are on.
     var cookieTempo: MascotTempo {
         // For trying it out: CHOMPYY_TEMPO=demon|lazy.
         if let t = ProcessInfo.processInfo.environment["CHOMPYY_TEMPO"] { return t == "demon" ? .demon : t == "lazy" ? .lazy : .normal }
-        return state?.demon?.offer != nil ? .demon : .normal
+        if state?.demon?.offer != nil { return .demon }
+        return state?.nightcap.map { $0.phase != "skipped" } == true ? .lazy : .normal
     }
 
     func startAway(_ duration: String) {
