@@ -803,7 +803,7 @@ struct ParkIdeaPopover: View {
                 Text((project as NSString).abbreviatingWithTildeInPath)
                     .font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
-            Text("Chompyy drafts a blueprint in the background. Approve it when it looks right.")
+            Text("Chompyy drafts a blueprint in the background. Approve it when it looks right. ⌘↩ parks it.")
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
                 Spacer()
@@ -817,7 +817,9 @@ struct ParkIdeaPopover: View {
                         if await store.act("later", ["later", text], cwd: project), idea == text { idea = "" }
                     }
                 }
-                .keyboardShortcut(.defaultAction)
+                // ⌘↩, not plain Return: Return mid-sentence parked "wonder if the", "after" and "i don'"
+                // as three cards whose blueprints failed (Dec 5).
+                .keyboardShortcut(.return, modifiers: .command)
                 .disabled(idea.trimmingCharacters(in: .whitespaces).isEmpty || project.isEmpty)
             }
         }
