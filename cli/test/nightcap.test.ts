@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { nextBedtime, nightcap, offeredBedtime, type NightcapInput } from '../src/nightcap.js';
+
+const at = (h: number, m = 0) => new Date(2026, 11, 5, h, m);
+const base = (o: Partial<NightcapInput>): NightcapInput =>
+  ({ now: at(21), bedtime: null, bedtimeWindowMin: 60, triggersOn: false, approved: 2, fired: [], awayBusy: false, ...o });
+
+describe('nightcap', () => {
+  it('offers in the evening when nothing is set up, and stays quiet by day', () => {
+    expect(nightcap(base({}))).toEqual({ phase: 'offer', bedtime: '23:30', cards: 2, key: 'nightcap-offer:2026-12-05' });
+    expect(nightcap(base({ now: at(15) }))).toBeNull();
+    expect(nightcap(base({ approved: 0 }))).toBeNull();
+    expect(nightcap(base({ fired: ['nightcap-offer:2026-12-05'] }))).toBeNull(); // "Not tonight"
+    expect(nightcap(base({ now: at(0, 20) }))?.key).toBe('nightcap-offer:2026-12-04'); // still last evening
+  });
+
+  it('offers a later bedtime when it is already late', () => {
+    expect(offeredBedtime(at(21))).toBe('23:30');
+    expect(offeredBedtime(at(23, 10))).toBe('00:00');
+    expect(offeredBedtime(at(0, 40))).toBe('01:30');
+  });
+
+  it('says what runs tonight once bedtime is set, and lets you skip it', () => {
+    const on = { bedtime: '23:30', triggersOn: true };
+    expect(nightcap(base({ ...on, now: at(18) }))).toBeNull(); // too early for the nightcap
+    expect(nightcap(base({ ...on, now: at(21) }))).toMatchObject({ phase: 'armed', key: 'bedtime:2026-12-05' });
+    expect(nightcap(base({ ...on, now: at(21), fired: ['bedtime:2026-12-05'] }))?.phase).toBe('skipped');
+    expect(nightcap(base({ ...on, now: at(23, 40), awayBusy: true }))?.phase).toBe('running');
+    expect(nightcap(base({ ...on, now: at(23, 50), fired: ['bedtime:2026-12-05'] }))).toBeNull(); // ran tonight
+  });
+
+  it('keys a past-midnight bedtime by the day it starts', () => {
+    expect(nextBedtime(at(22), '00:30', 60)).toEqual({ inMin: 150, key: 'bedtime:2026-12-06' });
+    expect(nextBedtime(at(0, 40), '00:30', 60)).toEqual({ inMin: 0, key: 'bedtime:2026-12-05' });
+  });
+});

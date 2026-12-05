@@ -19,6 +19,10 @@ struct AppState: Decodable {
     let quotaRefresh: QuotaRefresh?
     /// Whether cards get a picture after their blueprint (config `pictures`). Missing from older CLIs: on.
     let pictures: Bool?
+    /// The evening nightcap: offer to run approved cards at bedtime, or tonight's plan. Older CLIs: none.
+    let nightcap: Nightcap?
+    /// Demon mode: eat what's left of the window before it resets. Older CLIs: none.
+    let demon: Demon?
     /// Other agents beside Claude, found on this Mac (the panel's provider switch). Older CLIs: none.
     let providers: Providers?
 }
@@ -360,7 +364,7 @@ enum Column: String, CaseIterable, Identifiable {
         case .suggested: "lightbulb"
         case .later: "tray"
         case .approved: "checkmark.seal"
-        case .running: "gearshape.2"
+        case .running: "flame"
         case .review: "eyes"
         case .done: "star"
         }
@@ -370,10 +374,10 @@ enum Column: String, CaseIterable, Identifiable {
         switch self {
         case .suggested: "Ideas Chompyy prepared for you"
         case .later: "Parked ideas. Approve to run"
-        case .approved: "Runs when you're away"
-        case .running: "Working right now"
-        case .review: "Waiting for you"
-        case .done: "Kept, undone or rated"
+        case .approved: "Dough's ready. Bakes when you're away"
+        case .running: "In the oven"
+        case .review: "Cooling rack. Taste, then keep"
+        case .done: "In the shop window"
         }
     }
 }

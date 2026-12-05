@@ -80,6 +80,24 @@ struct ChompyyApp: App {
             renderRecipeSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_NIGHTCAP"] {
+            renderNightcapSheet(to: path)
+            exit(0)
+        }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_DEMON"] {
+            renderDemonSheet(to: path)
+            exit(0)
+        }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_BAKERY"],
+           let state = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_STATE"] {
+            renderBakerySheet(to: path, state: state)
+            exit(0)
+        }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_RECEIPT"],
+           let json = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_STATE"] {
+            renderReceiptSheet(to: path, json: json)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_JAR"] {
             renderJarSheet(to: path)
             exit(0)
@@ -216,7 +234,7 @@ struct MenuPanel: View {
             }
             HStack(spacing: 14) {
                 TimelineView(.periodic(from: .now, by: 20)) { tl in
-                    CookieView(left: store.shownLeft, size: 64, mood: store.cookieMood, frost: store.frost(at: tl.date))
+                    CookieView(left: store.shownLeft, size: 64, mood: store.cookieMood, frost: store.frost(at: tl.date), tempo: store.cookieTempo)
                 }
                 .frame(width: 64, height: 64)
                 // Click the cookie for the next flavor you've earned, with a little hop.
@@ -263,8 +281,16 @@ struct MenuPanel: View {
                     openBoard()
                 }
             }
-            // Claude Code's own tiles (its conversations, savings and tokens); Codex shows its limits only for now.
+            // Claude Code's own tiles (bedtime, demon mode, its conversations, savings and tokens); Codex shows its limits.
             if !store.showingCodex {
+                if let cap = store.state?.nightcap {
+                    NightcapRow(cap: cap) { args in Task { await store.act("nightcap", args) } }
+                }
+                if let demon = store.state?.demon, let offer = demon.offer {
+                    DemonTile(offer: offer, auto: demon.auto, eat: { store.startAway(offer.duration) }) { on in
+                        Task { await store.act("demon", ["demon", on ? "on" : "off"]) }
+                    }
+                }
                 GoingColdRows()
                 if let i = store.nudgeImpact, i.total != nil || i.on { SavedTile(impact: i, openRanks: openRanks) }
                 TodayTile(today: store.usage?.today, days: Array((store.usage?.days ?? []).suffix(14)),
