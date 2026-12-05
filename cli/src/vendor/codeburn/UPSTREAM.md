@@ -35,10 +35,11 @@ Chompyy's own code that uses this lives in `src/livequota.ts`.
 - Source: codeburn `src/providers/index.ts` and everything it imports (119 files: every provider in `src/providers/` and their helpers in `src/`, plus `src/data/litellm-snapshot.json` and `src/data/pricing-fallback.json`), at commit `f83a540b85f3ea8bb044bb04eb75c8243787d194`, MIT. Same paths under `src/`, so the monthly diff is file for file.
 - Changes, all mechanical:
   1. Each `.ts` file starts with `// @ts-nocheck: …`. codeburn type-checks these under its own tsconfig; Chompyy's adds `noUncheckedIndexedAccess`, which flags ~100 spots that aren't bugs.
+  3. `src/parser.ts`, `cachedCallToApiCall`: carry `toolErrors` back (upstream writes it to the cache and drops it on the way out). Marked `Chompyy patch`; detect's tool-error rules need it.
   2. `import chalk from 'chalk'` → `'../shims/chalk.js'` (context-tree.ts, format.ts, optimize.ts) and `import stripAnsi from 'strip-ansi'` → `'../shims/strip-ansi.js'` (bash-utils.ts, granular-history.ts, optimize.ts). `shims/` holds tiny stand-ins (no colours; the same ANSI regex), so Chompyy's CLI keeps zero npm dependencies.
 - Some readers need Node 22.15+ (zstd-compressed Codex sessions, `node:sqlite` for Cursor and OpenCode); on older Node those agents are skipped.
 - Chompyy's own code: `src/agentusage.ts` (every agent but Claude; 10-minute scans saved to `~/.chompyy/agents-usage.json`) and `src/codexusage.ts`. Both set `CODEBURN_PRICING_SNAPSHOT_ONLY=1` (bundled prices, no download) and `CODEBURN_CACHE_DIR=~/.chompyy/codeburn-cache`.
-- Update: copy the files listed by following `src/providers/index.ts`'s imports at the new commit, then re-apply the two changes above.
+- Update: copy the files listed by following `src/providers/index.ts`'s imports at the new commit, then re-apply the changes above.
 
 ## Codex session parser (`src/`, added 2026-12-05)
 

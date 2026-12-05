@@ -32,7 +32,7 @@ import { nutritionLabel } from './label.js';
 import { recap, recapMonth } from './recap.js';
 import { menuFrom } from './menu.js';
 import { limitsState, READERS, refreshLimits } from './agentlimits.js';
-import { detect, detectText } from './detect.js';
+import { detect, detectFull, detectText } from './detect.js';
 import { allWindowEnds, archiveWindowEnds, premise, premiseText } from './premise.js';
 import { keychainAllowed, loadLiveState, refreshLiveQuota } from './livequota.js';
 import { recentProjects } from './projects.js';
@@ -1296,7 +1296,7 @@ async function main(argv: string[]): Promise<void> {
       return;
     }
     case 'detect': {
-      const r = detect({ days: values.days ? Number(values.days) : 30, now });
+      const r = await detectFull({ days: values.days ? Number(values.days) : 30, now });
       if (values.json) return json(r);
       console.log(detectText(r, { all: Boolean(values.all), projects: projectsDir().replace(homedir(), '~') }).join('\n'));
       return;

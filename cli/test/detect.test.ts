@@ -230,6 +230,16 @@ describe('the one-screen summary', () => {
     expect(text).not.toMatch(/Not proven|measured +C1/);
     expect(detectText(r([f('C1', 'Cold returns', 5)]), { all: true }).join('\n')).toMatch(/Fix: Fix C1 first\. Then more\./);
   });
+  it('starts with a concrete step, not a codeburn habit nudge, and lists worth-knowing costs apart', () => {
+    const nudge = { ...f('C4', 'One-hour cache writes', 9_000_000), source: 'codeburn', fix: 'Match the cache to the session pace: vague.' };
+    const heavy = { ...f('X3', 'Context-heavy sessions', 60_000_000), source: 'codeburn', worthKnowing: true };
+    const lines = detectText(r([nudge, heavy, f('C1', 'Cold returns', 2_000_000)]));
+    expect(lines[0]).toBe('Start here: Fix C1 first.');
+    const text = lines.join('\n');
+    // The habit nudge still ranks first by tokens; the worth-knowing one sits in its own section, after the fixes.
+    expect(text.indexOf('One-hour cache writes')).toBeLessThan(text.indexOf('Cold returns'));
+    expect(text).toMatch(/Worth knowing \(may be needed, not a fix\):\n +60M {2}Context-heavy sessions/);
+  });
   it('says where it looked when there are no sessions, instead of "nothing to fix"', () => {
     const text = detectText(r([], 0), { projects: '~/.claude/projects' }).join('\n');
     expect(text).toMatch(/No Claude Code sessions from the last 30 days in ~\/\.claude\/projects/);

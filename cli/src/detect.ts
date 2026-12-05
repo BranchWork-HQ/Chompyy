@@ -26,6 +26,12 @@ export interface Finding {
   tokens?: number;
   /** How `tokens` was reached, when it isn't a plain measured total, e.g. "~3.1k × 214 sessions". */
   tokensHow?: string;
+  /** Where the check comes from: our rulebook (default) or codeburn's optimize detectors (wastechecks.ts). */
+  source?: 'chompyy' | 'codeburn';
+  /** codeburn's finding id, e.g. "redundant-rereads". */
+  codeburnId?: string;
+  /** Worth knowing, not a fix: the cost may well be needed (codeburn's `keep` class). Listed apart, never "Start here". */
+  worthKnowing?: boolean;
   /** What a fix would act on (S3): plugins none of whose skills you used, and unused synced or own skills. */
   targets?: {
     /** `keep`: the few skills you did use, to copy into ~/.claude/skills before the plugin goes off. */
@@ -564,6 +570,15 @@ export function detect(opts: { days?: number; now?: Date; root?: string; claudeD
   };
 }
 
+/** `detect` plus codeburn's waste checks (wastechecks.ts), one list. Slower (a few seconds): the CLI and advise use it. */
+export async function detectFull(opts: Parameters<typeof detect>[0] & { codeburn?: boolean } = {}): Promise<DetectResult> {
+  const r = detect(opts);
+  if (opts.codeburn === false) return r;
+  const { wasteChecks } = await import('./wastechecks.js');
+  const theirs = await wasteChecks({ days: opts.days ?? 30, ...(opts.now ? { now: opts.now } : {}) });
+  return { ...r, findings: [...r.findings, ...theirs] };
+}
+
 const short = (text: string) => text.split(/(?<=\.)\s/)[0]!;
 
 /**
@@ -579,21 +594,31 @@ export function detectText(r: DetectResult, opts: { all?: boolean; projects?: st
     ];
   }
   const read = `Read ${sessions} sessions (last ${days} days), ${skills} skills, ${mcpServers} MCP servers. Nothing left this computer.`;
-  if (!r.findings.length) return ['Nothing to fix in what this version checks (startup tax and cache).', '', read];
-  const ranked = [...r.findings].sort((a, b) => (b.tokens ?? -1) - (a.tokens ?? -1));
+  if (!r.findings.length) return ['Nothing to fix in what this version checks.', '', read];
+  const byTokens = (a: Finding, b: Finding) => (b.tokens ?? -1) - (a.tokens ?? -1);
+  const ranked = r.findings.filter((f) => !f.worthKnowing).sort(byTokens);
+  const known = r.findings.filter((f) => f.worthKnowing).sort(byTokens);
+  if (!ranked.length) ranked.push(...known.splice(0));
   const cost = (f: Finding) => (f.tokens === undefined ? '' : `${f.basis === 'estimated' ? '~' : ''}${fmt(f.tokens)}`);
   const cw = Math.max(...ranked.map((f) => cost(f).length));
   const w = Math.max(...ranked.map((f) => f.title.length));
-  const lines = [`Start here: ${short(ranked[0]!.fix)}`, ''];
+  // Start with a concrete step: ours, or a codeburn fix it can write itself. Its habit nudges still rank below.
+  const start = ranked.find((f) => f.source !== 'codeburn' || f.lane === 'settings') ?? ranked[0]!;
+  const lines = [`Start here: ${short(start.fix)}`, ''];
   for (const f of ranked.slice(0, opts.all ? undefined : 5)) lines.push(`  ${cost(f).padStart(cw)}  ${f.title.padEnd(w)}  ${f.basis}`);
   if (!opts.all && ranked.length > 5) lines.push(`  …and ${ranked.length - 5} more: chompyy detect --all`);
+  if (known.length) {
+    const kw = Math.max(...known.map((f) => cost(f).length));
+    lines.push('', 'Worth knowing (may be needed, not a fix):');
+    for (const f of known.slice(0, opts.all ? undefined : 3)) lines.push(`  ${cost(f).padStart(kw)}  ${f.title}`);
+  }
   lines.push('', read);
   if (sessions < 20) lines.push(`Only ${sessions} sessions: some checks need 20 over 14 days.`);
   if (!opts.all) {
     lines.push('Evidence and every fix: chompyy detect --all');
     return lines;
   }
-  for (const f of ranked) {
+  for (const f of [...ranked, ...known]) {
     lines.push('', `${cost(f) ? `${cost(f)} · ` : ''}${f.title} (${f.basis}${f.tokensHow ? `: ${f.tokensHow}` : ''})`, `  ${f.say}`);
     if (f.notProve) lines.push(`  Not proven: ${f.notProve}`);
     lines.push(`  Fix: ${f.fix}`);

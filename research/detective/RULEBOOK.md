@@ -360,5 +360,9 @@ Anything that adds context to every session (a new skill, a repo-facts block, a 
 | caveman | `9b24366` (2026-11-16) | Apache-2.0 | ideas and code with notice |
 | token-optimizer | `bbf3b8c` (2026-11-16) | **PolyForm Noncommercial** | **ideas only**, our own words; no code or text |
 | codeburn | `40d5880` | MIT | ideas and code with credit (already vendored: quota reader) |
+| codeburn optimize | `f83a540` (2026-12-05) | MIT | its ~25 detectors run as they are inside `chompyy detect` (cli/src/wastechecks.ts), each mapped to a rule here |
+| ccdbg (jondot/ccdbg) | `src/analyses.rs` at HEAD (2026-12-05) | MIT | ideas: tool-error recovery cost (L1), context decay by size bucket (X1) |
+| PRISM (jakeefr/prism) | `prism/analyzer.py` at HEAD (2026-12-05) | MIT | ideas: retry loops, same call 3× running (L1); mid-task compaction (R3, not built yet) |
+| ccwhy (SingggggYee/claude-usage-analyzer) | `src/analyzer.rs` at HEAD (2026-12-05) | MIT | read; nothing new beyond the above (controllable vs fixed overhead is the Savings view's split) |
 
 Re-read monthly, like the vendored code: thresholds above should be re-checked against each tool's latest commit.
