@@ -134,6 +134,11 @@ struct ChompyyApp: App {
             renderCertificateSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_SAVINGS"],
+           let json = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_STATE"] {
+            renderSavingsSheet(to: path, json: json)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_JAR"] {
             renderJarSheet(to: path)
             exit(0)
@@ -187,6 +192,11 @@ struct ChompyyApp: App {
             UsageWindow().environmentObject(store)
         }
         .defaultSize(width: 1100, height: 760)
+
+        Window("Savings", id: "savings") {
+            SavingsWindow()
+        }
+        .defaultSize(width: 880, height: 820)
 
         Window("Your baker rank", id: "ranks") {
             RanksView().environmentObject(store)

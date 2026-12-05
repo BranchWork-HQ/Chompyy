@@ -119,6 +119,7 @@ export function ruleToolErrors(projects: Projects): Finding[] {
   const [top, e] = ranked[0]!;
   return [{
     rule: 'L1',
+    key: 'L1:errors',
     title: 'Recovering from failed tool calls',
     say: `${ranked.reduce((a, [, x]) => a + x.fails, 0)} failed tool calls; the request after each one sent ~${Math.round(total / 1000)}k new tokens in all. ${top} failed most (${e.fails} times).`,
     basis: 'estimated',
@@ -193,6 +194,7 @@ export function ruleRetryLoops(projects: Projects): Finding[] {
   if (loops < 3) return [];
   return [{
     rule: 'L1',
+    key: 'L1:loops',
     title: 'The same call three times in a row',
     say: `${loops} times in ${sessions} sessions Claude ran the same tool on the same file or command three times running.`,
     basis: 'estimated',

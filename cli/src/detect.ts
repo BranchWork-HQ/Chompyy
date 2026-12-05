@@ -30,6 +30,8 @@ export interface Finding {
   source?: 'chompyy' | 'codeburn';
   /** codeburn's finding id, e.g. "redundant-rereads". */
   codeburnId?: string;
+  /** Its own key when a rule has more than one check (L1: tool errors, retry loops); else the rule is the key. */
+  key?: string;
   /** Worth knowing, not a fix: the cost may well be needed (codeburn's `keep` class). Listed apart, never "Start here". */
   worthKnowing?: boolean;
   /** What a fix would act on (S3): plugins none of whose skills you used, and unused synced or own skills. */

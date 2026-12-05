@@ -32,7 +32,8 @@ import { nutritionLabel } from './label.js';
 import { recap, recapMonth } from './recap.js';
 import { menuFrom } from './menu.js';
 import { limitsState, READERS, refreshLimits } from './agentlimits.js';
-import { detect, detectFull, detectText } from './detect.js';
+import { detect, detectFull, detectText, scan } from './detect.js';
+import { savingsView } from './savings.js';
 import { allWindowEnds, archiveWindowEnds, premise, premiseText } from './premise.js';
 import { keychainAllowed, loadLiveState, refreshLiveQuota } from './livequota.js';
 import { recentProjects } from './projects.js';
@@ -152,6 +153,7 @@ Triggers (start away runs on their own; the budget gate still decides every card
   chompyy recap [--month 2026-11] [--json]   your month on one shareable card: tokens, busiest day, cards baked
   chompyy menu [--json]         every agent you used in 30 days as a café chalkboard: tokens and value, safe to share
   chompyy label [--json]        your week as Nutrition Facts: cached reads, cache writes, resent tokens, output; shareable
+  chompyy savings [--json]      where your tokens went, what's worth fixing, what your fixes saved
   chompyy stamps [--json]       your loyalty stamp card: one stamp per kept card, ten to a card; shareable
   chompyy agents [--json]       every other coding agent on this Mac (Cursor, Copilot, Gemini, …): tokens and value
   chompyy codex [on|off] [--json]   Codex's limits and tokens beside Claude's (on = read its login, never change it)
@@ -664,6 +666,26 @@ async function main(argv: string[]): Promise<void> {
       console.log(`Nutrition Facts · ${compactTokens(l.tokens)} tokens over ${l.servings} conversations`);
       for (const x of l.lines) console.log(`  ${x.sub ? '  ' : ''}${x.name} (${x.kind})`.padEnd(38) + `${compactTokens(x.tokens).padStart(7)}  ${x.pct}%`);
       console.log(l.tip);
+      return;
+    }
+    case 'savings': {
+      // The Savings window: the week as one bar (fine vs fixable), every waste ranked with its status and
+      // before → after, and one conversation step by step (savings.ts).
+      let resent = 0;
+      try {
+        resent = impact().thisWeek.tokens;
+      } catch {}
+      const label = nutritionLabel(loadLedger().rows, resent, now);
+      const r = await detectFull({ now });
+      const cards = loadBoard().cards;
+      const { total } = savedSoFar(cards.filter((c) => c.advice), now, { on: nudgeInstalled() || loadNudges().length > 0 });
+      const view = savingsView({ label, detect: r, cards, saved: total ? { tokens: total.tokens, since: total.since, line: total.line } : null, scan: scan({ days: 14, now }), now });
+      if (values.json) return json(view);
+      console.log(`This week: ${compactTokens(view.week.tokens)} tokens, ${view.week.parts.filter((p) => p.fixable).map((p) => `${compactTokens(p.tokens)} resent for nothing`).join('') || 'nothing resent'}.`);
+      if (view.saved) console.log(view.saved.line);
+      console.log(`Still fixable: ~${compactTokens(view.fixable.tokens)} tokens in ${view.fixable.days} days.\n`);
+      for (const row of view.rows.slice(0, 5)) console.log(`  ${row.status.padEnd(13)} ${row.tokens === undefined ? '' : compactTokens(row.tokens).padStart(6)}  ${row.title}`);
+      console.log('\nOpen it as a picture: the Savings window in the app.');
       return;
     }
     case 'stamps': {
