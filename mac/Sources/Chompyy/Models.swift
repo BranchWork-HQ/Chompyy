@@ -30,6 +30,31 @@ struct AppState: Decodable {
 /// `state.providers` (cli/src/appstate.ts providersState).
 struct Providers: Decodable {
     let codex: CodexProvider?
+    /// Agents on this Mac whose limits codeburn can read (Gemini CLI, Copilot, Antigravity, Kimi Code, Grok Bot).
+    let limits: [String: AgentLimits]?
+}
+
+/// `state.providers.limits[name]` (cli/src/agentlimits.ts limitsState).
+struct AgentLimits: Decodable {
+    let displayName: String
+    /// Whose login reading it uses, for the Allow line.
+    let login: String
+    /// You allowed it; nil = not asked yet.
+    let allowed: Bool?
+    let limit: Reading?
+    struct Reading: Decodable {
+        let connection: String
+        let plan: String?
+        let primary: Window?
+        let windows: [Window]
+        let note: String?
+    }
+    struct Window: Decodable {
+        let label: String
+        let usedPct: Double
+        let resetsAt: Double?
+        var resetDate: Date? { resetsAt.map { Date(timeIntervalSince1970: $0) } }
+    }
 }
 
 /// Codex's limits, read from OpenAI with Codex's own login (read-only, cli/src/codexquota.ts).

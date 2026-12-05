@@ -30,6 +30,7 @@ import { outboxes } from './send.js';
 import { exe } from './exe.js';
 import { warmCaches, type WarmCache } from './nudge.js';
 import { codexInstalled, loadCodexState } from './codexquota.js';
+import { limitsState } from './agentlimits.js';
 import { parseQuestions, type Question } from './questions.js';
 
 export interface CardView extends Card {
@@ -128,10 +129,12 @@ export function appState(board: BoardData, snap: Snapshot | null, config: Config
 }
 
 /** Codex: whether it's here, whether you allowed the quota read, and its windows from the last check. */
-export function providersState(config: Pick<Config, 'codexQuota'>, now: Date) {
-  if (!codexInstalled()) return {};
+export function providersState(config: Pick<Config, 'codexQuota' | 'agentLimits'>, now: Date) {
+  const limits = limitsState(config.agentLimits ?? {});
+  if (!codexInstalled()) return { limits };
   const s = loadCodexState();
   return {
+    limits,
     codex: {
       allowed: config.codexQuota,
       connection: s.connection ?? null,

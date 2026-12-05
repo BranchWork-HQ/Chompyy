@@ -244,7 +244,20 @@ struct MenuPanel: View {
                 .help("Click for the next flavor (\(CookieFlavor.allCases.filter(FlavorLocker.has).count) earned)")
                 .overlay(alignment: .top) { if store.showingClaude && store.warmCaches().first != nil { Steam(size: 64).offset(y: -22) } }
                 VStack(alignment: .leading, spacing: 3) {
-                    if store.showingOther, let a = store.shownAgent {
+                    if store.showingOther, let l = store.shownLimits, l.allowed != true {
+                        Text(l.displayName).font(.title3.weight(.semibold))
+                        Text("Read \(l.login) to show how much is left. Chompyy never changes it.")
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Button("Allow") { Task { await store.act("limits", ["limits", store.provider, "on"]) } }.controlSize(.small)
+                    } else if store.showingOther, let l = store.shownLimits, let p = l.limit?.primary {
+                        Text("\(Int((100 - p.usedPct).rounded()))% left").font(.title2.weight(.semibold))
+                        Text(p.resetDate.map { "\(p.label) · resets \($0.formatted(date: .omitted, time: .shortened))" } ?? p.label)
+                            .foregroundStyle(.secondary)
+                        Text([l.displayName, l.limit?.plan].compactMap { $0 }.joined(separator: " ")).font(.caption).foregroundStyle(.tertiary)
+                    } else if store.showingOther, let l = store.shownLimits {
+                        Text(l.displayName).font(.title3.weight(.semibold))
+                        Text(l.limit?.note ?? "Reading its limits…").font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                    } else if store.showingOther, let a = store.shownAgent {
                         Text(a.displayName).font(.title3.weight(.semibold))
                         Text("No limits to read for this agent. Its tokens come from its own logs.")
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -288,6 +301,22 @@ struct MenuPanel: View {
             // Claude Code's own tiles (bedtime, demon mode, its conversations, savings and tokens); Codex has its tokens tile.
             if store.showingCodex, store.codex?.allowed == true, let usage = store.codex?.usage {
                 AgentTokensTile(title: "Codex", today: usage.today, week: usage.week, month: store.agents.first { $0.name == "codex" }?.month, quarter: store.agents.first { $0.name == "codex" }?.quarter, model: usage.models.first)
+            } else if store.showingOther, let windows = store.shownLimits?.limit?.windows, windows.count > 1 {
+                // Its other limits (weekly, per model…) under the headline one.
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(windows.dropFirst().prefix(4).enumerated()), id: \.offset) { _, w in
+                        HStack {
+                            Text(w.label).foregroundStyle(.secondary).lineLimit(1)
+                            Spacer()
+                            Text("\(Int(w.usedPct.rounded()))% used").monospacedDigit()
+                        }
+                        .font(.callout)
+                    }
+                }
+                .panelTile()
+                if let a = store.shownAgent {
+                    AgentTokensTile(title: Store.shortName(a.displayName), today: a.today, week: a.week, month: a.month, quarter: a.quarter, model: a.models.first)
+                }
             } else if let a = store.shownAgent, !store.showingClaude {
                 AgentTokensTile(title: Store.shortName(a.displayName), today: a.today, week: a.week, month: a.month, quarter: a.quarter, model: a.models.first)
             } else if store.showingClaude {

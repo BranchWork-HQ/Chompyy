@@ -27,6 +27,7 @@ import { branchOf, commitLeftovers, gitRoot, planWorkspace, prepareWorkspace } f
 import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea, nightcapNow, providersState, recordCliLocation, tasteState } from './appstate.js';
 import { codexInstalled, refreshCodexQuota } from './codexquota.js';
 import { refreshAgents } from './agentusage.js';
+import { limitsState, READERS, refreshLimits } from './agentlimits.js';
 import { detect, detectText } from './detect.js';
 import { allWindowEnds, archiveWindowEnds, premise, premiseText } from './premise.js';
 import { keychainAllowed, loadLiveState, refreshLiveQuota } from './livequota.js';
@@ -143,6 +144,7 @@ Taste (learned from what you keep, undo, edit and rate)
 Triggers (start away runs on their own; the budget gate still decides every card)
   chompyy triggers on|off       install or remove the macOS LaunchAgent that runs \`chompyy tick\` every 5 minutes
   chompyy triggers              what is set, and what the last tick decided
+  chompyy limits [<agent> on|off]   limits for Gemini CLI, Copilot, Antigravity, Kimi Code, Grok Bot (off until you allow each)
   chompyy agents [--json]       every other coding agent on this Mac (Cursor, Copilot, Gemini, …): tokens and value
   chompyy codex [on|off] [--json]   Codex's limits and tokens beside Claude's (on = read its login, never change it)
   chompyy nightcap [on [23:30]|skip|unskip]   tonight's bedtime run: turn it on, or skip tonight
@@ -539,6 +541,8 @@ async function main(argv: string[]): Promise<void> {
   const freshQuota = async (force = false) => {
     // Codex beside Claude, once you allowed it (read-only; never renews its login).
     if (loadConfig().codexQuota && codexInstalled()) await refreshCodexQuota({ force }).catch(() => null);
+    // And the other agents whose limits you allowed (read-only, each at most every 5 minutes).
+    await refreshLimits(loadConfig().agentLimits ?? {}, { force }).catch(() => null);
     if (loadConfig().quotaSource !== 'api') return null;
     try {
       const config = loadConfig();
@@ -583,6 +587,35 @@ async function main(argv: string[]): Promise<void> {
       if (r) console.log(r.message);
       else if (loadConfig().quotaSource !== 'api') console.log('quotaSource is "statusline" in config.json; live reading is off.');
       console.log(statusText(loadSnapshot(), now));
+      return;
+    }
+    case 'limits': {
+      // Limits for Gemini CLI, Copilot, Antigravity, Kimi Code and Grok Bot: each off until you allow it.
+      const [name, sub] = args;
+      const config = loadConfig();
+      const allowed = { ...(config.agentLimits ?? {}) };
+      if (name && (sub === 'on' || sub === 'off')) {
+        const r = READERS.find((x) => x.name === name);
+        if (!r) throw new Error(`No limits reader for "${name}". Agents with one: ${READERS.map((x) => x.name).join(', ')}.`);
+        allowed[name] = sub === 'on';
+        setConfig('agentLimits', allowed);
+        if (sub === 'off') return console.log(`${r.displayName} limits off. Chompyy won't use ${r.login}.`);
+        const got = (await refreshLimits(allowed, { force: true }))[name];
+        if (!r.installed()) return console.log(`${r.displayName} limits on, once it's on this Mac.`);
+        return console.log(got?.primary ? `${r.displayName}: ${Math.round(100 - got.primary.usedPct)}% left (${got.primary.label}). Chompyy only reads ${r.login}.` : `${r.displayName} limits on, but: ${got?.note ?? got?.connection ?? 'nothing read yet'}`);
+      }
+      if (name || sub) throw new Error('Usage: chompyy limits [<agent> on|off] [--json]');
+      await refreshLimits(allowed, { force: Boolean(values.refresh) });
+      const st = limitsState(allowed);
+      if (values.json) return json(st);
+      const names = Object.keys(st);
+      if (!names.length) return console.log('No agent with readable limits on this Mac (Gemini CLI, Copilot, Antigravity, Kimi Code, Grok Bot).');
+      for (const n of names) {
+        const a = st[n]!;
+        if (a.allowed !== true) console.log(`${a.displayName}: off. Turn on (uses ${a.login}, read-only): chompyy limits ${n} on`);
+        else if (a.limit?.primary) console.log(`${a.displayName}: ${Math.round(100 - a.limit.primary.usedPct)}% left (${a.limit.primary.label})${a.limit.plan ? ` · ${a.limit.plan}` : ''}`);
+        else console.log(`${a.displayName}: ${a.limit?.note ?? a.limit?.connection ?? 'not read yet'}`);
+      }
       return;
     }
     case 'agents': {
