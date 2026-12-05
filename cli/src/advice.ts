@@ -88,6 +88,42 @@ function plan(f: Finding, a: Advice, what: string): string {
   ].filter(Boolean).join('\n\n');
 }
 
+/** Most new-check cards one advise run makes, and the least tokens a week worth a card. */
+export const NEW_CHECK_CARDS = 3;
+export const NEW_CHECK_MIN_WEEK = 10_000;
+/** codeburn reports that point at sessions or correlations, with no step to take: listed, never a card. */
+const NO_CARD = new Set(['retry-heavy-capabilities', 'low-worth-sessions', 'cost-outliers']);
+
+/** Tokens a week, from a total over `days` days. */
+export const perWeek = (tokens: number, days: number) => Math.round((tokens / Math.max(1, days)) * 7);
+
+/**
+ * A card for one of codeburn's checks or our newer rules: what it found, the exact fix to do (a command, a line for
+ * CLAUDE.md, or a habit), and the check registered before: the same check, per week, a third or less of today.
+ * Nothing is changed for you yet: "I've done it" (or trying the habit) starts the clock.
+ */
+export function newCheckAdvice(f: Finding, days: number): Omit<AdviceDraft, 'cwd'> | null {
+  if (!f.tokens) return null;
+  const week = perWeek(f.tokens, days);
+  const habit = f.lane === 'habit';
+  const goal = Math.floor(week / 3);
+  const a: Advice = {
+    key: f.key ?? `cb:${f.codeburnId}`,
+    rule: f.rule,
+    lane: habit ? 'habit' : 'manual',
+    basis: f.basis,
+    tokens: f.tokens,
+    baseline: { tokens: week },
+    check: `It worked if this check finds ~${k(goal)} tokens a week or less (now ~${k(week)}).`,
+    saw: `${f.basis === 'estimated' ? '~' : ''}${k(week)} tokens a week: ${f.title.charAt(0).toLowerCase()}${f.title.slice(1)}`,
+    // codeburn's fix reads "<action>: <detail>"; the action alone is the short step.
+    doing: (f.source === 'codeburn' ? f.fix.split(': ')[0]! : f.fix.split(/(?<=\.)\s/)[0]!).replace(/\.$/, ''),
+    checkShort: `~${k(goal)} a week or less (now ~${k(week)})`,
+  };
+  const what = habit ? `**Try:** ${f.fix}` : `**Do:** ${f.fix}\n\nThen press "I've done it".`;
+  return { title: f.title, idea: f.fix, plan: plan(f, a, what), advice: a };
+}
+
 const settingsWhat = (changes: SettingChange[]) =>
   [
     '**The change:**',
@@ -101,7 +137,19 @@ export function adviceFrom(r: DetectResult, opts: { nudgeOn?: boolean; settings?
   const out: AdviceDraft[] = [];
   const settings = opts.settings ?? claudeSettingsPath();
   const home = homedir();
+  // codeburn's checks and our newer ones (own key): cards only for the biggest few with a concrete step, so the
+  // board isn't flooded; the rest stay in detect and the Savings window.
+  const fresh = r.findings
+    .filter((f) => (f.source === 'codeburn' || f.key) && !f.worthKnowing && f.tokens && !NO_CARD.has(f.codeburnId ?? '') && perWeek(f.tokens, r.scanned.days) >= NEW_CHECK_MIN_WEEK)
+    .sort((a, b) => b.tokens! - a.tokens!)
+    .slice(0, NEW_CHECK_CARDS);
+  for (const f of fresh) {
+    const draft = newCheckAdvice(f, r.scanned.days);
+    if (draft) out.push({ ...draft, cwd: home });
+  }
   for (const f of r.findings) {
+    // codeburn's checks and our newer ones (own key): handled above.
+    if (f.source === 'codeburn' || f.key) continue;
     if (f.rule === 'C1') {
       const w = r.scanned.coldWeek;
       const a: Advice = {

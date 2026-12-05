@@ -12,7 +12,7 @@ import { homedir } from 'node:os';
 import { dirname } from 'node:path';
 import type { Advice, SettingChange } from './advice.js';
 import type { BoardData, Card } from './board.js';
-import { coldReturns, configuredMcp, installedSkills, ruleS4, ruleS5, scan, tokensOf, type Scan } from './detect.js';
+import { coldReturns, configuredMcp, installedSkills, ruleS4, ruleS5, scan, tokensOf, type Finding, type Scan } from './detect.js';
 import { projectsDir } from './dream.js';
 import { learnedQuiet, loadNudges, loadPrefs, nudgeOnSince, outcomes, QUIET_AFTER, warnOutcomes, type NudgeEvent } from './nudge.js';
 
@@ -284,6 +284,33 @@ export function checkRuleAgain(a: Advice, now: number, s: Scan, root?: string): 
   return { at, verdict: still.length ? 'no-change' : 'worked', method: 'recount', line: still.length ? `Re-checked: ${still[0]!.say}` : 'Re-checked: no configured MCP server goes unused any more: it worked.' };
 }
 
+/** Cards for codeburn's checks and our newer rules (advice.ts newCheckAdvice): keyed `cb:<id>` or `<rule>:<what>`. */
+export const isNewCheck = (a: Advice) => a.key.startsWith('cb:') || /^L1:/.test(a.key);
+
+/** Days of data since the card started that a new-check card is measured over (at least a week). */
+export const newCheckDays = (since: number, now: number) => Math.floor((now - since) / DAY);
+
+/**
+ * A new-check card: the same check run again over only the days since you started, per week, against the per-week
+ * number registered on the card. Worked at ≥ 70% of the promise (down to a third). It can't isolate the fix from
+ * the rest of those days, so it's a before → after reading.
+ */
+export function checkNewCheck(a: Advice, since: number, now: number, findings: Finding[] | undefined): AdviceResult {
+  const at = new Date(now).toISOString();
+  const days = newCheckDays(since, now);
+  const before = a.baseline?.tokens ?? 0;
+  if (days < 7 || !findings) {
+    return { at, verdict: 'too-early', method: 'before-after', line: `Checked again a week after you started (${new Date(since + 7 * DAY).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}).`, dueAt: new Date(since + 7 * DAY).toISOString() };
+  }
+  const found = findings.find((f) => (f.key ?? (f.source === 'codeburn' ? `cb:${f.codeburnId}` : f.rule)) === a.key);
+  const after = found?.tokens ? Math.round((found.tokens / days) * 7) : 0;
+  const saved = before - after;
+  const promise = before - Math.floor(before / 3);
+  const verdict: Verdict = saved >= 0.7 * promise ? 'worked' : Math.abs(saved) < 0.05 * before ? 'no-change' : saved > 0 ? 'short' : 'worse';
+  const say: Record<Verdict, string> = { worked: 'it worked', short: 'better, not there yet', 'no-change': 'no change yet', worse: 'it got worse', 'too-early': '', 'cant-tell': '' };
+  return { at, verdict, method: 'before-after', before, after, saved, per: 'week', line: `Re-checked over ${days} days: ~${k(after)} tokens a week (was ~${k(before)}): ${say[verdict]}.` };
+}
+
 // ---------- all cards ----------
 
 /** The cards with something to measure: applied, being tried, or done (by you, or kept from an away run). */
@@ -301,7 +328,7 @@ const startOf = (c: Card) => Date.parse(c.advice!.since ?? c.approvedAt ?? c.upd
 const settled = (r?: AdviceResult) => Boolean(r && r.method === 'before-after' && r.verdict !== 'too-early');
 
 /** Measure every applied/tried/done advice card and write the result on it. Returns the cards measured. */
-export function checkWorked(board: BoardData, now: Date, opts: { root?: string; claudeDir?: string } = {}): Card[] {
+export function checkWorked(board: BoardData, now: Date, opts: { root?: string; claudeDir?: string; recheck?: Map<number, Finding[]> } = {}): Card[] {
   const cards = board.cards.filter(measurable);
   if (!cards.length) return [];
   const t = now.getTime();
@@ -320,6 +347,7 @@ export function checkWorked(board: BoardData, now: Date, opts: { root?: string; 
     else if (a.rule === 'S3' && a.lane === 'settings') a.result = checkPlugin(a, since, t, s);
     else if (a.rule === 'S3') a.result = checkSkillsGone(a, t, opts.claudeDir, c.blueprint);
     else if (a.rule === 'S2') a.result = checkClaudeMd(a, t);
+    else if (isNewCheck(a)) a.result = checkNewCheck(a, since, t, opts.recheck?.get(newCheckDays(since, t)));
     else if (a.rule === 'S4' || a.rule === 'S5') a.result = checkRuleAgain(a, t, s ?? scan({ now, root }), root);
   }
   reopenUndone(cards, now);
