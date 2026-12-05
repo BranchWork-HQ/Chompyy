@@ -158,7 +158,7 @@ struct MenuBarIcon: View {
         // No TimelineView here: in a menu bar label every redraw hands the status item a new image, which resizes it
         // and asks for another redraw (100% CPU until macOS kills the app). The frost steps come from the store.
         HStack(spacing: 4) {
-            Image(nsImage: cookieMenuImage(left: left, frost: store.menuFrost, flavor: flavor, horns: store.state?.demon?.offer != nil))
+            Image(nsImage: cookieMenuImage(left: left, frost: store.menuFrost, flavor: flavor))
             Text(title)
         }
         .task {
@@ -207,7 +207,7 @@ struct MenuPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
                 TimelineView(.periodic(from: .now, by: 20)) { tl in
-                    CookieView(left: store.fiveHourLeft, size: 64, mood: store.cookieMood, frost: store.frost(at: tl.date))
+                    CookieView(left: store.fiveHourLeft, size: 64, mood: store.cookieMood, frost: store.frost(at: tl.date), tempo: store.cookieTempo)
                 }
                 .frame(width: 64, height: 64)
                 // Click the cookie for the next flavor you've earned, with a little hop.
@@ -216,7 +216,6 @@ struct MenuPanel: View {
                 .onTapGesture { nextFlavor() }
                 .help("Click for the next flavor (\(CookieFlavor.allCases.filter(FlavorLocker.has).count) earned)")
                 .overlay(alignment: .top) { if store.warmCaches().first != nil { Steam(size: 64).offset(y: -22) } }
-                .overlay(alignment: .top) { if store.state?.demon?.offer != nil { DemonHorns(size: 64).offset(y: -4).allowsHitTesting(false) } }
                 VStack(alignment: .leading, spacing: 3) {
                     if let five = store.state?.quota.fiveHour, five.known, let left = five.leftPct {
                         Text("\(Int(left.rounded()))% left").font(.title2.weight(.semibold))

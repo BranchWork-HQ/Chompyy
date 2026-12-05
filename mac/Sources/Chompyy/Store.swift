@@ -257,6 +257,13 @@ final class Store: ObservableObject {
         }
     }
 
+    /// Demon mode (food left before the reset): Chompyy's face moves at double speed.
+    var cookieTempo: MascotTempo {
+        // For trying it out: CHOMPYY_TEMPO=demon|lazy.
+        if let t = ProcessInfo.processInfo.environment["CHOMPYY_TEMPO"] { return t == "demon" ? .demon : t == "lazy" ? .lazy : .normal }
+        return state?.demon?.offer != nil ? .demon : .normal
+    }
+
     func startAway(_ duration: String) {
         guard awayProcess == nil else { return }
         do {
