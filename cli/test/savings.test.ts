@@ -22,6 +22,14 @@ describe('the Savings window data', () => {
     expect(rows[1]!.bars).toEqual([{ label: 'Before', value: 70 }, { label: 'After', value: 5, highlight: true }]);
   });
 
+  it('says "declined" for advice you dropped and keeps it out of the fixable total', async () => {
+    const { savingsView } = await import('../src/savings.js');
+    const label = { from: 'a', to: 'b', tokens: 1, costUsd: 0, servings: 1, tip: '', lines: [] };
+    const v = savingsView({ label, detect: r([f({ rule: 'S3', title: 'Skills', tokens: 10 }), f({ rule: 'C1', title: 'Cold', tokens: 5 })]), cards: [], saved: null, now: new Date(), dropped: new Set(['S3:synced']) });
+    expect(v.rows.map((x) => [x.title, x.status])).toEqual([['Cold', 'to fix'], ['Skills', 'declined']]);
+    expect(v.fixable.tokens).toBe(5);
+  });
+
   it('splits "resent after a break" out of cache writes as the fixable slice', () => {
     const w = weekParts({ from: 'a', to: 'b', tokens: 1000, costUsd: 0, servings: 1, tip: '', lines: [
       { name: 'Cached reads', kind: 'fibre', tokens: 900, pct: 90 },

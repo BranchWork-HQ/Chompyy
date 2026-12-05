@@ -228,7 +228,7 @@ struct SavingsRowView: View {
                 }
             }
         }
-        .panelTile(row.status == "worth knowing" ? Color.gray : Brand.dough)
+        .panelTile(["worth knowing", "declined"].contains(row.status) ? Color.gray : Brand.dough)
     }
 
     private var costLine: String {
@@ -243,6 +243,7 @@ struct SavingsRowView: View {
         case "card waiting": ("Card waiting", Brand.doughEdge)
         case "not yet": ("Not yet", Brand.warn)
         case "worth knowing": ("Worth knowing", .gray)
+        case "declined": ("You said no", .gray)
         default: ("To fix", fixTint)
         }
         return Text(text).font(.caption2.weight(.semibold)).padding(.horizontal, 8).padding(.vertical, 2)
