@@ -71,10 +71,11 @@ struct OvenTimer: View {
     var body: some View {
         if let first = caches.first, let till = first.warmTillDate {
             let more = caches.count - 1
-            HStack(spacing: 4) {
+            let warm = HStack(spacing: 4) {
                 Image(systemName: "flame.fill").foregroundStyle(Brand.warn)
-                Text("Warm till \(till.formatted(date: .omitted, time: .shortened)) ·").fixedSize()
-                Text(first.project).truncationMode(.middle)
+                Text("Warm till \(till.formatted(date: .omitted, time: .shortened))").fixedSize()
+            }
+            let extras = HStack(spacing: 4) {
                 if let jar = ContextJar(context: first.context, window: first.window, size: 15) {
                     jar.help(ContextJar.help(context: first.context, window: first.window ?? 0))
                 }
@@ -83,7 +84,15 @@ struct OvenTimer: View {
                 }
                 if more > 0 { Text("+\(more)").fixedSize() }
             }
-            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            // One line when it fits; otherwise the project gets its own line instead of being cut.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) { warm; Text("· \(first.project)").fixedSize(); extras }
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 4) { warm; extras }
+                    Text(first.project).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .font(.caption).foregroundStyle(.secondary)
             .help("Fresh from the oven: \(first.project)'s cache stays warm till then, so your next message there is cheap. After that it's written again in full (\(UsageFormat.tokens(Double(first.context))) tokens).\(more > 0 ? " \(more) more conversation\(more == 1 ? " is" : "s are") warm too." : "")")
         }
     }
