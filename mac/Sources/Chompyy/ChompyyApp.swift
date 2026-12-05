@@ -130,6 +130,10 @@ struct ChompyyApp: App {
             renderStampCardSheet(to: path, json: json)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_CERTIFICATE"] {
+            renderCertificateSheet(to: path)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_JAR"] {
             renderJarSheet(to: path)
             exit(0)
