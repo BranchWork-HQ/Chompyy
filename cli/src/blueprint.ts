@@ -136,9 +136,8 @@ export async function draftBlueprint(
   return cleanBlueprint(result.output);
 }
 
-/** Most words and characters a card title may have. */
+/** Most words a card title may have. Never cut by characters: a word cut in half reads as broken, and the board wraps titles. */
 export const TITLE_MAX_WORDS = 10;
-export const TITLE_MAX_CHARS = 60;
 
 export function titlePrompt(idea: string): string {
   return `Write a short title for this task card on a kanban board. Reply with ONLY the title: at most ${TITLE_MAX_WORDS} words,
@@ -149,7 +148,7 @@ Task: ${idea}`;
 
 /**
  * The model's reply as a card title: first non-empty line, without quotes, bullets, a "Title:" label or an
- * ending period, cut to 10 words and 60 characters. Empty when nothing usable is left.
+ * ending period, cut to 10 whole words. Empty when nothing usable is left.
  */
 export function cleanTitle(output: string): string {
   const line = output.split('\n').map((l) => l.trim()).find((l) => l.length > 0) ?? '';
@@ -160,9 +159,7 @@ export function cleanTitle(output: string): string {
     .replace(/[.。]+$/, '')
     .replace(/\s+/g, ' ')
     .trim();
-  t = t.split(' ').slice(0, TITLE_MAX_WORDS).join(' ');
-  if (t.length > TITLE_MAX_CHARS) t = t.slice(0, TITLE_MAX_CHARS - 1).trimEnd() + '…';
-  return t;
+  return t.split(' ').slice(0, TITLE_MAX_WORDS).join(' ');
 }
 
 /**
