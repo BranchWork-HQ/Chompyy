@@ -271,7 +271,6 @@ struct ColumnView: View {
                 countBadge(all)
                 Spacer()
                 if column == .later {
-                    draftAllButton(all)
                     Button { parking = true } label: {
                         Image(systemName: "plus").font(.caption.weight(.semibold))
                     }
@@ -417,20 +416,6 @@ struct ColumnView: View {
         } else {
             box.overlay(Text("Nothing here").font(.caption).foregroundStyle(.tertiary))
         }
-    }
-
-    /// Drafts a blueprint for every later card that has none, one at a time (the CLI checks the 5-hour window).
-    private func draftAllButton(_ all: [Card]) -> some View {
-        let drafting = store.busy.contains("draftAllLater")
-        let waiting = all.filter { ($0.blueprint ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.count
-        return Button {
-            Task { await store.act("draftAllLater", ["blueprint", "--all-later", "--quiet"]) }
-        } label: {
-            if drafting { ProgressView().controlSize(.small) } else { Label("Draft all", systemImage: "wand.and.stars").font(.caption) }
-        }
-        .buttonStyle(.borderless)
-        .disabled(drafting || waiting == 0)
-        .help(waiting == 0 ? "Every card here has a blueprint" : "Draft blueprints for the \(waiting) card\(waiting == 1 ? "" : "s") here without one, while your 5-hour window is active")
     }
 
     /// The folded column: icon, count, name written sideways. Click anywhere on it to open it again.
