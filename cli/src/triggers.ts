@@ -49,6 +49,12 @@ export function markFired(key: string, now: Date, why: string): void {
   writeJson(statePath(), s);
 }
 
+/** Forget a fired key: "Skip tonight" undone. */
+export function unmarkFired(key: string): void {
+  const s = loadTriggerState();
+  writeJson(statePath(), { ...s, fired: s.fired.filter((k) => k !== key) });
+}
+
 export function noteTick(now: Date, why: string): void {
   writeJson(statePath(), { ...loadTriggerState(), lastTickAt: now.toISOString(), lastDecision: why });
 }

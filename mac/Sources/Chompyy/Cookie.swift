@@ -319,6 +319,8 @@ struct CookieView: View {
     var still: String? = nil
     /// 0 = fresh, 1 = a conversation's cache is about to expire: frost creeps in from the rim (Store.frost).
     var frost: Double = 0
+    /// How fast the face moves (MascotTempo): demon mode darts, bedtime dawdles.
+    var tempo: MascotTempo = .normal
     @AppStorage("cookieFlavor") private var flavorName = CookieFlavor.classic.rawValue
     private var flavor: CookieFlavor { CookieFlavor(rawValue: flavorName) ?? .classic }
 
@@ -335,7 +337,7 @@ struct CookieView: View {
             TimelineView(.animation(minimumInterval: 1.0 / 20, paused: reduceMotion || still != nil || !visible)) { tl in
                 let t = tl.date.timeIntervalSinceReferenceDate
                 let pose = still.map { MascotDirector.pose(named: $0) }
-                    ?? director.step(t, reducedMotion: reduceMotion)
+                    ?? { director.tempo = tempo; return director.step(t, reducedMotion: reduceMotion) }()
                 let pupils = (still != nil || reduceMotion) ? [CGPoint.zero, .zero] : eyes.step(t, size: size)
                 ZStack {
                     dough(face: true) // the same every frame: drawn once, then only moved

@@ -76,6 +76,8 @@ final class MascotDirector {
 
     static func pose(named name: String) -> MascotPose { expressions[name]?.pose ?? MascotPose() }
 
+    /// How fast Chompyy's face moves: lively by default, quick and darting in demon mode, slow and lazy at night.
+    var tempo: MascotTempo = .normal
     private var current = "neutral"
     private var next = "neutral"
     private var stepStart: Double?
@@ -104,16 +106,16 @@ final class MascotDirector {
             layers = [(Self.expressions[current]!, 1 - eased), (Self.expressions[next]!, eased)]
         }
         if reducedMotion { return pose }
-        pose = ambient(pose, now, amount: 0.75)
+        pose = ambient(pose, now, amount: 0.75 * tempo.sway)
         for (expr, strength) in layers { pose = Self.motion(pose, expr, now, strength) }
         return pose
     }
 
     /// Choose the next expression and the tempo for it.
     private func plan() {
-        next = Self.order.filter { $0 != current }.randomElement() ?? "neutral"
-        hold = 0.7 * .random(in: 0.7...1.3) // ~1 s per expression, whatever the quota
-        transition = 0.32
+        next = tempo.expressions.filter { $0 != current }.randomElement() ?? "neutral"
+        hold = 0.7 * .random(in: 0.7...1.3) / tempo.speed // ~1 s per expression, whatever the quota
+        transition = 0.32 / tempo.speed
     }
 
     /// open-mascot's ambient layer: breathing, a little sway, and blinks.
@@ -220,5 +222,25 @@ struct MascotEyes: View {
         }
         .frame(width: size, height: size)
         .allowsHitTesting(false)
+    }
+}
+
+/// The face's tempo. Demon mode (food left before the reset): about twice as fast, darting and cheeky.
+/// Bedtime: about a third of the speed, mostly sleepy and soft, with a slow sway.
+enum MascotTempo {
+    case normal, demon, lazy
+
+    var speed: Double {
+        switch self { case .normal: 1; case .demon: 2.2; case .lazy: 0.35 }
+    }
+    var sway: Double {
+        switch self { case .normal: 1; case .demon: 1.3; case .lazy: 0.6 }
+    }
+    var expressions: [String] {
+        switch self {
+        case .normal: MascotDirector.order
+        case .demon: ["cheeky", "focused", "side-eye", "curious", "surprised", "confident", "beaming"]
+        case .lazy: ["sleepy", "soft-gaze", "neutral", "sleepy", "shy"]
+        }
     }
 }

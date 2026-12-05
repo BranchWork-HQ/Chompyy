@@ -19,7 +19,9 @@ import { costRange, readRuns, type CostRange, type RunRecord } from './costs.js'
 import { cachedWorkspaces, loadDream, type Workspace } from './dream.js';
 import { learning, type Learning } from './learning.js';
 import { describeSignal, loadStore, nextQuestion, readSignals, receipts, type Preference, type Signal } from './taste.js';
-import { agentInstalled, loadTriggerState } from './triggers.js';
+import { agentInstalled, awayRunning, loadTriggerState } from './triggers.js';
+import { nightcap } from './nightcap.js';
+import { demonOffer } from './demon.js';
 import { planFor, type PlannedPermission } from './permissions.js';
 import { loadProfile, preflightHosts } from './preflight.js';
 import { gitRoot } from './workspace.js';
@@ -87,6 +89,8 @@ export function currentBranch(cwd: string): string | null {
 export function appState(board: BoardData, snap: Snapshot | null, config: Config, now: Date) {
   const live = loadLiveState();
   const runs = readRuns();
+  const pace = pacing(snap, loadSamples(), now, config.bedtime);
+  const approved = board.cards.filter((c) => c.column === 'approved').length;
   return {
     generatedAt: now.toISOString(),
     quota: {
@@ -97,7 +101,7 @@ export function appState(board: BoardData, snap: Snapshot | null, config: Config
       askKeychain: keychainAsk(config),
       fiveHour: windowView(snap?.fiveHour, now),
       sevenDay: windowView(snap?.sevenDay, now),
-      pacing: pacing(snap, loadSamples(), now, config.bedtime),
+      pacing: pace,
     },
     gate: budgetGate(snap, config, now),
     cards: board.cards.map((c) => cardView(c, runs)),
@@ -111,6 +115,13 @@ export function appState(board: BoardData, snap: Snapshot | null, config: Config
     /** Conversations whose cache is still warm, soonest to expire first: the cookie steams while there are any. */
     caches: safeWarmCaches(now),
     triggers: { installed: agentInstalled(), lastHour: config.lastHourTrigger, bedtime: config.bedtime, ...loadTriggerState() },
+    /** The evening nightcap: offer to run approved cards at bedtime, or say what runs tonight. */
+    nightcap: nightcapNow(board, config, now),
+    /** Demon mode: eat what's left of the window before it resets. `auto` = the last-hour trigger runs it alone. */
+    demon: {
+      offer: demonOffer(windowView(snap?.fiveHour, now), pace.fiveHourForecast, approved, awayRunning() !== null),
+      auto: config.lastHourTrigger && agentInstalled(),
+    },
     /** Other agents' limits beside Claude's: the app's provider switch. Only agents found on this Mac. */
     providers: providersState(config, now),
   };
@@ -132,6 +143,18 @@ export function providersState(config: Pick<Config, 'codexQuota'>, now: Date) {
       usage: s.usage ?? null,
     },
   };
+}
+
+export function nightcapNow(board: BoardData, config: Config, now: Date) {
+  return nightcap({
+    now,
+    bedtime: config.bedtime,
+    bedtimeWindowMin: config.bedtimeWindowMin,
+    triggersOn: agentInstalled(),
+    approved: board.cards.filter((c) => c.column === 'approved').length,
+    fired: loadTriggerState().fired,
+    awayBusy: awayRunning() !== null,
+  });
 }
 
 function safeWarmCaches(now: Date): WarmCache[] {
