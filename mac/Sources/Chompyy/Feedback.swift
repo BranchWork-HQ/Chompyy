@@ -59,7 +59,7 @@ struct FeedbackView: View {
                         Section {
                             ForEach(waiting) { TasteRow(item: $0, waiting: true) }
                         } header: {
-                            Label("Chompyy noticed", systemImage: "sparkles").font(.headline).foregroundStyle(Brand.chocolate)
+                            Label("Chompyy is taking your order", systemImage: "pencil.and.list.clipboard").font(.headline).foregroundStyle(Brand.doughEdge)
                         } footer: {
                             Text("Yes adds it to taste.md, and every agent follows it from then on. Not now waits for more evidence. Never stops Chompyy from asking.")
                                 .font(.caption).foregroundStyle(.secondary)
@@ -70,7 +70,18 @@ struct FeedbackView: View {
                         Section {
                             ForEach(learned) { TasteRow(item: $0, waiting: false) }
                         } header: {
-                            Label("What Chompyy learned", systemImage: "checkmark.seal").font(.headline).foregroundStyle(Brand.chocolate)
+                            // What Chompyy learned, as your order on the waiter's pad: each rule a handwritten line on a guest check.
+                            VStack(alignment: .leading, spacing: 2) {
+                            HStack {
+                                Label("Your order", systemImage: "list.clipboard").font(.headline).foregroundStyle(Brand.doughEdge)
+                                Spacer()
+                                let fresh = learned.filter { OrderPad.isNew($0.since) }.count
+                                Text("\(learned.count) item\(learned.count == 1 ? "" : "s")\(fresh > 0 ? " · \(fresh) new this week" : "")")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Text("Server: Chompyy · Table: you. Every agent follows your order.")
+                                .font(.caption).foregroundStyle(.secondary)
+                            }
                         }
                     }
                     Section {
@@ -207,14 +218,21 @@ struct TasteRow: View {
                 Text(item.noticed).font(.callout)
                 Text("From now on: “\(item.text)”").font(.callout.weight(.semibold))
             } else {
-                Text(item.text).font(.callout.weight(.semibold))
+                HStack(alignment: .firstTextBaseline) {
+                    Text(item.text).font(OrderPad.hand).foregroundStyle(OrderPad.ink).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    if OrderPad.isNew(item.since) { OrderPad.newTag }
+                }
             }
             HStack(spacing: 6) {
                 Text(item.scope == "Everywhere" ? "Everywhere" : "Only in \(item.scope)")
-                if let since = item.since { Text("· since \(String(since.prefix(10)))") }
+                if let since = item.since { Text(waiting ? "· since \(String(since.prefix(10)))" : "· ordered \(OrderPad.day(since))") }
                 Text("·")
-                Button(showReceipts ? "Hide receipts" : "Receipts: \(item.evidence)") { withAnimation(.easeOut(duration: 0.15)) { showReceipts.toggle() } }
-                    .buttonStyle(.link)
+                // A plain button styled as a link (not .link, which is an AppKit control that offscreen renders can't draw).
+                Button { withAnimation(.easeOut(duration: 0.15)) { showReceipts.toggle() } } label: {
+                    Text(showReceipts ? "Hide receipts" : "Receipts: \(item.evidence)").underline().foregroundStyle(Color.accentColor)
+                }
+                .buttonStyle(.plain)
             }
             .font(.caption).foregroundStyle(.secondary)
             if showReceipts {
@@ -244,6 +262,7 @@ struct TasteRow: View {
             .disabled(store.busy.contains("taste\(item.id)"))
         }
         .padding(.vertical, 6)
+        .modifier(OrderPad.Paper(on: !waiting))
     }
 
     private func answer(_ how: String) {
@@ -293,5 +312,93 @@ struct DaytimeBox: View {
         .padding(12)
         .background((on ? Brand.ok : Brand.warn).opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
         .help("Away runs follow them either way.")
+    }
+}
+
+/// "Heard from you" as a waiter taking your order: Chompyy writes down what you want, and each learned rule is a
+/// handwritten line on a guest check (pale green, ruled, a red margin), with a "New" stamp in its first week. Same
+/// paper by day and night, like the bake-sale receipt.
+enum OrderPad {
+    static let ink = Color(red: 0.16, green: 0.22, blue: 0.40)
+    static let paper = Color(red: 0.95, green: 0.98, blue: 0.93)
+    static let rule = Color(red: 0.40, green: 0.62, blue: 0.45)
+    static var hand: Font { .custom("Noteworthy", size: 15).weight(.bold) }
+
+    static func isNew(_ since: String?, now: Date = Date()) -> Bool {
+        guard let since, let d = ISO8601DateFormatter.withFractions.date(from: since) ?? ISO8601DateFormatter().date(from: since) else { return false }
+        return now.timeIntervalSince(d) < 7 * 86_400
+    }
+
+    static func day(_ since: String) -> String {
+        guard let d = ISO8601DateFormatter.withFractions.date(from: since) ?? ISO8601DateFormatter().date(from: since) else { return String(since.prefix(10)) }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "MMM d"
+        return f.string(from: d)
+    }
+
+    /// A rubber stamp, slightly askew.
+    static var newTag: some View {
+        Text("NEW").font(.system(size: 10, weight: .heavy, design: .rounded)).foregroundStyle(Color(red: 0.80, green: 0.25, blue: 0.22))
+            .padding(.horizontal, 5).padding(.vertical, 1)
+            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color(red: 0.80, green: 0.25, blue: 0.22), lineWidth: 1.3))
+            .rotationEffect(.degrees(-8))
+    }
+
+    /// A strip of guest check: pale green paper, a green rule under each line, a red margin with a tick.
+    struct Paper: ViewModifier {
+        let on: Bool
+        func body(content: Content) -> some View {
+            if on {
+                content
+                    .padding(.leading, 26).padding(.trailing, 10).padding(.vertical, 4)
+                    .background {
+                        ZStack(alignment: .topLeading) {
+                            RoundedRectangle(cornerRadius: 4).fill(OrderPad.paper)
+                            Canvas { ctx, size in
+                                var y: CGFloat = 26
+                                while y < size.height - 4 {
+                                    ctx.stroke(Path { $0.move(to: CGPoint(x: 0, y: y)); $0.addLine(to: CGPoint(x: size.width, y: y)) },
+                                               with: .color(OrderPad.rule.opacity(0.35)), lineWidth: 0.6)
+                                    y += 22
+                                }
+                                ctx.stroke(Path { $0.move(to: CGPoint(x: 18, y: 0)); $0.addLine(to: CGPoint(x: 18, y: size.height)) },
+                                           with: .color(Color(red: 0.80, green: 0.30, blue: 0.27).opacity(0.6)), lineWidth: 1)
+                            }
+                            Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(OrderPad.ink.opacity(0.7))
+                                .padding(.leading, 4).padding(.top, 11)
+                        }
+                        .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
+                    }
+                    .environment(\.colorScheme, .light)
+            } else {
+                content
+            }
+        }
+    }
+}
+
+/// CHOMPYY_RENDER_BOOK=<png>: your order (the learned rules) on the waiter's pad, with your real rules, dark and light.
+@MainActor
+func renderRecipeBookSheet(to path: String) {
+    guard let r = try? CLI.run(["state"]), r.ok, let state = try? JSONDecoder().decode(AppState.self, from: Data(r.out.utf8)) else { return }
+    let store = Store()
+    store.state = state
+    let learned = Array((state.taste?.learned ?? []).prefix(4))
+    func sheet(_ scheme: ColorScheme) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Your order", systemImage: "list.clipboard").font(.headline).foregroundStyle(Brand.doughEdge)
+            ForEach(learned) { TasteRow(item: $0, waiting: false) }
+        }
+        .environmentObject(store)
+        .frame(width: 460)
+        .padding(18)
+        .background(scheme == .dark ? Color(red: 0.13, green: 0.12, blue: 0.11) : Color(red: 0.98, green: 0.96, blue: 0.93))
+        .environment(\.colorScheme, scheme)
+    }
+    let renderer = ImageRenderer(content: HStack(alignment: .top, spacing: 0) { sheet(.dark); sheet(.light) })
+    renderer.scale = 2
+    if let tiff = renderer.nsImage?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+        try? png.write(to: URL(fileURLWithPath: path))
     }
 }
