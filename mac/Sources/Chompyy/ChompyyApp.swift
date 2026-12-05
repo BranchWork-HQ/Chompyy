@@ -263,8 +263,10 @@ struct MenuPanel: View {
                     openBoard()
                 }
             }
-            // Claude Code's own tiles (its conversations, savings and tokens); Codex shows its limits only for now.
-            if !store.showingCodex {
+            // Claude Code's own tiles (its conversations, savings and tokens); Codex has its tokens tile.
+            if store.showingCodex {
+                if store.codex?.allowed == true, let usage = store.codex?.usage { CodexTokensTile(usage: usage) }
+            } else {
                 GoingColdRows()
                 if let i = store.nudgeImpact, i.total != nil || i.on { SavedTile(impact: i, openRanks: openRanks) }
                 TodayTile(today: store.usage?.today, days: Array((store.usage?.days ?? []).suffix(14)),

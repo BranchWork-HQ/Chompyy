@@ -291,3 +291,30 @@ func renderProviderPanels(to path: String) {
         try? png.write(to: URL(fileURLWithPath: path))
     }
 }
+
+/// The panel's Codex tokens, when Codex is picked: today and this week, with their API value.
+struct CodexTokensTile: View {
+    let usage: CodexProvider.Usage
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Codex tokens").font(.headline)
+                Spacer()
+                if let model = usage.models.first { Text(model).font(.caption).foregroundStyle(.secondary) }
+            }
+            row("Today", usage.today)
+            row("This week", usage.week)
+        }
+        .panelTile()
+    }
+
+    private func row(_ label: String, _ t: CodexProvider.Usage.Tally) -> some View {
+        HStack {
+            Text(label).foregroundStyle(.secondary)
+            Spacer()
+            Text("\(UsageFormat.tokens(t.tokens)) · \(UsageFormat.usd(t.costUsd))").monospacedDigit()
+        }
+        .font(.callout)
+    }
+}

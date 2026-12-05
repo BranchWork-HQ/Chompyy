@@ -1,5 +1,5 @@
 // Codex, the second provider (after Claude): its 5-hour and weekly limits from OpenAI's usage endpoint, via codeburn's
-// reader (src/vendor/codeburn/codex.ts). Its tokens will come from codeburn's Codex session parser (next).
+// reader (src/vendor/codeburn/codex.ts), and its tokens from codeburn's Codex session parser (src/codexusage.ts).
 //
 // Read-only on purpose. codeburn renews Codex's login when it's old or rejected and writes the new one back to
 // ~/.codex/auth.json; a renewal that goes wrong signs you out of Codex. Chompyy never does that: every request to
@@ -13,6 +13,7 @@ import { readSecureFile } from './vendor/codeburn/security.js';
 import type { QuotaProvider } from './vendor/codeburn/types.js';
 import { homePath, readJson, writeJson } from './home.js';
 import type { QuotaWindow } from './quota.js';
+import { codexUsage, type CodexUsage } from './codexusage.js';
 
 /** Don't ask OpenAI more often than this. */
 export const CODEX_MIN_INTERVAL_MS = 5 * 60_000;
@@ -27,6 +28,8 @@ export interface CodexState {
   note?: string;
   fiveHour?: QuotaWindow;
   sevenDay?: QuotaWindow;
+  /** Tokens and API value from Codex's logs (codeburn's parser), as of `lastTryAt`. */
+  usage?: CodexUsage;
 }
 
 const statePath = () => homePath('codex-quota.json');
@@ -72,9 +75,9 @@ export interface CodexRefresh {
   message: string;
 }
 
-/** Ask OpenAI for Codex's limits, at most every 5 minutes unless forced. */
+/** Ask OpenAI for Codex's limits and recount its tokens, at most every 5 minutes unless forced. */
 export async function refreshCodexQuota(
-  opts: { force?: boolean; now?: Date; fetchQuota?: () => Promise<CodexResult> } = {},
+  opts: { force?: boolean; now?: Date; fetchQuota?: () => Promise<CodexResult>; usage?: (now: Date) => Promise<CodexUsage> } = {},
 ): Promise<CodexRefresh> {
   const now = opts.now ?? new Date();
   const state = loadCodexState();
@@ -85,6 +88,9 @@ export async function refreshCodexQuota(
   const p = result.quota;
   const next: CodexState = { ...state, lastTryAt: now.toISOString(), connection: p.connection, plan: p.planLabel };
   delete next.retryAfterAt;
+  try {
+    next.usage = await (opts.usage ?? codexUsage)(now);
+  } catch {}
   if (result.retryAfterSeconds) next.retryAfterAt = new Date(now.getTime() + result.retryAfterSeconds * 1000).toISOString();
   if (p.connection === 'connected') {
     const five = windowFrom(p, '5-hour');

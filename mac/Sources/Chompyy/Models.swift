@@ -37,7 +37,16 @@ struct CodexProvider: Decodable {
     let note: String?
     let fiveHour: WindowView
     let sevenDay: WindowView
+    /// Tokens and API value from Codex's logs (codeburn's parser). Older CLIs: none.
+    let usage: Usage?
+    struct Usage: Decodable {
+        struct Tally: Decodable { let tokens: Double; let costUsd: Double }
+        let today: Tally
+        let week: Tally
+        let models: [String]
+    }
 }
+
 
 /// Kept cards GitHub's main doesn't have yet, each with its own PR once sent.
 struct Outbox: Decodable {
