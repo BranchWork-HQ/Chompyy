@@ -305,6 +305,8 @@ export interface WarmCache {
   context: number;
   /** The context window it fills (context.ts): 200k, or 1M once the conversation sent more. */
   window: number;
+  /** The model of its last reply: the oven it bakes in. */
+  model: string;
   /** When the cache expires (ISO). */
   warmTill: string;
 }
@@ -315,7 +317,7 @@ export function warmCaches(now = Date.now(), dir = projectsDir()): WarmCache[] {
   for (const { transcript, session, last, peak, model } of bigConversations(now, dir, 0, true)) {
     if (now - last.at >= COLD_AFTER_MS) continue;
     const cwd = cwdOf(transcript);
-    out.push({ session, project: cwd ? basename(cwd) : basename(dirname(transcript)), context: last.context, window: windowFor(model, peak), warmTill: new Date(last.at + COLD_AFTER_MS).toISOString() });
+    out.push({ session, project: cwd ? basename(cwd) : basename(dirname(transcript)), context: last.context, window: windowFor(model, peak), model, warmTill: new Date(last.at + COLD_AFTER_MS).toISOString() });
   }
   return out.sort((a, b) => a.warmTill.localeCompare(b.warmTill));
 }

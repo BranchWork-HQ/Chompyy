@@ -243,6 +243,9 @@ struct ConversationsView: View {
                     if !c.away, let jar = ContextJar(context: c.context, window: c.window) {
                         jar.help(ContextJar.help(context: c.context ?? 0, window: c.window ?? 0))
                     }
+                    if !c.away, let model = c.model, let dial = OvenDial(model: model) {
+                        dial.help(OvenDial.help(model: model, heat: dial.heat))
+                    }
                     Text(metric == .tokens ? UsageFormat.tokens(c.tokens) : UsageFormat.usd(c.costUsd)).font(.callout.monospacedDigit())
                     Image(systemName: "chevron.right").font(.caption2).foregroundStyle(c.away ? .clear : .secondary)
                 }

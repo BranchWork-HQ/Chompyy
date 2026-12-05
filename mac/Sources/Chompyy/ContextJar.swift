@@ -74,7 +74,7 @@ func renderJarSheet(to path: String) {
     let steps: [(Int, Int, String)] = [(20_000, 200_000, "20k / 200k"), (90_000, 200_000, "90k / 200k"), (150_000, 200_000, "150k / 200k"),
                                        (176_000, 200_000, "176k / 200k"), (376_000, 1_000_000, "376k / 1M"), (880_000, 1_000_000, "880k / 1M")]
     let caches = [WarmCache(session: "a", project: "token-saving-research", context: 160_000, window: 200_000,
-                            warmTill: ISO8601DateFormatter().string(from: Date().addingTimeInterval(32 * 60)))]
+                            model: "claude-opus-5-5", warmTill: ISO8601DateFormatter().string(from: Date().addingTimeInterval(32 * 60)))]
     func sheet(_ scheme: ColorScheme) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 22) {
@@ -93,10 +93,20 @@ func renderJarSheet(to path: String) {
                 }
                 Spacer()
                 ContextJar(context: 176_000, window: 200_000)
+                OvenDial(model: "claude-opus-5-5")
                 Text("31.2M").font(.callout.monospacedDigit())
             }
             .frame(width: 460)
             OvenTimer(caches: caches)
+            HStack(spacing: 22) {
+                ForEach(["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"], id: \.self) { m in
+                    VStack(spacing: 6) {
+                        OvenDial(model: m, size: 44)
+                        HStack(spacing: 4) { OvenDial(model: m, size: 16); OvenDial(model: m, size: 14) }
+                        Text(m.split(separator: "-")[1].capitalized).font(.caption)
+                    }
+                }
+            }
         }
         .padding(18)
         .foregroundStyle(scheme == .dark ? .white : .black)
