@@ -15,7 +15,7 @@ export interface SavingsPart {
   fixable: boolean;
 }
 
-export type RowStatus = 'to fix' | 'card waiting' | 'applied' | 'worked' | 'not yet' | 'declined' | 'worth knowing';
+export type RowStatus = 'to fix' | 'card waiting' | 'queued' | 'applied' | 'worked' | 'not yet' | 'declined' | 'worth knowing';
 
 export interface SavingsRow {
   /** Matches an advice card's `advice.key` (or its prefix before ":"). */
@@ -32,6 +32,8 @@ export interface SavingsRow {
   /** The verdict sentence from "did it work?". */
   verdict?: string;
   cardId?: string;
+  /** Chompyy can carry out the fix itself (a setting with Undo, or an away run): "Fix these for me" covers it. */
+  auto?: boolean;
 }
 
 export interface TraceStep {
@@ -52,6 +54,8 @@ export interface SavingsView {
   /** Fixable tokens over the detect window (days), worth-knowing rows left out. */
   fixable: { tokens: number; days: number };
   rows: SavingsRow[];
+  /** Rows still to fix that Chompyy can fix itself, and the ones that need you (habits, your own steps). */
+  fixForMe: { count: number; needsYou: number };
   /** The conversation with the biggest cold return in the last 14 days, around that return. */
   trace?: { project: string; steps: TraceStep[]; rebuilt: number };
 }
@@ -67,6 +71,8 @@ function statusOf(card: Card | undefined, f: Finding, declined: boolean): RowSta
   if (!card?.advice) return 'to fix';
   const v = card.advice.result?.verdict;
   if (v && STATUS[v]) return STATUS[v]!;
+  // Approved, not in yet: a setting waiting for 10 idle minutes, or a work card waiting for the away run.
+  if (card.column === 'approved' || card.column === 'running') return 'queued';
   if (card.advice.state === 'applied' || card.advice.state === 'trying' || card.advice.state === 'done') return 'applied';
   return 'card waiting';
 }
@@ -141,14 +147,17 @@ export function coldTrace(s: Scan, now: number): SavingsView['trace'] {
   };
 }
 
-export function savingsView(input: { label: NutritionLabel; detect: DetectResult; cards: Card[]; saved: SavingsView['saved']; scan?: Scan; now: Date; dropped?: Set<string> }): SavingsView {
+export function savingsView(input: { label: NutritionLabel; detect: DetectResult; cards: Card[]; saved: SavingsView['saved']; scan?: Scan; now: Date; dropped?: Set<string>; autoKeys?: Set<string> }): SavingsView {
   const rows = savingsRows(input.detect, input.cards, input.dropped);
+  const open = (r: SavingsRow) => r.status === 'to fix' || r.status === 'card waiting';
+  for (const r of rows) if (input.autoKeys?.has(r.key) || [...(input.autoKeys ?? [])].some((k) => k.startsWith(`${r.key}:`))) r.auto = true;
   const trace = input.scan ? coldTrace(input.scan, input.now.getTime()) : undefined;
   return {
     week: weekParts(input.label),
     saved: input.saved,
     fixable: { tokens: rows.filter((r) => !['worth knowing', 'worked', 'declined'].includes(r.status)).reduce((a, r) => a + (r.tokens ?? 0), 0), days: input.detect.scanned.days },
     rows,
+    fixForMe: { count: rows.filter((r) => open(r) && r.auto).length, needsYou: rows.filter((r) => open(r) && !r.auto).length },
     ...(trace ? { trace } : {}),
   };
 }

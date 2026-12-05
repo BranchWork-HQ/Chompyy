@@ -94,6 +94,25 @@ export const NEW_CHECK_MIN_WEEK = 10_000;
 /** codeburn reports that point at sessions or correlations, with no step to take: listed, never a card. */
 const NO_CARD = new Set(['retry-heavy-capabilities', 'low-worth-sessions', 'cost-outliers']);
 
+/**
+ * codeburn checks Chompyy can fix itself, as a Claude Code setting with a backup and Undo (settings lane): no
+ * shell-profile edits. These always get a card (not capped), since one approval does the whole fix.
+ */
+export const AUTO_FIX: Record<string, (settings: string) => { changes: SettingChange[]; doing: string }> = {
+  'bash-output-cap': (settings) => ({
+    changes: [{ file: settings, key: ['env', 'BASH_MAX_OUTPUT_LENGTH'], from: settingAt(settings, ['env', 'BASH_MAX_OUTPUT_LENGTH']), to: '15000' }],
+    doing: 'Cap shell output at 15,000 characters in new sessions (Claude Code setting). Undo puts it back',
+  }),
+};
+
+function settingAt(file: string, key: string[]): unknown {
+  try {
+    return getAt(JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>, key);
+  } catch {
+    return undefined;
+  }
+}
+
 /** Tokens a week, from a total over `days` days. */
 export const perWeek = (tokens: number, days: number) => Math.round((tokens / Math.max(1, days)) * 7);
 
@@ -102,7 +121,7 @@ export const perWeek = (tokens: number, days: number) => Math.round((tokens / Ma
  * CLAUDE.md, or a habit), and the check registered before: the same check, per week, a third or less of today.
  * Nothing is changed for you yet: "I've done it" (or trying the habit) starts the clock.
  */
-export function newCheckAdvice(f: Finding, days: number): Omit<AdviceDraft, 'cwd'> | null {
+export function newCheckAdvice(f: Finding, days: number, settings = claudeSettingsPath()): Omit<AdviceDraft, 'cwd'> | null {
   if (!f.tokens) return null;
   const week = perWeek(f.tokens, days);
   const habit = f.lane === 'habit';
@@ -120,6 +139,11 @@ export function newCheckAdvice(f: Finding, days: number): Omit<AdviceDraft, 'cwd
     doing: (f.source === 'codeburn' ? f.fix.split(': ')[0]! : f.fix.split(/(?<=\.)\s/)[0]!).replace(/\.$/, ''),
     checkShort: `~${k(goal)} a week or less (now ~${k(week)})`,
   };
+  const auto = f.codeburnId ? AUTO_FIX[f.codeburnId]?.(settings) : undefined;
+  if (auto) {
+    Object.assign(a, { lane: 'settings', changes: auto.changes, doing: auto.doing });
+    return { title: f.title, idea: auto.doing, plan: plan(f, a, settingsWhat(auto.changes)), advice: a };
+  }
   const what = habit ? `**Try:** ${f.fix}` : `**Do:** ${f.fix}\n\nThen press "I've done it".`;
   return { title: f.title, idea: f.fix, plan: plan(f, a, what), advice: a };
 }
@@ -139,12 +163,14 @@ export function adviceFrom(r: DetectResult, opts: { nudgeOn?: boolean; settings?
   const home = homedir();
   // codeburn's checks and our newer ones (own key): cards only for the biggest few with a concrete step, so the
   // board isn't flooded; the rest stay in detect and the Savings window.
+  const isNew = (f: Finding) => (f.source === 'codeburn' || f.key) && !f.worthKnowing && !!f.tokens;
+  const autoFix = r.findings.filter((f) => isNew(f) && f.codeburnId && AUTO_FIX[f.codeburnId]);
   const fresh = r.findings
-    .filter((f) => (f.source === 'codeburn' || f.key) && !f.worthKnowing && f.tokens && !NO_CARD.has(f.codeburnId ?? '') && perWeek(f.tokens, r.scanned.days) >= NEW_CHECK_MIN_WEEK)
+    .filter((f) => isNew(f) && !autoFix.includes(f) && !NO_CARD.has(f.codeburnId ?? '') && perWeek(f.tokens!, r.scanned.days) >= NEW_CHECK_MIN_WEEK)
     .sort((a, b) => b.tokens! - a.tokens!)
     .slice(0, NEW_CHECK_CARDS);
-  for (const f of fresh) {
-    const draft = newCheckAdvice(f, r.scanned.days);
+  for (const f of [...autoFix, ...fresh]) {
+    const draft = newCheckAdvice(f, r.scanned.days, settings);
     if (draft) out.push({ ...draft, cwd: home });
   }
   for (const f of r.findings) {
@@ -322,6 +348,28 @@ export function approveAdvice(c: Card, now: Date): string {
   a.since = at;
   a.state = a.lane === 'habit' ? 'trying' : 'done';
   return a.lane === 'habit' ? `✅ #${c.id} closed: trying it from today. ${a.check}` : `✅ #${c.id} closed. ${a.check}`;
+}
+
+/** Lanes Chompyy carries out itself: a settings change (backed up, Undo) or a sandboxed away run. */
+export const SELF_LANES = new Set<AdviceLane>(['settings', 'work']);
+
+/**
+ * "Fix these for me": approve every suggested advice card Chompyy can carry out itself. Settings go in once no
+ * Claude Code session has run for 10 minutes; work cards run in the next away run (tonight's, with a bedtime).
+ * Habits and steps only you can take stay as they are, counted so the window can say so.
+ */
+export function fixForMe(board: BoardData, now: Date): { approved: Card[]; needsYou: number } {
+  const open = board.cards.filter((c) => c.advice && (c.column === 'suggested' || c.column === 'later'));
+  const approved: Card[] = [];
+  for (const c of open) {
+    if (!SELF_LANES.has(c.advice!.lane)) continue;
+    if (c.advice!.lane === 'work') {
+      c.column = 'approved';
+      c.approvedAt = c.updatedAt = now.toISOString();
+    } else approveAdvice(c, now);
+    approved.push(c);
+  }
+  return { approved, needsYou: open.length - approved.length };
 }
 
 /** When a Claude Code session last wrote its transcript (ms), so settings never change under an open conversation. */

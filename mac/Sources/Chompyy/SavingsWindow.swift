@@ -23,6 +23,7 @@ struct SavingsData: Decodable {
         let bars: [Bar]?
         let verdict: String?
         let cardId: String?
+        let auto: Bool?
         var id: String { key }
     }
     struct Step: Decodable, Hashable { let at: String; let written: Double; let read: Double; let gapMin: Int; let cold: Bool }
@@ -32,6 +33,8 @@ struct SavingsData: Decodable {
     let fixable: Fixable
     let rows: [Row]
     let trace: Trace?
+    struct FixForMe: Decodable { let count: Int; let needsYou: Int }
+    let fixForMe: FixForMe?
 }
 
 /// A soft terracotta for the fixable slice: easy to spot, not alarming.
@@ -42,22 +45,27 @@ struct SavingsWindow: View {
     @State private var failed = false
     var body: some View {
         Group {
-            if let data { SavingsPage(data: data) }
+            if let data { SavingsPage(data: data, reload: { await load() }) }
             else if failed { Text("Couldn't read your savings. Try again in a minute.").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity) }
             else { VStack(spacing: 10) { ProgressView(); Text("Reading your conversations…").font(.callout).foregroundStyle(.secondary) }.frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
         .frame(minWidth: 620, minHeight: 560)
         .background(Brand.boardBackground)
-        .task {
-            // The last copy at once, then the fresh one (ViewCache).
-            let ok = await ViewCache.load(["savings", "--json"], as: SavingsData.self) { data = $0 }
-            if !ok { failed = true }
-        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        // The last copy at once, then the fresh one (ViewCache).
+        let ok = await ViewCache.load(["savings", "--json"], as: SavingsData.self) { data = $0 }
+        if !ok && data == nil { failed = true }
     }
 }
 
 struct SavingsPage: View {
     let data: SavingsData
+    var reload: (() async -> Void)? = nil
+    @State private var fixing = false
+    @State private var fixed: String? = nil
     /// Snapshots draw without the scroll view (ImageRenderer leaves it blank).
     var scrolls = true
     @State var open: String? = nil
@@ -73,6 +81,7 @@ struct SavingsPage: View {
             Text("Savings").font(.system(size: 26, weight: .bold, design: .rounded))
             WeekBar(week: data.week)
             tiles
+            fixBar
             VStack(alignment: .leading, spacing: 10) {
                 Text("What to fix, biggest first").font(.headline)
                 ForEach(data.rows) { row in
@@ -85,6 +94,33 @@ struct SavingsPage: View {
         .padding(24)
         .frame(maxWidth: 860, alignment: .leading)
         .frame(maxWidth: .infinity)
+    }
+
+    /// One button for everything Chompyy can fix itself; the rest is named as needing you.
+    @ViewBuilder private var fixBar: some View {
+        if let f = data.fixForMe, f.count > 0 || fixed != nil {
+            HStack(alignment: .center, spacing: 14) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(fixed ?? "Chompyy can fix \(f.count) of these for you").font(.callout.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                    Text("Settings go in once no Claude Code session has run for 10 minutes (tonight, if you're working), each with Undo. Code fixes run in tonight's away run.\(f.needsYou > 0 ? " \(f.needsYou) need you: habits and steps only you can take." : "")")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                if fixed == nil {
+                    Button(fixing ? "Fixing…" : "Fix \(f.count) for me") { Task { await fix() } }
+                        .buttonStyle(.borderedProminent).tint(Brand.doughEdge).disabled(fixing)
+                }
+            }
+            .panelTile(Brand.ok)
+        }
+    }
+
+    private func fix() async {
+        fixing = true
+        let r = try? await Task.detached(operation: { try CLI.run(["advise", "fix"]) }).value
+        fixing = false
+        fixed = r?.ok == true ? (r!.out.split(separator: "\n").first.map(String.init) ?? "Done.") : "Couldn't start the fixes. Try again in a minute."
+        await reload?()
     }
 
     private var tiles: some View {
@@ -203,7 +239,8 @@ struct SavingsRowView: View {
                             Text(row.title).font(.callout.weight(.semibold)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                             pill
                         }
-                        Text(costLine).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Text(costLine + (["to fix", "card waiting"].contains(row.status) ? (row.auto == true ? " · Chompyy can fix this" : " · needs you") : ""))
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 8)
                     if let bars = row.bars, !bars.isEmpty { MiniBars(bars: bars) }
@@ -239,6 +276,7 @@ struct SavingsRowView: View {
         case "worked": ("Worked", Brand.ok)
         case "applied": ("Fix in, measuring", Brand.doughEdge)
         case "card waiting": ("Card waiting", Brand.doughEdge)
+        case "queued": ("Going in soon", Brand.ok)
         case "not yet": ("Not yet", Brand.warn)
         case "worth knowing": ("Worth knowing", .gray)
         case "declined": ("You said no", .gray)
