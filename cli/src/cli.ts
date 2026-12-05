@@ -17,7 +17,8 @@ import { formatDuration, parseDuration } from './duration.js';
 import { budgetGate } from './gate.js';
 import { chompyyHome, homePath } from './home.js';
 import { loadSnapshot, saveSnapshot, statuslineSnapshot, statusLineText, statusText as baseStatusText, windowView, type Snapshot } from './quota.js';
-import { loadSamples } from './pacing.js';
+import { loadSamples, pacing } from './pacing.js';
+import { demonOffer } from './demon.js';
 import { cardsSince, formatReport, lastReportAt, markReported, morningLine, rateCard, readTaste, tasteCountLine } from './report.js';
 import { approvedText, changedFiles, diffCard, keepCard, overlaps, questionsOf, undoCard } from './review.js';
 import { recipeOf } from './recipe.js';
@@ -140,6 +141,7 @@ Taste (learned from what you keep, undo, edit and rate)
 Triggers (start away runs on their own; the budget gate still decides every card)
   chompyy triggers on|off       install or remove the macOS LaunchAgent that runs \`chompyy tick\` every 5 minutes
   chompyy triggers              what is set, and what the last tick decided
+  chompyy demon [on|off]        eat what's left of a window before it resets: run approved cards (on = every window)
   chompyy receipt [--json]      your week as a bake-sale receipt: cards baked, kept, burnt, tokens; safe to share
   chompyy bedtime <23:30|off>   run approved cards at bedtime (with the window that is left)
   chompyy last-hour <on|off>    run approved cards in the last hour before a 5-hour reset
@@ -1010,6 +1012,34 @@ async function main(argv: string[]): Promise<void> {
       console.log(`bedtime      ${c.bedtime ?? 'not set'}`);
       console.log(`missed reset ${c.missedReset ? 'on, approved cards run on the first tick after an unused reset' : 'off'}`);
       if (st.lastTickAt) console.log(`last tick    ${st.lastTickAt.slice(0, 16).replace('T', ' ')}: ${st.lastDecision ?? ''}`);
+      return;
+    }
+    case 'demon': {
+      // Demon mode: run approved cards in the last hour of a window that would otherwise reset unused.
+      const sub = args[0];
+      if (sub === 'on') {
+        setConfig('lastHourTrigger', true);
+        installAgent();
+        return console.log(`😈 Demon mode on: in the last hour before a reset, Chompyy eats what's left (with ≥${loadConfig().lastHourMinLeftPct}% left).`);
+      }
+      if (sub === 'off') {
+        setConfig('lastHourTrigger', false);
+        const c = loadConfig();
+        if (!c.bedtime && !c.missedReset) uninstallAgent();
+        return console.log('Demon mode off. Leftover windows just reset.');
+      }
+      if (sub) throw new Error('Usage: chompyy demon [on|off]');
+      await freshQuota();
+      const snap = loadSnapshot();
+      const config = loadConfig();
+      const offer = demonOffer(windowView(snap?.fiveHour, now), pacing(snap, loadSamples(), now, config.bedtime).fiveHourForecast,
+        loadBoard().cards.filter((c) => c.column === 'approved').length, awayRunning() !== null);
+      const auto = config.lastHourTrigger && agentInstalled();
+      if (values.json) return json({ offer, auto });
+      console.log(offer
+        ? `😈 ~${offer.unusedPct}% of this window resets unused. Eat it: chompyy away ${offer.duration} (${offer.cards} card${offer.cards === 1 ? '' : 's'} ready).`
+        : 'Nothing to eat right now: Chompyy offers in the last 90 minutes when 20% or more would go unused and a card is approved.');
+      console.log(`Every window: ${auto ? 'on' : 'off (chompyy demon on)'}`);
       return;
     }
     case 'bedtime': {

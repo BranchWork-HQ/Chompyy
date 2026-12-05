@@ -80,6 +80,10 @@ struct ChompyyApp: App {
             renderRecipeSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_DEMON"] {
+            renderDemonSheet(to: path)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_BAKERY"],
            let state = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_STATE"] {
             renderBakerySheet(to: path, state: state)
@@ -213,7 +217,7 @@ struct MenuPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
                 TimelineView(.periodic(from: .now, by: 20)) { tl in
-                    CookieView(left: store.fiveHourLeft, size: 64, mood: store.cookieMood, frost: store.frost(at: tl.date))
+                    CookieView(left: store.fiveHourLeft, size: 64, mood: store.cookieMood, frost: store.frost(at: tl.date), tempo: store.cookieTempo)
                 }
                 .frame(width: 64, height: 64)
                 // Click the cookie for the next flavor you've earned, with a little hop.
@@ -246,6 +250,11 @@ struct MenuPanel: View {
                          forecast: store.state?.quota.pacing?.week) {
                     store.showSuggest = true
                     openBoard()
+                }
+            }
+            if let demon = store.state?.demon, let offer = demon.offer {
+                DemonTile(offer: offer, auto: demon.auto, eat: { store.startAway(offer.duration) }) { on in
+                    Task { await store.act("demon", ["demon", on ? "on" : "off"]) }
                 }
             }
             GoingColdRows()
