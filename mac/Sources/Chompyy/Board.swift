@@ -494,13 +494,18 @@ struct CardTile: View {
                 .font(.body.weight(.medium))
                 .lineLimit(3)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: 6) {
-                Label(card.projectName, systemImage: "folder")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                status.layoutPriority(1)
+            // The project and the status side by side when both fit; otherwise the status goes on its own line,
+            // so neither gets cut off.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    project.fixedSize()
+                    Spacer(minLength: 4)
+                    status
+                }
+                VStack(alignment: .leading, spacing: 5) {
+                    status
+                    project.lineLimit(1).truncationMode(.middle).help(card.projectName)
+                }
             }
         }
         .padding(12)
@@ -515,6 +520,10 @@ struct CardTile: View {
         .overlay(alignment: .topTrailing) { if let d = DayOld.days(card) { DayOldTag(days: d).offset(x: 4, y: -9) } }
         .shadow(color: .black.opacity(0.06), radius: 3, y: 1)
         .contentShape(Rectangle())
+    }
+
+    private var project: some View {
+        Label(card.projectName, systemImage: "folder").font(.caption).foregroundStyle(.secondary)
     }
 
     @ViewBuilder private var status: some View {

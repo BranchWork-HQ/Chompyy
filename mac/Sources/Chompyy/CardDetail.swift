@@ -362,7 +362,7 @@ struct CardDetail: View {
                 ProgressView().controlSize(.small)
                 Text(card.picture == nil ? "Drawing the picture…" : "Redrawing the picture…").font(.caption).foregroundStyle(.secondary)
             } else if let err = card.pictureError {
-                Label("Couldn't draw the picture: \(err)", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Brand.warn).lineLimit(2)
+                Label("Couldn't draw the picture: \(err)", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Brand.warn).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
             } else if card.pictureStale == true {
                 Label("The blueprint changed since this was drawn", systemImage: "clock.arrow.circlepath").font(.caption).foregroundStyle(.secondary)
             }
@@ -506,7 +506,7 @@ struct CardDetail: View {
                 Spacer()
                 if let r = card.rating {
                     Label(recordedText(r), systemImage: "checkmark.seal.fill")
-                        .font(.caption).foregroundStyle(Brand.ok).lineLimit(2)
+                        .font(.caption).foregroundStyle(Brand.ok).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -694,7 +694,7 @@ struct WhereItWorks: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(label).font(.caption.weight(.semibold)).frame(width: 74, alignment: .leading)
             Text(path).font(.caption.monospaced()).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
-            Text("· \(note)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text("· \(note)").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 

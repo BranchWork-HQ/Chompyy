@@ -242,7 +242,7 @@ struct PullRequestsView: View {
                             .onTapGesture { if let u = URL(string: p.url) { openURL(u) } }
                             .help(p.url)
                         Text("\(p.title ?? "Title hidden") · \(String(p.at.prefix(10))) · \(p.total.requests) requests")
-                            .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                            .font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer()
                     Text("Conversation ›").font(.caption).foregroundStyle(Brand.doughEdge)

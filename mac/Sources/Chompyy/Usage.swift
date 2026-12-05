@@ -234,7 +234,7 @@ struct ConversationsView: View {
                         .foregroundStyle(Brand.doughEdge).frame(width: 16)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(c.private ? "Title hidden (a workspace you didn't tick)" : c.title ?? "Untitled conversation")
-                            .font(.callout).lineLimit(1)
+                            .font(.callout).lineLimit(2)
                             .foregroundStyle(c.private ? .secondary : .primary)
                         Text("\((c.workspace as NSString).lastPathComponent) · \(c.requests) request\(c.requests == 1 ? "" : "s") · \(String(c.start.prefix(10)))")
                             .font(.caption2).foregroundStyle(.secondary)
@@ -311,10 +311,11 @@ struct TraceSheet: View {
                                     Text("\(turn.i)").font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(width: 26, alignment: .trailing)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text((turn.promptKind == "pasted" && turn.prompt != nil ? "📋 " : "") + (turn.prompt ?? (turn.promptKind == "continued" ? "(continued)" : "(prompt hidden)")))
-                                            .font(.callout).lineLimit(1)
+                                            .font(.callout).lineLimit(2)
                                             .foregroundStyle(turn.prompt == nil ? .secondary : .primary)
+                                            .help(turn.prompt ?? "")
                                         Text("\(turn.requests.count) requests · context \(UsageFormat.tokens(turn.contextPeak))\(turn.compactedBefore ? " · after a compaction" : "") · \(toolSummary(turn))")
-                                            .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                            .font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                                     }
                                     Spacer()
                                     Capsule().fill(Brand.doughEdge).frame(width: max(3, 90 * turn.costUsd / peak), height: 6)

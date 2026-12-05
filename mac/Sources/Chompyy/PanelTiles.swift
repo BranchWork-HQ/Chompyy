@@ -287,7 +287,7 @@ func renderProviderPanels(to path: String) {
         return MenuPanel().environmentObject(store).frame(width: 340, height: 470, alignment: .top).clipped()
             .background(Color(red: 0.13, green: 0.12, blue: 0.11)).environment(\.colorScheme, .dark)
     }
-    let renderer = ImageRenderer(content: HStack(alignment: .top, spacing: 12) { panel("antigravity"); panel("cursor") }.padding(12))
+    let renderer = ImageRenderer(content: HStack(alignment: .top, spacing: 12) { panel("claude"); panel("antigravity") }.padding(12))
     renderer.scale = 2
     if let tiff = renderer.nsImage?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
         try? png.write(to: URL(fileURLWithPath: path))

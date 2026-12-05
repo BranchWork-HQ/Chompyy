@@ -260,7 +260,7 @@ struct MenuPanel: View {
                         Text([l.displayName, l.limit?.plan].compactMap { $0 }.joined(separator: " ")).font(.caption).foregroundStyle(.tertiary)
                     } else if store.showingOther, let l = store.shownLimits {
                         Text(l.displayName).font(.title3.weight(.semibold))
-                        Text(l.limit?.note ?? "Reading its limits…").font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                        Text(l.limit?.note ?? "Reading its limits…").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     } else if store.showingOther, let a = store.shownAgent {
                         Text(a.displayName).font(.title3.weight(.semibold))
                         Text("No limits to read for this agent. Its tokens come from its own logs.")
@@ -277,14 +277,14 @@ struct MenuPanel: View {
                         }
                     } else if let five = store.shownFive, five.isFresh {
                         Text("100% left").font(.title2.weight(.semibold))
-                        Text(five.freshHint).font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                        Text(five.freshHint).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     } else if store.showingCodex {
                         Text("Window unknown").font(.title3.weight(.semibold))
-                        Text(store.codex?.note ?? "Reading Codex's limits…").font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                        Text(store.codex?.note ?? "Reading Codex's limits…").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     } else {
                         Text("Window unknown").font(.title3.weight(.semibold))
                         Text(store.state?.quota.note ?? store.error ?? "Reading quota…")
-                            .font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         if store.state?.quota.askKeychain == true { AllowKeychainButton() }
                     }
                     if store.showingCodex {
@@ -355,7 +355,7 @@ struct MenuPanel: View {
                         HStack {
                             Image(systemName: card.hasQuestions ? "questionmark.bubble.fill" : "eyes")
                                 .foregroundStyle(card.hasQuestions ? Brand.warn : Brand.doughEdge)
-                            Text(card.title).lineLimit(1)
+                            Text(card.title).lineLimit(2).multilineTextAlignment(.leading)
                             Spacer()
                             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                         }
