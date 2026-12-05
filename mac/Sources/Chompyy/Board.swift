@@ -769,7 +769,11 @@ struct ParkIdeaPopover: View {
     @Binding var open: Bool
     // The draft lives in UserDefaults, not @State, so a stray click that closes the popover
     // doesn't throw away what you typed. It is cleared only after "Park it" succeeds.
-    @AppStorage("parkDraft") private var idea = ""
+    @AppStorage("parkDraft") private var savedDraft = ""
+    // What's in the box. Local @State, not the @AppStorage draft: bound straight to @AppStorage, the field
+    // stopped passing on keystrokes partway through a sentence, so Park it saved "wonder if the usage tab can"
+    // while the box showed the whole idea (Dec 5). The draft is copied to @AppStorage on every change.
+    @State private var idea = ""
     @AppStorage("lastProject") private var project = ""
     @State private var projects: [Project] = []
     @FocusState private var ideaFocused: Bool
@@ -807,14 +811,14 @@ struct ParkIdeaPopover: View {
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
                 Spacer()
-                Button("Cancel") { idea = ""; open = false }
+                Button("Cancel") { idea = ""; savedDraft = ""; open = false }
                     .keyboardShortcut(.cancelAction)
                 Button("Park it") {
                     let text = idea
                     open = false
                     Task {
                         // Keep the draft if parking failed, or if a new one was typed meanwhile.
-                        if await store.act("later", ["later", text], cwd: project), idea == text { idea = "" }
+                        if await store.act("later", ["later", text], cwd: project), savedDraft == text { savedDraft = ""; idea = "" }
                     }
                 }
                 // ⌘↩, not plain Return: Return mid-sentence parked "wonder if the", "after" and "i don'"
@@ -825,7 +829,8 @@ struct ParkIdeaPopover: View {
         }
         .padding(16)
         .frame(width: 380)
-        .onAppear { ideaFocused = true }
+        .onAppear { idea = savedDraft; ideaFocused = true }
+        .onChange(of: idea) { _, now in savedDraft = now }
         .task { await loadProjects() }
     }
 
