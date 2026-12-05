@@ -781,10 +781,7 @@ struct ParkIdeaPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Park an idea for later").font(.headline)
-            TextField("e.g. add a CONTRIBUTING.md with 3 rules", text: $idea, axis: .vertical)
-                .lineLimit(3...14)
-                .textFieldStyle(.roundedBorder)
-                .focused($ideaFocused)
+            ideaBox
             HStack(spacing: 8) {
                 Text("Project").font(.caption.weight(.semibold))
                 Menu {
@@ -832,6 +829,48 @@ struct ParkIdeaPopover: View {
         .onAppear { idea = savedDraft; ideaFocused = true }
         .onChange(of: idea) { _, now in savedDraft = now }
         .task { await loadProjects() }
+    }
+
+    /// The idea field. It starts 3 lines tall, grows with what you type up to 12 lines, then scrolls inside.
+    /// A TextField with `.lineLimit(3...14)` stopped growing at 3 lines inside the popover (#58), so the
+    /// height comes from a hidden copy of the text: a plain Text sizes itself to its lines, capped at 12,
+    /// and the editor fills that space. The popover follows the box's size, so the buttons never clip.
+    private var ideaBox: some View {
+        Text(Self.sizingText(idea))
+            .font(.body)
+            .lineLimit(Self.maxIdeaLines)
+            .padding(.horizontal, 5) // the editor's own line padding, so both wrap at the same width
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .hidden()
+            .overlay(alignment: .topLeading) {
+                TextEditor(text: $idea)
+                    .font(.body)
+                    .scrollContentBackground(.hidden)
+                    .focused($ideaFocused)
+                    .accessibilityLabel("Idea")
+            }
+            .overlay(alignment: .topLeading) {
+                if idea.isEmpty {
+                    Text("e.g. add a CONTRIBUTING.md with 3 rules")
+                        .font(.body)
+                        .foregroundStyle(.tertiary)
+                        .padding(.horizontal, 5)
+                        .allowsHitTesting(false)
+                }
+            }
+            .padding(6)
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
+    }
+
+    static let minIdeaLines = 3
+    static let maxIdeaLines = 12
+
+    /// The text the hidden sizer lays out: the idea plus one spare line for the cursor, padded to 3 lines.
+    static func sizingText(_ idea: String) -> String {
+        var text = idea + "\n "
+        while text.components(separatedBy: "\n").count < minIdeaLines { text += "\n " }
+        return text
     }
 
     /// Recent projects from Claude Code history, past cards and the usual code folders (`chompyy projects`).
