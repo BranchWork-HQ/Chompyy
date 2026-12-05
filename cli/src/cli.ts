@@ -55,7 +55,7 @@ import { byKind, compactTokens, compare, formatExtras, formatUsage, loadLedger, 
 import { formatTrace, traceSession } from './trace.js';
 import { homedir } from 'node:os';
 import { clashOf, refreshCard, refreshGate, refreshClashing, withRefreshLock, type RefreshDeps } from './refresh.js';
-import { adviseText, applyDue, approveAdvice, droppedKeys, runAdvise, undoAdvice } from './advice.js';
+import { adviceFrom, adviseText, applyDue, approveAdvice, droppedKeys, fixForMe, runAdvise, SELF_LANES, undoAdvice } from './advice.js';
 import { daytimeFile, daytimeState, setDaytime } from './daytime.js';
 import { checkWorked, isNewCheck, measurable, newCheckDays, nudgeProofText, savedSoFar, shareText, workedText } from './didwork.js';
 import { addSuggested, suggestTasks, suggestText } from './suggest.js';
@@ -682,7 +682,7 @@ async function main(argv: string[]): Promise<void> {
       const r = await detectFull({ now });
       const cards = loadBoard().cards;
       const { total } = savedSoFar(cards.filter((c) => c.advice), now, { on: nudgeInstalled() || loadNudges().length > 0 });
-      const view = savingsView({ label, detect: r, cards, saved: total ? { tokens: total.tokens, since: total.since, line: total.line } : null, scan: scan({ days: 14, now }), now, dropped: droppedKeys() });
+      const view = savingsView({ label, detect: r, cards, saved: total ? { tokens: total.tokens, since: total.since, line: total.line } : null, scan: scan({ days: 14, now }), now, dropped: droppedKeys(), autoKeys: new Set(adviceFrom(r, { nudgeOn: nudgeInstalled() }).filter((d) => SELF_LANES.has(d.advice.lane)).map((d) => d.advice.key)) });
       if (values.json) return json(view);
       console.log(`This week: ${compactTokens(view.week.tokens)} tokens, ${view.week.parts.filter((p) => p.fixable).map((p) => `${compactTokens(p.tokens)} resent for nothing`).join('') || 'nothing resent'}.`);
       if (view.saved) console.log(view.saved.line);
@@ -1335,6 +1335,19 @@ async function main(argv: string[]): Promise<void> {
         return console.log(lines.length ? lines.join('\n') : 'Nothing waiting to be applied.');
       }
       const found = await detectFull({ now });
+      if (args[0] === 'fix') {
+        // "Fix these for me" (Savings window): cards for every finding, then approve what Chompyy can do itself.
+        updateBoard((b) => runAdvise(b, now, found));
+        const res = updateBoard((b) => fixForMe(b, now));
+        const applied = updateBoard((b) => applyDue(b, now));
+        if (values.json) return json({ approved: res.approved.map((c) => ({ id: c.id, title: c.title, lane: c.advice!.lane })), needsYou: res.needsYou, applied });
+        if (!res.approved.length) return console.log(`Nothing Chompyy can fix by itself right now.${res.needsYou ? ` ${res.needsYou} need you: habits and steps only you can take.` : ''}`);
+        console.log(`Fixing ${res.approved.length}:`);
+        for (const c of res.approved) console.log(`  #${c.id} ${c.title} · ${c.advice!.lane === 'work' ? 'runs in the next away run' : 'settings, once no session has run for 10 min (Undo any time)'}`);
+        for (const line of applied) console.log(`   ${line}`);
+        if (res.needsYou) console.log(`${res.needsYou} need you: habits and steps only you can take.`);
+        return;
+      }
       const res = updateBoard((b) => runAdvise(b, now, found));
       if (values.json) return json({ added: res.added.map((c) => c.id), updated: res.updated.map((c) => c.id), skipped: res.skipped });
       return console.log(adviseText(res));
