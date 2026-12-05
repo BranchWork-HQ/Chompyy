@@ -17,7 +17,8 @@ import { formatDuration, parseDuration } from './duration.js';
 import { budgetGate } from './gate.js';
 import { chompyyHome, homePath } from './home.js';
 import { loadSnapshot, saveSnapshot, statuslineSnapshot, statusLineText, statusText as baseStatusText, windowView, type Snapshot } from './quota.js';
-import { loadSamples } from './pacing.js';
+import { loadSamples, pacing } from './pacing.js';
+import { demonOffer } from './demon.js';
 import { cardsSince, formatReport, lastReportAt, markReported, morningLine, rateCard, readTaste, tasteCountLine } from './report.js';
 import { approvedText, changedFiles, diffCard, keepCard, overlaps, questionsOf, undoCard } from './review.js';
 import { recipeOf } from './recipe.js';
@@ -33,6 +34,7 @@ import { buildDigest, historyRetention, scanHistory } from './history.js';
 import { acceptColdStart, forgetColdStart, formatColdStart, loadColdStart, runColdStart } from './coldstart.js';
 import { keepHistory } from './claudesettings.js';
 import { blueprintHash, drawPicture } from './picture.js';
+import { receipt, receiptText } from './receipt.js';
 import { costRange, formatCostRange, readRuns, tasteEffect, tasteEffectLine, trendLines } from './costs.js';
 import {
   answerPreference, distill, distillDue, formatPrefs, formatQuestion, formatWhy, getPref, learnedCount, loadStore, nextQuestion,
@@ -140,6 +142,8 @@ Triggers (start away runs on their own; the budget gate still decides every card
   chompyy triggers on|off       install or remove the macOS LaunchAgent that runs \`chompyy tick\` every 5 minutes
   chompyy triggers              what is set, and what the last tick decided
   chompyy nightcap [on [23:30]|skip|unskip]   tonight's bedtime run: turn it on, or skip tonight
+  chompyy demon [on|off]        eat what's left of a window before it resets: run approved cards (on = every window)
+  chompyy receipt [--json]      your week as a bake-sale receipt: cards baked, kept, burnt, tokens; safe to share
   chompyy bedtime <23:30|off>   run approved cards at bedtime (with the window that is left)
   chompyy last-hour <on|off>    run approved cards in the last hour before a 5-hour reset
   chompyy missed-reset <on|off> run approved cards on the first tick after a reset nothing used (default off)
@@ -1041,6 +1045,34 @@ async function main(argv: string[]): Promise<void> {
         skipped: `Skipping tonight. Back on: chompyy nightcap unskip`, running: 'Running your cards. Sleep well.' }[cap.phase];
       return console.log(`🌙 ${line}`);
     }
+    case 'demon': {
+      // Demon mode: run approved cards in the last hour of a window that would otherwise reset unused.
+      const sub = args[0];
+      if (sub === 'on') {
+        setConfig('lastHourTrigger', true);
+        installAgent();
+        return console.log(`😈 Demon mode on: in the last hour before a reset, Chompyy eats what's left (with ≥${loadConfig().lastHourMinLeftPct}% left).`);
+      }
+      if (sub === 'off') {
+        setConfig('lastHourTrigger', false);
+        const c = loadConfig();
+        if (!c.bedtime && !c.missedReset) uninstallAgent();
+        return console.log('Demon mode off. Leftover windows just reset.');
+      }
+      if (sub) throw new Error('Usage: chompyy demon [on|off]');
+      await freshQuota();
+      const snap = loadSnapshot();
+      const config = loadConfig();
+      const offer = demonOffer(windowView(snap?.fiveHour, now), pacing(snap, loadSamples(), now, config.bedtime).fiveHourForecast,
+        loadBoard().cards.filter((c) => c.column === 'approved').length, awayRunning() !== null);
+      const auto = config.lastHourTrigger && agentInstalled();
+      if (values.json) return json({ offer, auto });
+      console.log(offer
+        ? `😈 ~${offer.unusedPct}% of this window resets unused. Eat it: chompyy away ${offer.duration} (${offer.cards} card${offer.cards === 1 ? '' : 's'} ready).`
+        : 'Nothing to eat right now: Chompyy offers in the last 90 minutes when 20% or more would go unused and a card is approved.');
+      console.log(`Every window: ${auto ? 'on' : 'off (chompyy demon on)'}`);
+      return;
+    }
     case 'bedtime': {
       const v = need(args[0], 'chompyy bedtime <23:30|off>');
       if (v === 'off') {
@@ -1148,6 +1180,17 @@ async function main(argv: string[]): Promise<void> {
       const res = updateBoard((b) => runAdvise(b, now));
       if (values.json) return json({ added: res.added.map((c) => c.id), updated: res.updated.map((c) => c.id), skipped: res.skipped });
       return console.log(adviseText(res));
+    }
+    case 'receipt': {
+      // The Sunday bake-sale receipt: the week in counts, tokens and dollars, safe to share (no names).
+      let resent: { thisWeek: number; lastWeek: number } | null = null;
+      try {
+        const i = impact();
+        resent = { thisWeek: i.thisWeek.tokens, lastWeek: i.lastWeek.tokens };
+      } catch {}
+      const r = receipt(readRuns(), loadBoard().cards, resent, now);
+      if (values.json) return json(r);
+      return console.log(receiptText(r));
     }
     case 'worked': {
       // The detective, step 5: each applied/tried advice card against the check it registered (didwork.ts).

@@ -84,6 +84,20 @@ struct ChompyyApp: App {
             renderNightcapSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_DEMON"] {
+            renderDemonSheet(to: path)
+            exit(0)
+        }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_BAKERY"],
+           let state = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_STATE"] {
+            renderBakerySheet(to: path, state: state)
+            exit(0)
+        }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_RECEIPT"],
+           let json = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_STATE"] {
+            renderReceiptSheet(to: path, json: json)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_JAR"] {
             renderJarSheet(to: path)
             exit(0)
@@ -244,6 +258,11 @@ struct MenuPanel: View {
             }
             if let cap = store.state?.nightcap {
                 NightcapRow(cap: cap) { args in Task { await store.act("nightcap", args) } }
+            }
+            if let demon = store.state?.demon, let offer = demon.offer {
+                DemonTile(offer: offer, auto: demon.auto, eat: { store.startAway(offer.duration) }) { on in
+                    Task { await store.act("demon", ["demon", on ? "on" : "off"]) }
+                }
             }
             GoingColdRows()
             if let i = store.nudgeImpact, i.total != nil || i.on { SavedTile(impact: i, openRanks: openRanks) }
