@@ -583,6 +583,7 @@ struct BoardSidebar: View {
     @Binding var showFeedback: Bool
     @Binding var showColdStart: Bool
     @State private var parking = false
+    @State private var showReceipt = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -611,6 +612,8 @@ struct BoardSidebar: View {
                      help: "Copy what worked to paste on the tester issue (#24). No project, skill or file names in it.") {
                     Task { await store.copyShare() }
                 }
+                item("Bake-sale receipt", "scroll", help: "Your week as a shop receipt: cards baked, kept and burnt, tokens and their value. Safe to share.") { showReceipt = true }
+                    .popover(isPresented: $showReceipt, arrowEdge: .trailing) { ReceiptSheet() }
             }
             group("Away") {
                 AwayMenu().menuStyle(.borderlessButton).fixedSize()
