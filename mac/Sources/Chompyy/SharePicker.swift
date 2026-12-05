@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// "Share a picture": the six pictures in one place (they were six sidebar rows). Pick one to see it with Copy picture;
+/// "Bake a picture": the six pictures in one place (they were six sidebar rows). Pick one to see it with Copy picture;
 /// Back returns to the list. Each shows counts, tokens and dollars, never project or card names.
 struct SharePicker: View {
     @EnvironmentObject var store: Store
-    @State private var picked: Picture?
+    /// Held by the sidebar, so a click outside a picture can go back to the list instead of closing.
+    @Binding var picked: Picture?
 
     enum Picture: String, CaseIterable, Identifiable {
         case receipt, menu, recap, label, stamps, certificate
@@ -51,7 +52,8 @@ struct SharePicker: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Share a picture").font(.headline).padding(.bottom, 4)
+                Text("Bake a picture").font(.headline)
+                Text("Pick one to share: copy it, paste it anywhere.").font(.caption).foregroundStyle(.secondary).padding(.bottom, 4)
                 ForEach(Picture.allCases) { p in
                     Button { picked = p } label: {
                         HStack(alignment: .top, spacing: 10) {

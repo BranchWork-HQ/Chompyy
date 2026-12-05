@@ -4,7 +4,7 @@ import SwiftUI
 // MIT, idea only). Data: `chompyy usage --json --app --period <p>` (cli/src/usage.ts).
 
 enum UsageSection: String, CaseIterable, Identifiable {
-    case overview, conversations, prs, projects, optimize
+    case overview, conversations, prs, projects
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -12,7 +12,6 @@ enum UsageSection: String, CaseIterable, Identifiable {
         case .conversations: "Conversations"
         case .prs: "Pull requests"
         case .projects: "Projects & models"
-        case .optimize: "Optimize"
         }
     }
     var icon: String {
@@ -21,7 +20,6 @@ enum UsageSection: String, CaseIterable, Identifiable {
         case .conversations: "bubble.left.and.text.bubble.right"
         case .prs: "arrow.triangle.pull"
         case .projects: "folder"
-        case .optimize: "wand.and.stars"
         }
     }
 }
@@ -100,8 +98,6 @@ struct UsagePage: View {
             PullRequestsView(prs: view?.prs ?? [], metric: metric)
         case .projects:
             ProjectsView(week: view?.asWeek ?? usage.week, metric: metric)
-        case .optimize:
-            OptimizePlaceholder()
         }
     }
 }
@@ -263,11 +259,3 @@ struct PullRequestsView: View {
     }
 }
 
-struct OptimizePlaceholder: View {
-    var body: some View {
-        UsageCard(title: "Coming next: chompyy detect") {
-            Text("The rulebook's findings on your real sessions: files re-read for nothing, oversized command output, cache misses, heavy startup context. Each with what it cost, whether that number is measured or estimated, and the turn where it happened.")
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}

@@ -623,6 +623,16 @@ struct BoardSidebar: View {
     @Binding var showColdStart: Bool
     @State private var parking = false
     @State private var showShare = false
+    @State private var sharePicked: SharePicker.Picture?
+    /// Clicking outside a picture goes back one step to the list (the popover reopens on it); outside the list closes.
+    private var sharePopover: Binding<Bool> {
+        Binding(get: { showShare }, set: { open in
+            guard !open, sharePicked != nil else { showShare = open; return }
+            showShare = false
+            sharePicked = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { showShare = true }
+        })
+    }
     /// Narrow window: icons only (each keeps its tooltip), so the columns get the room.
     @Environment(\.boardCompact) private var compact
 
@@ -650,8 +660,8 @@ struct BoardSidebar: View {
             }
             // Pictures to share, each with Copy picture: counts, tokens and dollars, never project or card names.
             group("Share") {
-                item("Share a picture", "photo.on.rectangle", help: "Six pictures of your Chompyy numbers to paste anywhere: receipt, chalkboard, recap, nutrition label, stamp card, certificate") { showShare = true }
-                    .popover(isPresented: $showShare, arrowEdge: .trailing) { SharePicker().environmentObject(store) }
+                item("Bake a picture", "photo.on.rectangle", help: "Six pictures of your Chompyy numbers to share anywhere: receipt, chalkboard, recap, nutrition label, stamp card, certificate. Numbers only, no names") { showShare = true }
+                    .popover(isPresented: sharePopover, arrowEdge: .trailing) { SharePicker(picked: $sharePicked).environmentObject(store) }
             }
             group("Away") {
                 AwayMenu().menuStyle(.borderlessButton).labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon)).fixedSize()
