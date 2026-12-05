@@ -102,6 +102,10 @@ struct ChompyyApp: App {
             renderAgentTabsSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_PROOF"] {
+            renderProofSheet(to: path)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_JAR"] {
             renderJarSheet(to: path)
             exit(0)

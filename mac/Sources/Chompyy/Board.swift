@@ -569,17 +569,17 @@ struct CardTile: View {
             if card.source == "history" && card.blueprint == nil && card.blueprintError == nil {
                 pill("From your history", "clock.arrow.circlepath", Brand.doughEdge)
             } else if card.blueprint != nil && !picturesOn {
-                pill("Ready", "doc.text", Brand.ok)
+                ProofPill(proof: .proofed)
             } else if card.blueprint != nil && card.pictureError != nil {
                 pill("Picture failed", "exclamationmark.triangle", Brand.warn)
             } else if card.blueprint != nil && card.picture != nil && card.pictureStale != true {
-                pill("Ready", "doc.text", Brand.ok)
+                ProofPill(proof: .proofed)
             } else if card.blueprint != nil {
-                pill("Drawing…", "scribble.variable", .secondary)
+                ProofPill(proof: .rising)
             } else if card.blueprintError != nil {
                 pill("Blueprint failed", "exclamationmark.triangle", Brand.warn)
             } else {
-                pill("Drafting…", "hourglass", .secondary)
+                ProofPill(proof: .mixed)
             }
         }
     }

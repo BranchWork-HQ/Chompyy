@@ -151,3 +151,87 @@ func renderBakerySheet(to path: String, state: String) {
         try? png.write(to: URL(fileURLWithPath: path))
     }
 }
+
+/// Proofing: a card's dough rises while Chompyy gets it ready. Drafting the blueprint = just mixed, drawing its
+/// picture = halfway risen, ready to approve = fully proofed. Still, not animated (only the main cookie moves).
+enum Proof: Int {
+    case mixed = 0, rising, proofed
+
+    var label: String {
+        switch self {
+        case .mixed: "Drafting…"
+        case .rising: "Drawing…"
+        case .proofed: "Ready"
+        }
+    }
+    var help: String {
+        switch self {
+        case .mixed: "Proofing: Chompyy is drafting the blueprint."
+        case .rising: "Proofing: the blueprint is ready, its picture is being drawn."
+        case .proofed: "Proofed: ready to approve."
+        }
+    }
+}
+
+/// A little bowl with dough that rises over its rim as the card proofs.
+struct DoughRise: View {
+    let proof: Proof
+    var size: CGFloat = 13
+
+    var body: some View {
+        let rise: CGFloat = [0.22, 0.42, 0.62][proof.rawValue]
+        let spread: CGFloat = [0.8, 0.95, 1.12][proof.rawValue]
+        ZStack(alignment: .bottom) {
+            // The dough: a soft dome sitting in the bowl, taller and spilling wider over the rim as it proofs.
+            Capsule()
+                .fill(Brand.dough)
+                .overlay(Capsule().strokeBorder(Brand.doughEdge.opacity(0.8), lineWidth: max(0.5, size * 0.03)))
+                .frame(width: size * spread, height: size * rise + size * 0.2)
+                .offset(y: -size * 0.24)
+            // The bowl, in front, hiding the dough's bottom.
+            UnevenRoundedRectangle(bottomLeadingRadius: size * 0.35, bottomTrailingRadius: size * 0.35)
+                .fill(Brand.chocolate)
+                .frame(width: size, height: size * 0.4)
+        }
+        .frame(width: size, height: size, alignment: .bottom)
+    }
+}
+
+/// The status pill for a card being proofed: the rising bowl and what's happening.
+struct ProofPill: View {
+    let proof: Proof
+
+    var body: some View {
+        let tint: Color = proof == .proofed ? Brand.ok : .secondary
+        HStack(spacing: 4) {
+            DoughRise(proof: proof, size: 11)
+            Text(proof.label)
+        }
+        .font(.caption2.weight(.medium))
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.horizontal, 7).padding(.vertical, 3)
+        .background(tint.opacity(0.13), in: Capsule())
+        .foregroundStyle(tint)
+        .help(proof.help)
+    }
+}
+
+/// CHOMPYY_RENDER_PROOF: the three proofing pills, big and at size, dark and light.
+@MainActor
+func renderProofSheet(to path: String) {
+    func sheet(_ scheme: ColorScheme) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 22) { ForEach([Proof.mixed, .rising, .proofed], id: \.self) { DoughRise(proof: $0, size: 48) } }
+            HStack(spacing: 8) { ForEach([Proof.mixed, .rising, .proofed], id: \.self) { ProofPill(proof: $0) } }
+        }
+        .padding(18)
+        .background(scheme == .dark ? Color(red: 0.22, green: 0.20, blue: 0.18) : .white)
+        .environment(\.colorScheme, scheme)
+    }
+    let renderer = ImageRenderer(content: HStack(spacing: 0) { sheet(.dark); sheet(.light) })
+    renderer.scale = 3
+    if let tiff = renderer.nsImage?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+        try? png.write(to: URL(fileURLWithPath: path))
+    }
+}
