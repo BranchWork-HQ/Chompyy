@@ -161,6 +161,7 @@ struct KitchenTimer: View {
     let until: Date
     var expect: Date? = nil
     var from: Int? = nil
+    var right: Card.Oven.Right? = nil
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { tl in
@@ -192,7 +193,8 @@ struct KitchenTimer: View {
         let t = { (d: Date) in d.formatted(date: .omitted, time: .shortened) }
         let latest = "Out by \(t(until)) at the latest (its time limit)."
         guard let expect else { return "In the oven since \(t(since)). \(latest) Not enough past runs to say when it usually comes out." }
-        return "In the oven since \(t(since)). Usually out by \(t(expect)), from \(from ?? 0) similar past run\((from ?? 0) == 1 ? "" : "s"). \(latest)"
+        let track = right.map { " Past estimates like this were right for \($0.hit) of the last \($0.of) runs." } ?? ""
+        return "In the oven since \(t(since)). Usually out by \(t(expect)), from \(from ?? 0) similar past run\((from ?? 0) == 1 ? "" : "s").\(track) \(latest)"
     }
 }
 

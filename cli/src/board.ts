@@ -151,7 +151,7 @@ export interface Card {
    * enforced, so exact) and when it usually comes out (the median of its most similar past runs, or all runs;
    * absent with fewer than 2), with how many runs that estimate is from.
    */
-  oven?: { since: string; until: string; expect?: string; from?: number };
+  oven?: { since: string; until: string; expect?: string; from?: number; right?: { hit: number; of: number } };
   approvedAt?: string;
   logPath?: string;
   run?: RunInfo;
