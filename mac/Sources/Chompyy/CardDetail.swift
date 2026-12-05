@@ -327,7 +327,7 @@ struct CardDetail: View {
             }
         }
         .padding(14)
-        .background(.background, in: RoundedRectangle(cornerRadius: 14))
+        .background(Brand.cardBackground, in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Brand.doughEdge.opacity(0.4)))
     }
 
