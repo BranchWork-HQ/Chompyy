@@ -12,9 +12,9 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
-Chompyy learns your taste, suggests the tasks you'd want done, and runs them while you're away, so tokens that would reset unused become work waiting for you when you're back. It's for Claude Code on a Pro, Max or Ultra plan, on a Mac.
+Chompyy finds what wastes tokens in your Claude Code setup and fixes it, then uses what's left: it learns your taste, suggests the tasks you'd want done, and runs them while you're away, so tokens that would reset unused become work waiting for you when you're back. It's for Claude Code on a Pro, Max or Ultra plan, on a Mac.
 
-**Try it:** `npm install -g chompyy && chompyy app`, or download **[Chompyy.dmg](https://github.com/BranchWork-HQ/Chompyy/releases/latest/download/Chompyy.dmg)**. The tester guide is **[TRY.md](TRY.md)**, and the project site is [branchwork-hq.github.io/Chompyy](https://branchwork-hq.github.io/Chompyy/).
+**Try it:** `npm install -g chompyy && chompyy app`, or download **[Chompyy.dmg](https://github.com/BranchWork-HQ/Chompyy/releases/latest/download/Chompyy.dmg)**. Only want the savings? **[TRY.md › Fastest](TRY.md#fastest-just-the-savings-no-terminal-no-node)** takes five minutes, no Terminal. The tester guide is **[TRY.md](TRY.md)**, and the project site is [branchwork-hq.github.io/Chompyy](https://branchwork-hq.github.io/Chompyy/).
 
 > **Early test version.** Expect rough edges. What would have made it a 5? Say so in [Results](https://github.com/BranchWork-HQ/Chompyy/discussions/78) or in a [tester report](https://github.com/BranchWork-HQ/Chompyy/issues/new?template=tester-report.yml).
 
@@ -26,9 +26,10 @@ Chompyy learns your taste, suggests the tasks you'd want done, and runs them whi
 | **Checks the work itself** | After each card, Chompyy runs your repo's tests on the card and on the main it started from, and tells you only what the card broke. A slow or flaky test doesn't count against the card. |
 | **You decide what lands** | Read what it did, see the change, then **Keep** or **Undo**. Kept cards merge into your branch on your Mac. **Send** gives each one its own pull request on GitHub, so you can merge or revert each card on its own. Changed your mind later? **Undo Keep** takes one kept card back, here or with a revert PR on GitHub. |
 | **Learns your taste** | Your ratings, keeps, undos and everyday sessions become rules in a `taste.md` you can read and edit. A rule needs evidence from more than one session, and Chompyy asks you before using it. |
-| **Finds what wastes tokens** | It reads your Claude Code sessions on your Mac and turns waste into cards you approve: skills and MCP tools that load every session but never get used, and conversations resumed after the cache went cold. |
+| **Finds what wastes tokens, and fixes it** | `chompyy detect` reads your sessions on your Mac (Claude Code, plus Codex and other agents) and runs Chompyy's checks next to codeburn's ~25: unused skills that load every session, returns after the cache went cold, failed tool calls, the same call three times in a row. The **Savings** window ranks each waste by cost. **Fix for me** applies what Chompyy can do itself: settings with Undo, code fixes in tonight's away run. |
+| **Says whether it worked** | A few days after a fix, `chompyy worked` counts again and calls it "worked" only at 70% of the promised saving. On our own Mac, tokens rewritten after cold returns fell from 4.9M to 2.3M over two weeks (Nov 26 → Dec 5). |
 | **Warns before a cold cache** | Live suggestions stop the first message after a long pause and price the cheaper options (`/compact`, `/clear`). The status line shows when the cache goes cold. |
-| **Shows your quota** | The menu bar cookie loses a bite for every ~1/8 of the 5-hour window used. Click it for what's left and the week against an even pace. |
+| **Shows your quota and your hours** | The menu bar cookie loses a bite for every ~1/8 of the 5-hour window used. Click it for what's left and the week against an even pace. **Usage → Week × hour** shows when you use Claude; your quiet stretch becomes the suggested bedtime for away runs. Limits for Codex, Gemini, Copilot and more appear once you allow each one. |
 
 ## How a day goes
 
@@ -49,7 +50,7 @@ Chompyy learns your taste, suggests the tasks you'd want done, and runs them whi
 - **Your code:** each card runs in its own copy (`~/.chompyy/worktrees/<id>`, branch `chompyy/<id>`). Nothing reaches your branch until you press Keep, and nothing reaches GitHub until you press Send and merge the PR.
 - **Sandboxed away runs:** no push, no publish, no network from the shell. The agent can't write your repo's `.git`; Chompyy makes the commit after it finishes.
 - **Only capacity you'd lose:** it waits for an active 5-hour window, stops when the window runs low, and never starts a new window just to draft.
-- **Your data stays on your Mac,** in `~/.chompyy/`. Quota is read with Claude Code's saved login only after you press **Allow**, and no message is sent.
+- **Your data stays on your Mac,** in `~/.chompyy/`. Quota is read with Claude Code's saved login only after you press **Allow**, and no message is sent. Other agents' limits use their own saved logins, read-only, each only once you allow it.
 
 Everything it reads, writes and asks first: [TRY.md › Before you install](TRY.md#before-you-install).
 
@@ -63,7 +64,7 @@ Everything it reads, writes and asks first: [TRY.md › Before you install](TRY.
 
 | Path | What's there |
 |---|---|
-| [cli/](cli/README.md) | The TypeScript CLI that does the work: board, blueprints, away runs, checks, Send, taste, live suggestions. Every command is listed there |
+| [cli/](cli/README.md) | The TypeScript CLI that does the work: detect, savings, board, blueprints, away runs, checks, Send, taste, live suggestions. Every command is listed there |
 | [mac/](mac/README.md) | The menu bar app and board window (Swift). It holds no logic; it runs `chompyy` commands |
 | [TRY.md](TRY.md) | The tester guide: install, first card, what it reads and writes, uninstall |
 | [FEATURES.md](FEATURES.md) | Every feature, built and planned, with status and build order |

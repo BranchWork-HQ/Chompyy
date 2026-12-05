@@ -16,9 +16,9 @@ Anything that breaks one of these promises:
 
 - **Away runs stay in the box.** No writes outside the card's folder and Chompyy's cache, no network from the shell, no web tools unless you turn on `awayWeb`, no reading files outside the card's folder.
 - **Nothing reaches your branch, or your repo's `.git`, until you press Keep.**
-- **Your Claude login is only used to read your quota**, and only after you allow it.
+- **Your Claude login, and any other agent's login you allow (Codex, Gemini, Copilot, …), is only read to show your quota**, only after you allow it, and never written back.
 - **The Mac app `chompyy app` installs is the one that was released**, checked before it opens.
-- **Nothing leaves your Mac** except Claude Code's own traffic and the quota check to Anthropic.
+- **Nothing leaves your Mac** except the agents' own traffic, the quota checks to the providers you allowed, and the pull requests you press Send for.
 
 ## Supported versions
 
