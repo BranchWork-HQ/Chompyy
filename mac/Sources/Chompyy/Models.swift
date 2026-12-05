@@ -44,11 +44,26 @@ struct CodexProvider: Decodable {
     /// Tokens and API value from Codex's logs (codeburn's parser). Older CLIs: none.
     let usage: Usage?
     struct Usage: Decodable {
-        struct Tally: Decodable { let tokens: Double; let costUsd: Double }
-        let today: Tally
-        let week: Tally
+        let today: AgentTally
+        let week: AgentTally
         let models: [String]
     }
+}
+
+struct AgentTally: Decodable { let tokens: Double; let costUsd: Double }
+
+/// `chompyy agents --json` (cli/src/agentusage.ts): every other coding agent used on this Mac in the last 90 days.
+struct AgentsFile: Decodable {
+    let agents: [AgentUsage]
+}
+struct AgentUsage: Decodable {
+    let name: String
+    let displayName: String
+    let today: AgentTally
+    let week: AgentTally
+    let month: AgentTally
+    let quarter: AgentTally
+    let models: [String]
 }
 
 

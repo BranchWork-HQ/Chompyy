@@ -26,6 +26,7 @@ import { CappedText, ClaudeRunner, claudeAvailable } from './runner.js';
 import { branchOf, commitLeftovers, gitRoot, planWorkspace, prepareWorkspace } from './workspace.js';
 import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea, nightcapNow, providersState, recordCliLocation, tasteState } from './appstate.js';
 import { codexInstalled, refreshCodexQuota } from './codexquota.js';
+import { refreshAgents } from './agentusage.js';
 import { detect, detectText } from './detect.js';
 import { allWindowEnds, archiveWindowEnds, premise, premiseText } from './premise.js';
 import { keychainAllowed, loadLiveState, refreshLiveQuota } from './livequota.js';
@@ -142,6 +143,7 @@ Taste (learned from what you keep, undo, edit and rate)
 Triggers (start away runs on their own; the budget gate still decides every card)
   chompyy triggers on|off       install or remove the macOS LaunchAgent that runs \`chompyy tick\` every 5 minutes
   chompyy triggers              what is set, and what the last tick decided
+  chompyy agents [--json]       every other coding agent on this Mac (Cursor, Copilot, Gemini, …): tokens and value
   chompyy codex [on|off] [--json]   Codex's limits and tokens beside Claude's (on = read its login, never change it)
   chompyy nightcap [on [23:30]|skip|unskip]   tonight's bedtime run: turn it on, or skip tonight
   chompyy demon [on|off]        eat what's left of a window before it resets: run approved cards (on = every window)
@@ -581,6 +583,18 @@ async function main(argv: string[]): Promise<void> {
       if (r) console.log(r.message);
       else if (loadConfig().quotaSource !== 'api') console.log('quotaSource is "statusline" in config.json; live reading is off.');
       console.log(statusText(loadSnapshot(), now));
+      return;
+    }
+    case 'agents': {
+      // Every other coding agent codeburn reads: tokens and API value this week and over 30 and 90 days.
+      const f = await refreshAgents({ force: Boolean(values.refresh) });
+      if (values.json) return json(f);
+      if (!f.agents.length) return console.log('No other agent used on this Mac in the last 90 days.');
+      const usd = (n: number) => `$${n.toFixed(2)}`;
+      for (const a of f.agents.slice(0, 5)) {
+        console.log(`${a.displayName}: ${compactTokens(a.week.tokens)} this week · ${compactTokens(a.month.tokens)} in 30 days · ${compactTokens(a.quarter.tokens)} in 90 days (${usd(a.quarter.costUsd)})`);
+      }
+      if (f.agents.length > 5) console.log(`…and ${f.agents.length - 5} more: chompyy agents --json`);
       return;
     }
     case 'codex': {

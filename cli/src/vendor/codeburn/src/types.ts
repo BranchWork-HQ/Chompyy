@@ -1,3 +1,4 @@
+// @ts-nocheck: codeburn type-checks this under its own tsconfig; Chompyy adds noUncheckedIndexedAccess (see UPSTREAM.md)
 import type { BillingMode } from './models.js'
 
 export const SPEEDS = ['standard', 'fast', 'flex', 'ultrafast'] as const

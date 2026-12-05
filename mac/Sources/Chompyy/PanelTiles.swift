@@ -278,38 +278,48 @@ func renderPanelTiles(to path: String) {
 @MainActor
 func renderProviderPanels(to path: String) {
     guard let r = try? CLI.run(["state"]), r.ok, let state = try? JSONDecoder().decode(AppState.self, from: Data(r.out.utf8)) else { return }
+    let agents = (try? CLI.run(["agents", "--json"])).flatMap { r in try? JSONDecoder().decode(AgentsFile.self, from: Data(r.out.utf8)) }?.agents ?? []
     func panel(_ provider: String) -> some View {
         let store = Store()
         store.state = state
+        store.agents = agents
         store.provider = provider
-        return MenuPanel().environmentObject(store).frame(width: 340, height: 330, alignment: .top).clipped()
+        return MenuPanel().environmentObject(store).frame(width: 340, height: 470, alignment: .top).clipped()
             .background(Color(red: 0.13, green: 0.12, blue: 0.11)).environment(\.colorScheme, .dark)
     }
-    let renderer = ImageRenderer(content: HStack(alignment: .top, spacing: 12) { panel("claude"); panel("codex") }.padding(12))
+    let renderer = ImageRenderer(content: HStack(alignment: .top, spacing: 12) { panel("claude"); panel("codex"); panel("cursor") }.padding(12))
     renderer.scale = 2
     if let tiff = renderer.nsImage?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
         try? png.write(to: URL(fileURLWithPath: path))
     }
 }
 
-/// The panel's Codex tokens, when Codex is picked: today and this week, with their API value.
-struct CodexTokensTile: View {
-    let usage: CodexProvider.Usage
+/// The panel's tokens for a picked agent other than Claude (Codex, Cursor, …): today, this week, the last 30 and 90 days,
+/// with their API value, from codeburn's reader for that agent.
+struct AgentTokensTile: View {
+    let title: String
+    let today: AgentTally
+    let week: AgentTally
+    var month: AgentTally? = nil
+    var quarter: AgentTally? = nil
+    var model: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Codex tokens").font(.headline)
+                Text("\(title) tokens").font(.headline)
                 Spacer()
-                if let model = usage.models.first { Text(model).font(.caption).foregroundStyle(.secondary) }
+                if let model { Text(model).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
             }
-            row("Today", usage.today)
-            row("This week", usage.week)
+            row("Today", today)
+            row("This week", week)
+            if let month { row("Last 30 days", month) }
+            if let quarter { row("Last 90 days", quarter) }
         }
         .panelTile()
     }
 
-    private func row(_ label: String, _ t: CodexProvider.Usage.Tally) -> some View {
+    private func row(_ label: String, _ t: AgentTally) -> some View {
         HStack {
             Text(label).foregroundStyle(.secondary)
             Spacer()

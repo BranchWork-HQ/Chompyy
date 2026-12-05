@@ -1,3 +1,4 @@
+// @ts-nocheck: codeburn type-checks this under its own tsconfig; Chompyy adds noUncheckedIndexedAccess (see UPSTREAM.md)
 import { readdir, stat } from 'fs/promises'
 import { createInterface } from 'readline'
 import { basename, join, resolve } from 'path'
@@ -435,7 +436,7 @@ function extractFirstJsonText(source: Buffer, cap = LARGE_TEXT_CAP): string {
       continue
     }
     if (ch === 0x22) break
-    chunks.push(ch!)
+    chunks.push(ch)
   }
   return Buffer.from(chunks).toString('utf-8')
 }

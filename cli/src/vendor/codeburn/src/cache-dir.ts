@@ -1,3 +1,4 @@
+// @ts-nocheck: codeburn type-checks this under its own tsconfig; Chompyy adds noUncheckedIndexedAccess (see UPSTREAM.md)
 import { readFile } from 'fs/promises'
 import { homedir } from 'os'
 import { join } from 'path'

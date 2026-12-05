@@ -1,3 +1,4 @@
+// @ts-nocheck: codeburn type-checks this under its own tsconfig; Chompyy adds noUncheckedIndexedAccess (see UPSTREAM.md)
 export type RawJsonFieldBounds = { keyStart: number; valueStart: number }
 
 /** Find a direct property in a JSON object without decoding its values. */

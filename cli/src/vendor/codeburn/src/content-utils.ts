@@ -1,3 +1,4 @@
+// @ts-nocheck: codeburn type-checks this under its own tsconfig; Chompyy adds noUncheckedIndexedAccess (see UPSTREAM.md)
 /// Normalize a message's `content` into an array of content blocks.
 ///
 /// Most agent session formats write `content` as an array of typed blocks

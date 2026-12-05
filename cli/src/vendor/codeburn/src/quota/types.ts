@@ -1,0 +1,29 @@
+// @ts-nocheck: codeburn type-checks this under its own tsconfig; Chompyy adds noUncheckedIndexedAccess (see UPSTREAM.md)
+export type QuotaWindow = {
+  label: string
+  percent: number
+  resetsAt: string | null
+}
+
+export type QuotaProvider = {
+  provider: 'claude' | 'codex' | 'gemini' | 'copilot' | 'antigravity' | 'kimi' | 'cursor' | 'zai' | 'zcode' | 'grok' | 'grokbot' | 'clinepass' | 'devin' | 'commandcode'
+  connection: 'connected' | 'disconnected' | 'accessDenied' | 'loading' | 'stale' | 'transientFailure' | 'terminalFailure'
+  primary: QuotaWindow | null
+  details: QuotaWindow[]
+  planLabel: string | null
+  footerLines: string[]
+  /** Set when the provider is in a 429 backoff window (rate limited by the
+   *  upstream quota endpoint), so the UI can say so honestly instead of the
+   *  generic "waiting" copy. */
+  rateLimited?: boolean
+  /** The stored login is past its expiry, so only signing in again can clear
+   *  the failure; waiting out a backoff never will. */
+  loginExpired?: boolean
+  /** Facts that belong in `codeburn quota` output, not only in a hover card:
+   *  a `footerLines` entry is a detail panel row, a note is printed under the
+   *  provider's windows in the table and carried in `--format json`. */
+  notes?: string[]
+}
+
+export type ProviderName = QuotaProvider['provider']
+
