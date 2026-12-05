@@ -518,6 +518,12 @@ struct CardTile: View {
     }
 
     @ViewBuilder private var status: some View {
+        if card.column == "running", let since = card.oven?.sinceDate, let until = card.oven?.untilDate {
+            KitchenTimer(since: since, until: until, expect: card.oven?.expectDate, from: card.oven?.from)
+        } else { otherStatus }
+    }
+
+    @ViewBuilder private var otherStatus: some View {
         if card.isAdvice, let a = card.advice, let r = a.result, r.verdict != "too-early" {
             switch r.verdict {
             case "worked": pill("It worked", "checkmark.seal.fill", Brand.ok)

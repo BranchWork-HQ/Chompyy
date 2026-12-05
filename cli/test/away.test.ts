@@ -55,6 +55,25 @@ const columns = () => Object.fromEntries(loadBoard().cards.map((c) => [c.id, c.c
 describe('away loop', () => {
   const home = useTempHome();
 
+  it('sets the oven timer while a card bakes (in, and the latest it comes out) and clears it after', async () => {
+    let during: { since: string; until: string } | undefined;
+    const { deps } = setup(home, { cards: 1, onRun: () => { during = loadBoard().cards[0]!.oven; } });
+    await away(60 * MIN, deps);
+    expect(during).toEqual({ since: NOW.toISOString(), until: new Date(NOW.getTime() + 30 * MIN).toISOString() });
+    expect(loadBoard().cards[0]!.oven).toBeUndefined();
+  });
+
+  it("estimates when a card comes out from past runs' typical time, never past its limit", async () => {
+    const ovens: ({ expect?: string; from?: number } | undefined)[] = [];
+    const { deps } = setup(home, { cards: 3, runMs: 6 * MIN, onRun: () => { ovens.push(loadBoard().cards.find((c) => c.column === 'running')!.oven); } });
+    await away(120 * MIN, deps);
+    expect(ovens[0]!.expect).toBeUndefined(); // no past runs yet
+    expect(ovens[1]!.expect).toBeUndefined(); // one isn't enough
+    expect(ovens[2]!.from).toBe(2);
+    const o = ovens[2] as { since: string; expect: string };
+    expect(Date.parse(o.expect) - Date.parse(o.since)).toBe(6 * MIN);
+  });
+
   it('runs approved cards in order and moves them to review with a log', async () => {
     const { deps, requests } = setup(home);
     const summary = await away(60 * MIN, deps);

@@ -146,6 +146,12 @@ export interface Card {
   noAutoDraft?: boolean;
   createdAt: string;
   updatedAt: string;
+  /**
+   * While it bakes (column running), the oven timer: when it went in, the latest it comes out (its time limit,
+   * enforced, so exact) and when it usually comes out (the median of its most similar past runs, or all runs;
+   * absent with fewer than 2), with how many runs that estimate is from.
+   */
+  oven?: { since: string; until: string; expect?: string; from?: number };
   approvedAt?: string;
   logPath?: string;
   run?: RunInfo;
@@ -432,6 +438,7 @@ export function recoverRunning(
     const ws = where(c);
     const startedAt = c.updatedAt || now.toISOString();
     c.column = 'review';
+    delete c.oven;
     c.updatedAt = now.toISOString();
     c.run = {
       status: 'error',
