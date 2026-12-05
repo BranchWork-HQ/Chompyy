@@ -90,14 +90,14 @@ struct BlueprintMap: View {
                 Text(md(text))
                     .font(.callout)
                     .foregroundStyle(.primary)
-                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let first {
                     Text(md("e.g. " + first))
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }

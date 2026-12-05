@@ -339,6 +339,18 @@ struct Card: Decodable, Identifiable, Hashable {
     let updatedAt: String
     let run: RunInfo?
     let outcome: String?
+    /// While it bakes: when it went in and the latest it comes out (its time limit). Older CLIs: none.
+    let oven: Oven?
+    struct Oven: Decodable {
+        let since: String
+        let until: String
+        /// When it usually comes out (median of similar past runs); nil with too few runs.
+        let expect: String?
+        let from: Int?
+        var expectDate: Date? { expect.flatMap { ISO8601DateFormatter.withFractions.date(from: $0) ?? ISO8601DateFormatter().date(from: $0) } }
+        var sinceDate: Date? { ISO8601DateFormatter.withFractions.date(from: since) ?? ISO8601DateFormatter().date(from: since) }
+        var untilDate: Date? { ISO8601DateFormatter.withFractions.date(from: until) ?? ISO8601DateFormatter().date(from: until) }
+    }
     /// Undone after it was kept: off your branch (dropped / reverted) or with a revert PR on GitHub.
     let unkept: Unkept?
     struct Unkept: Decodable { let how: String; let pr: Outbox.PR?; let closed: Int? }

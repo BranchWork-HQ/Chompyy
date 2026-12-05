@@ -96,7 +96,7 @@ struct FeedbackView: View {
                                 Text(date(s.at)).font(.caption).foregroundStyle(.secondary)
                             }
                             if let card = s.card {
-                                Text("#\(card) \(s.title ?? "")").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                Text("#\(card) \(s.title ?? "")").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                             }
                             if let a = s.accepted, let d = s.declined {
                                 Text("Kept \(a.taste.count + a.cards.count), left out \(d.taste.count + d.cards.count)").font(.caption).foregroundStyle(.secondary)
