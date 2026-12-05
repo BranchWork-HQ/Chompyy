@@ -251,7 +251,8 @@ export function adviceFrom(r: DetectResult, opts: { nudgeOn?: boolean; settings?
 }
 
 /** Keys you dropped (not ones that expired unseen): those never come back. */
-function droppedKeys(): Set<string> {
+/** Advice keys you dropped ("no, never"): never suggested again, and the Savings window says you declined them. */
+export function droppedKeys(): Set<string> {
   const path = homePath('archive.jsonl');
   const keys = new Set<string>();
   if (!existsSync(path)) return keys;

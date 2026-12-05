@@ -53,7 +53,7 @@ import { byKind, compactTokens, compare, formatExtras, formatUsage, loadLedger, 
 import { formatTrace, traceSession } from './trace.js';
 import { homedir } from 'node:os';
 import { clashOf, refreshCard, refreshGate, refreshClashing, withRefreshLock, type RefreshDeps } from './refresh.js';
-import { adviseText, applyDue, approveAdvice, runAdvise, undoAdvice } from './advice.js';
+import { adviseText, applyDue, approveAdvice, droppedKeys, runAdvise, undoAdvice } from './advice.js';
 import { daytimeFile, daytimeState, setDaytime } from './daytime.js';
 import { checkWorked, isNewCheck, measurable, newCheckDays, nudgeProofText, savedSoFar, shareText, workedText } from './didwork.js';
 import { addSuggested, suggestTasks, suggestText } from './suggest.js';
@@ -679,7 +679,7 @@ async function main(argv: string[]): Promise<void> {
       const r = await detectFull({ now });
       const cards = loadBoard().cards;
       const { total } = savedSoFar(cards.filter((c) => c.advice), now, { on: nudgeInstalled() || loadNudges().length > 0 });
-      const view = savingsView({ label, detect: r, cards, saved: total ? { tokens: total.tokens, since: total.since, line: total.line } : null, scan: scan({ days: 14, now }), now });
+      const view = savingsView({ label, detect: r, cards, saved: total ? { tokens: total.tokens, since: total.since, line: total.line } : null, scan: scan({ days: 14, now }), now, dropped: droppedKeys() });
       if (values.json) return json(view);
       console.log(`This week: ${compactTokens(view.week.tokens)} tokens, ${view.week.parts.filter((p) => p.fixable).map((p) => `${compactTokens(p.tokens)} resent for nothing`).join('') || 'nothing resent'}.`);
       if (view.saved) console.log(view.saved.line);

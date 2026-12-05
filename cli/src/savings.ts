@@ -15,7 +15,7 @@ export interface SavingsPart {
   fixable: boolean;
 }
 
-export type RowStatus = 'to fix' | 'card waiting' | 'applied' | 'worked' | 'not yet' | 'worth knowing';
+export type RowStatus = 'to fix' | 'card waiting' | 'applied' | 'worked' | 'not yet' | 'declined' | 'worth knowing';
 
 export interface SavingsRow {
   /** Matches an advice card's `advice.key` (or its prefix before ":"). */
@@ -61,8 +61,9 @@ export const keyOf = (f: Finding) => f.key ?? (f.source === 'codeburn' ? `cb:${f
 
 const STATUS: Record<string, RowStatus> = { worked: 'worked', short: 'not yet', 'no-change': 'not yet', worse: 'not yet' };
 
-function statusOf(card: Card | undefined, f: Finding): RowStatus {
+function statusOf(card: Card | undefined, f: Finding, declined: boolean): RowStatus {
   if (f.worthKnowing) return 'worth knowing';
+  if (!card && declined) return 'declined';
   if (!card?.advice) return 'to fix';
   const v = card.advice.result?.verdict;
   if (v && STATUS[v]) return STATUS[v]!;
@@ -86,7 +87,7 @@ export function weekParts(label: NutritionLabel): SavingsView['week'] {
   };
 }
 
-export function savingsRows(r: DetectResult, cards: Card[]): SavingsRow[] {
+export function savingsRows(r: DetectResult, cards: Card[], dropped: Set<string> = new Set()): SavingsRow[] {
   const advice = cards.filter((c) => c.advice).sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
   const rows = r.findings.map((f): SavingsRow => {
     const key = keyOf(f);
@@ -106,14 +107,15 @@ export function savingsRows(r: DetectResult, cards: Card[]): SavingsRow[] {
       ...(f.tokens !== undefined ? { tokens: f.tokens } : {}),
       basis: f.basis,
       source: f.source ?? 'chompyy',
-      status: statusOf(card, f),
+      status: statusOf(card, f, dropped.has(key) || [...dropped].some((d) => d.startsWith(`${key}:`))),
       ...(bars ? { bars } : {}),
       ...(res?.line ? { verdict: res.line } : {}),
       ...(card ? { cardId: card.id } : {}),
     };
   });
-  // Fixes first by tokens; worth-knowing at the end.
-  return rows.sort((a, b) => Number(a.status === 'worth knowing') - Number(b.status === 'worth knowing') || (b.tokens ?? -1) - (a.tokens ?? -1));
+  // Fixes first by tokens; then what you declined; worth-knowing at the end.
+  const tier = (x: SavingsRow) => (x.status === 'worth knowing' ? 2 : x.status === 'declined' ? 1 : 0);
+  return rows.sort((a, b) => tier(a) - tier(b) || (b.tokens ?? -1) - (a.tokens ?? -1));
 }
 
 /** The biggest cold return in the last 14 days, with up to 8 requests before it and 4 after. */
@@ -139,13 +141,13 @@ export function coldTrace(s: Scan, now: number): SavingsView['trace'] {
   };
 }
 
-export function savingsView(input: { label: NutritionLabel; detect: DetectResult; cards: Card[]; saved: SavingsView['saved']; scan?: Scan; now: Date }): SavingsView {
-  const rows = savingsRows(input.detect, input.cards);
+export function savingsView(input: { label: NutritionLabel; detect: DetectResult; cards: Card[]; saved: SavingsView['saved']; scan?: Scan; now: Date; dropped?: Set<string> }): SavingsView {
+  const rows = savingsRows(input.detect, input.cards, input.dropped);
   const trace = input.scan ? coldTrace(input.scan, input.now.getTime()) : undefined;
   return {
     week: weekParts(input.label),
     saved: input.saved,
-    fixable: { tokens: rows.filter((r) => r.status !== 'worth knowing' && r.status !== 'worked').reduce((a, r) => a + (r.tokens ?? 0), 0), days: input.detect.scanned.days },
+    fixable: { tokens: rows.filter((r) => !['worth knowing', 'worked', 'declined'].includes(r.status)).reduce((a, r) => a + (r.tokens ?? 0), 0), days: input.detect.scanned.days },
     rows,
     ...(trace ? { trace } : {}),
   };
