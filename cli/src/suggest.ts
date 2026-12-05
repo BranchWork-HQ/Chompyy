@@ -10,6 +10,7 @@ import { basename, join } from 'node:path';
 import { addCard, type BoardData, type Card } from './board.js';
 import type { Runner } from './runner.js';
 import { readTaste } from './taste.js';
+import { approveScore, reasonFor, type FeatureStat } from './approvals.js';
 import { exe } from './exe.js';
 
 export interface SuggestedTask {
@@ -155,22 +156,31 @@ function parseJson(text: string): unknown {
   }
 }
 
-export async function suggestTasks(repo: string, runner: Runner, opts: { model: string; cwd: string; existing: string[]; count?: number; issues?: { number: number; title: string }[] }): Promise<{ tasks: SuggestedTask[]; dropped: number }> {
+export async function suggestTasks(repo: string, runner: Runner, opts: { model: string; cwd: string; existing: string[]; count?: number; issues?: { number: number; title: string }[]; approvals?: string }): Promise<{ tasks: SuggestedTask[]; dropped: number }> {
   const count = opts.count ?? 5;
   const digest = repoDigest(repo, { existing: opts.existing, issues: opts.issues ?? openIssues(repo) });
-  const result = await runner.run({ prompt: suggestPrompt(digest.text, count), cwd: opts.cwd, model: opts.model, tools: '', timeoutMs: 240_000 });
+  const text = opts.approvals ? `${digest.text}\n\n${opts.approvals}` : digest.text;
+  const result = await runner.run({ prompt: suggestPrompt(text, count), cwd: opts.cwd, model: opts.model, tools: '', timeoutMs: 240_000 });
   if (result.timedOut) throw new Error('Suggesting tasks timed out. Try again.');
   if (result.exitCode !== 0) throw new Error(`claude exited with ${result.exitCode}: ${result.stderr.trim().slice(0, 300)}`);
   return validateTasks(parseJson(result.output), digest.sources, opts.existing, count);
 }
 
-/** The tasks as suggested cards in that repo, each saying where it came from. */
-export function addSuggested(board: BoardData, repo: string, tasks: SuggestedTask[], now: Date): Card[] {
-  return tasks.map((t) => {
+/**
+ * The tasks as suggested cards in that repo, each saying where it came from. With `stats` (approvals.ts), the ones
+ * you'd most likely approve go first, and the why says so ("you approved 9 of 10 chores").
+ */
+export function addSuggested(board: BoardData, repo: string, tasks: SuggestedTask[], now: Date, stats: FeatureStat[] = []): Card[] {
+  const why = (t: SuggestedTask) => `${t.kind === 'vision' ? 'Next step' : 'Chore'} from ${t.source} · ${t.size}${t.why ? `: ${t.why}` : ''}`;
+  const ranked = tasks
+    .map((t) => ({ t, card: { title: t.title, idea: t.idea, why: why(t), source: 'suggest' as const } }))
+    .map((x) => ({ ...x, score: approveScore(x.card, stats), reason: reasonFor(x.card, stats) }))
+    .sort((a, b) => b.score - a.score);
+  return ranked.map(({ t, card, reason }) => {
     const c = addCard(board, t.idea, repo, now, 'suggested');
     c.title = t.title;
     c.source = 'suggest';
-    c.why = `${t.kind === 'vision' ? 'Next step' : 'Chore'} from ${t.source} · ${t.size}${t.why ? `: ${t.why}` : ''}`;
+    c.why = card.why + (reason ? ` · ${reason}` : '');
     return c;
   });
 }
