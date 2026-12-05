@@ -106,10 +106,9 @@ struct StampCardSheet: View {
         }
         .padding(18)
         .task {
-            if let r = try? await Task.detached(operation: { try CLI.run(["stamps", "--json"]) }).value, r.ok {
-                card = try? JSONDecoder().decode(Stamps.self, from: Data(r.out.utf8))
-            }
-            if card == nil { failed = true }
+            // The last copy at once, then the fresh one (ViewCache).
+            let ok = await ViewCache.load(["stamps", "--json"], as: Stamps.self) { card = $0 }
+            if !ok { failed = true }
         }
     }
 

@@ -43,6 +43,7 @@ struct BoardView: View {
             if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_COLDSTART"] != nil { showColdStart = true }
             if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_FEEDBACK"] != nil { showFeedback = true }
             if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_USAGE"] != nil { openWindow(id: "usage") }
+            if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_SAVINGS"] != nil { openWindow(id: "savings") }
         }
         .frame(minWidth: 1000, minHeight: 560)
     }

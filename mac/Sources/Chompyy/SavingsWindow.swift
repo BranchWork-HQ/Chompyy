@@ -48,12 +48,10 @@ struct SavingsWindow: View {
         }
         .frame(minWidth: 620, minHeight: 560)
         .background(Brand.boardBackground)
-        .safeAreaInset(edge: .top, spacing: 0) { Awning(height: 12) }
         .task {
-            if let r = try? await Task.detached(operation: { try CLI.run(["savings", "--json"]) }).value, r.ok {
-                data = try? JSONDecoder().decode(SavingsData.self, from: Data(r.out.utf8))
-            }
-            if data == nil { failed = true }
+            // The last copy at once, then the fresh one (ViewCache).
+            let ok = await ViewCache.load(["savings", "--json"], as: SavingsData.self) { data = $0 }
+            if !ok { failed = true }
         }
     }
 }

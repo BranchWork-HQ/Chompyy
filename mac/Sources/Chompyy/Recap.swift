@@ -121,10 +121,9 @@ struct RecapSheet: View {
         }
         .padding(18)
         .task {
-            if let r = try? await Task.detached(operation: { try CLI.run(["recap", "--json"]) }).value, r.ok {
-                recap = try? JSONDecoder().decode(MonthRecap.self, from: Data(r.out.utf8))
-            }
-            if recap == nil { failed = true }
+            // The last copy at once, then the fresh one (ViewCache).
+            let ok = await ViewCache.load(["recap", "--json"], as: MonthRecap.self) { recap = $0 }
+            if !ok { failed = true }
         }
     }
 
