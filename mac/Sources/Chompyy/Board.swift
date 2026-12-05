@@ -625,6 +625,7 @@ struct BoardSidebar: View {
     @State private var showMenu = false
     @State private var showRecap = false
     @State private var showLabel = false
+    @State private var showStamps = false
     /// Narrow window: icons only (each keeps its tooltip), so the columns get the room.
     @Environment(\.boardCompact) private var compact
 
@@ -666,6 +667,8 @@ struct BoardSidebar: View {
                     .popover(isPresented: $showRecap, arrowEdge: .trailing) { RecapSheet() }
                 item("Nutrition label", "list.bullet.clipboard", help: "Your week as Nutrition Facts: cached reads, cache writes, tokens resent after a break. Safe to share.") { showLabel = true }
                     .popover(isPresented: $showLabel, arrowEdge: .trailing) { NutritionLabelSheet() }
+                item("Stamp card", "seal", help: "Your loyalty stamp card: one stamp per kept card, ten to a card. Safe to share.") { showStamps = true }
+                    .popover(isPresented: $showStamps, arrowEdge: .trailing) { StampCardSheet() }
             }
             group("Away") {
                 AwayMenu().menuStyle(.borderlessButton).labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon)).fixedSize()

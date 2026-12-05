@@ -27,6 +27,7 @@ import { branchOf, commitLeftovers, gitRoot, planWorkspace, prepareWorkspace } f
 import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea, nightcapNow, providersState, recordCliLocation, tasteState } from './appstate.js';
 import { codexInstalled, refreshCodexQuota } from './codexquota.js';
 import { refreshAgents } from './agentusage.js';
+import { stampCard } from './stamps.js';
 import { nutritionLabel } from './label.js';
 import { recap, recapMonth } from './recap.js';
 import { menuFrom } from './menu.js';
@@ -151,6 +152,7 @@ Triggers (start away runs on their own; the budget gate still decides every card
   chompyy recap [--month 2026-11] [--json]   your month on one shareable card: tokens, busiest day, cards baked
   chompyy menu [--json]         every agent you used in 30 days as a café chalkboard: tokens and value, safe to share
   chompyy label [--json]        your week as Nutrition Facts: cached reads, cache writes, resent tokens, output; shareable
+  chompyy stamps [--json]       your loyalty stamp card: one stamp per kept card, ten to a card; shareable
   chompyy agents [--json]       every other coding agent on this Mac (Cursor, Copilot, Gemini, …): tokens and value
   chompyy codex [on|off] [--json]   Codex's limits and tokens beside Claude's (on = read its login, never change it)
   chompyy nightcap [on [23:30]|skip|unskip]   tonight's bedtime run: turn it on, or skip tonight
@@ -662,6 +664,14 @@ async function main(argv: string[]): Promise<void> {
       console.log(`Nutrition Facts · ${compactTokens(l.tokens)} tokens over ${l.servings} conversations`);
       for (const x of l.lines) console.log(`  ${x.sub ? '  ' : ''}${x.name} (${x.kind})`.padEnd(38) + `${compactTokens(x.tokens).padStart(7)}  ${x.pct}%`);
       console.log(l.tip);
+      return;
+    }
+    case 'stamps': {
+      // The loyalty stamp card: one stamp per kept card, ten to a card. Safe to share (no titles).
+      const c = stampCard(loadBoard().cards);
+      if (values.json) return json(c);
+      console.log(`Stamp card: ${'●'.repeat(c.stamps.length)}${'○'.repeat(c.full ? 0 : c.toGo)} (${c.stamps.length}/10)`);
+      console.log(c.full ? `Card full! That's ${c.fullCards} full card${c.fullCards === 1 ? '' : 's'}: ${c.kept} kept in all.` : `${c.toGo} more kept card${c.toGo === 1 ? '' : 's'} to fill it · ${c.fullCards} full so far, ${c.kept} kept in all.`);
       return;
     }
     case 'agents': {
