@@ -52,13 +52,14 @@ describe('title', () => {
     expect(calls[0]).toMatchObject({ model: 'haiku', tools: '', cwd: '/tmp' });
   });
 
-  it('cuts a long reply to 10 words and 60 characters', async () => {
+  it('cuts a long reply to 10 whole words, never mid-word', async () => {
     const long = 'one two three four five six seven eight nine ten eleven twelve';
     const { runner } = fake(`Title: ${long}\nSome explanation the model added.`);
     expect(await draftTitle(parked, runner, { model: 'haiku', cwd: '/' })).toBe('one two three four five six seven eight nine ten');
-    const wide = cleanTitle('Supercalifragilistic expialidocious antidisestablishmentarianism pneumonoultramicroscopic words');
-    expect(wide.length).toBeLessThanOrEqual(60);
-    expect(wide.endsWith('…')).toBe(true);
+    // Card #54 was saved as "…from Later or Sugges…": the old 60-character cut split a word.
+    expect(cleanTitle('Auto-close kanban cards after approval from Later or Suggested columns'))
+      .toBe('Auto-close kanban cards after approval from Later or Suggested columns');
+    expect(cleanTitle('Supercalifragilistic expialidocious antidisestablishmentarianism words')).not.toContain('…');
   });
 
   it('a failed, timed-out, throwing or empty call keeps the old title', async () => {
