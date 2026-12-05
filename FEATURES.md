@@ -1,6 +1,6 @@
 # Chompyy features
 
-Everything Chompyy does or is planned to do, in one list to build from. Collected from the [spec](research/spec-token-utilization.md), the [research](research/atomic-knowledge.md), the shipped CLI ([`cli/`](cli/README.md)), issue #2, and the design conversations. Updated 2026-12-03 (after 0.4.7).
+Everything Chompyy does or is planned to do, in one list to build from. Collected from the [spec](research/spec-token-utilization.md), the [research](research/atomic-knowledge.md), the shipped CLI ([`cli/`](cli/README.md)), issue #2, and the design conversations. Updated 2026-12-05 (after 0.7.0).
 
 **Status:** ✅ built · 🔜 next · 📋 planned · 💭 idea (not decided)
 

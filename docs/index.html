@@ -113,6 +113,7 @@
 
   /* steps */
   .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; counter-reset: step; }
+  .steps.three { grid-template-columns: repeat(3, 1fr); }
   .step { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 22px; position: relative; }
   .step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #241509; font-weight: 700; margin-bottom: 18px; }
   .step p { margin-top: 10px; color: var(--muted); font-size: 15px; }
@@ -125,6 +126,8 @@
 
   /* install */
   .install { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+  .install > *, .split > * { min-width: 0; }
+  .install pre { overflow-x: auto; }
   pre { margin: 0; background: #0f0d0c; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; overflow-x: auto; font: 500 15px/1.75 ui-monospace, SFMono-Regular, Menlo, monospace; color: #f2e6d6; }
   pre .c { color: var(--dim); }
   ul.reqs { margin: 18px 0 0; padding: 0; list-style: none; }
@@ -216,13 +219,13 @@
   }
   @media (max-width: 900px) {
     .split, .install { grid-template-columns: 1fr; gap: 32px; }
-    .steps { grid-template-columns: 1fr 1fr; }
+    .steps, .steps.three { grid-template-columns: 1fr 1fr; }
     .features { grid-template-columns: 1fr; }
     .nav-links a:not(.btn) { display: none; }
   }
   @media (max-width: 560px) {
     .wrap { padding: 0 16px; }
-    .steps { grid-template-columns: 1fr; }
+    .steps, .steps.three { grid-template-columns: 1fr; }
     .hero { padding-top: 56px; }
     section { padding: 64px 0; }
   }
@@ -311,6 +314,21 @@
       <div class="step reveal"><h3>Read the blueprint</h3><p>Chompyy drafts the plan as a picture first: the goal, what changes, what it won't touch, how it checks itself.</p></div>
       <div class="step reveal"><h3>Step away</h3><p>Press I'm away, or set a bedtime. Approved cards run one at a time inside the window you have left.</p></div>
       <div class="step reveal"><h3>Keep or undo</h3><p>Come back to a review column. See the change, keep it into your branch or throw it away, and rate it.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="save" style="padding-top:0">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow">Spend less, too</p>
+      <h2 style="margin-top:12px">Find the waste. Fix it. Check it worked.</h2>
+      <p>Chompyy reads your Claude Code sessions on your Mac. Nothing leaves it.</p>
+    </div>
+    <div class="steps three">
+      <div class="step reveal"><h3>See where tokens go</h3><p>Every waste ranked by what it costs you: skills that load but never run, coming back after the cache expired, failed tool calls.</p></div>
+      <div class="step reveal"><h3>Fix for me</h3><p>Chompyy applies what it can itself: settings with Undo, code fixes in tonight's away run. Habits get a live nudge at the moment it matters.</p></div>
+      <div class="step reveal"><h3>Did it work?</h3><p>A few days later it counts again. On our own Mac, tokens rewritten after cold returns fell from 4.9M to 2.3M in two weeks.</p></div>
     </div>
   </div>
 </section>
