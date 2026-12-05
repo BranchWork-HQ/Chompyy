@@ -35,6 +35,7 @@ import { limitsState, READERS, refreshLimits } from './agentlimits.js';
 import { detect, detectFull, detectText, scan, type Finding } from './detect.js';
 import { savingsView } from './savings.js';
 import { punchcard } from './punchcard.js';
+import { approvalsPrompt, approvalStats, approvalsText, decisions, featureStats, loadArchive } from './approvals.js';
 import { allWindowEnds, archiveWindowEnds, premise, premiseText } from './premise.js';
 import { keychainAllowed, loadLiveState, refreshLiveQuota } from './livequota.js';
 import { recentProjects } from './projects.js';
@@ -154,6 +155,7 @@ Triggers (start away runs on their own; the budget gate still decides every card
   chompyy recap [--month 2026-11] [--json]   your month on one shareable card: tokens, busiest day, cards baked
   chompyy menu [--json]         every agent you used in 30 days as a café chalkboard: tokens and value, safe to share
   chompyy label [--json]        your week as Nutrition Facts: cached reads, cache writes, resent tokens, output; shareable
+  chompyy approvals [--json]    which suggestions you approve, by kind; ranks new suggestions
   chompyy savings [--json]      where your tokens went, what's worth fixing, what your fixes saved
   chompyy stamps [--json]       your loyalty stamp card: one stamp per kept card, ten to a card; shareable
   chompyy agents [--json]       every other coding agent on this Mac (Cursor, Copilot, Gemini, …): tokens and value
@@ -1376,11 +1378,22 @@ async function main(argv: string[]): Promise<void> {
       const config = loadConfig();
       if (!claudeAvailable(config.claudeBin)) throw new Error('Suggesting tasks needs the claude command (Claude Code in Terminal). See TRY.md.');
       if (!values.force && !windowActive(now)) throw new Error('No active 5-hour window: suggesting now would start one. Try again while you use Claude Code, or add --force.');
-      const existing = loadBoard().cards.map((c) => c.title);
-      const { tasks, dropped } = await suggestTasks(repo, new ClaudeRunner(config.claudeBin), { model: config.suggestModel, cwd: chompyyHome(), existing });
-      const cards = updateBoard((b) => addSuggested(b, repo, tasks, now));
+      const board = loadBoard();
+      const existing = board.cards.map((c) => c.title);
+      // What you tend to approve (approvals.ts) steers the suggester and ranks what comes back.
+      const stats = approvalStats(board);
+      const { tasks, dropped } = await suggestTasks(repo, new ClaudeRunner(config.claudeBin), { model: config.suggestModel, cwd: chompyyHome(), existing, approvals: approvalsPrompt(stats) });
+      const cards = updateBoard((b) => addSuggested(b, repo, tasks, now, stats));
       if (values.json) return json({ repo, added: cards.map((c) => ({ id: c.id, title: c.title, why: c.why })), dropped });
       return console.log(suggestText(repo, cards, dropped));
+    }
+    case 'approvals': {
+      // Which suggestions you approve: the rate per kind of card, from approvals, drops and expiries.
+      const board = loadBoard();
+      const ds = decisions(board, loadArchive());
+      const stats = featureStats(ds);
+      if (values.json) return json({ decisions: ds.length, features: stats });
+      return console.log(approvalsText(stats, ds.length));
     }
     case 'hook': {
       // Claude Code's UserPromptSubmit hook. Must never fail loudly or stop a prompt by accident.
