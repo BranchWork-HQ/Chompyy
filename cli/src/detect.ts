@@ -8,6 +8,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { projectsDir } from './dream.js';
+import { errorKind, ruleStuck } from './stuck.js';
 
 export type Lane = 'settings' | 'work' | 'habit';
 
@@ -73,6 +74,10 @@ export interface Scan {
   mcp: Map<string, { calls: number; projects: Set<string> }>;
   firstAt: number;
   lastAt: number;
+  /** Failed tool calls by kind (stuck.ts), the unnamed ones left out; all failed calls; times you pressed Esc mid-task. */
+  errors?: Map<string, number>;
+  failed?: number;
+  interrupts?: number;
 }
 
 /**
@@ -90,11 +95,15 @@ export function readSession(file: string): Session | null {
   const skills = new Map<string, number>();
   const commands = new Map<string, number>();
   const mcp = new Map<string, number>();
+  const errors = new Map<string, number>();
+  let failed = 0;
+  let interrupts = 0;
   // What changed since the last request: read back when the next request says the tool list changed.
   let loaded: string[] = [];
   let after = '';
   for (const line of readFileSync(file, 'utf8').split('\n')) {
-    if (!line.includes('"assistant"') && !line.includes('<command-name>') && !line.includes('deferred_tools_record')) continue;
+    const stuckLine = line.includes('"is_error":true') || line.includes('[Request interrupted');
+    if (!stuckLine && !line.includes('"assistant"') && !line.includes('<command-name>') && !line.includes('deferred_tools_record')) continue;
     let e: Record<string, unknown>;
     try {
       e = JSON.parse(line);
@@ -117,6 +126,18 @@ export function readSession(file: string): Session | null {
         commands.set(m[1]!, (commands.get(m[1]!) ?? 0) + 1);
         if (/^(mcp|model|plugin|config|permissions)$/.test(m[1]!)) after = `/${m[1]}`;
       }
+    }
+    if (stuckLine && e.type === 'user' && !e.isSidechain) {
+      const blocks = typeof content === 'string' ? [{ type: 'text', text: content }] : Array.isArray(content) ? (content as { type?: string; text?: unknown; is_error?: boolean; content?: unknown }[]) : [];
+      for (const b of blocks) {
+        if (b?.type === 'text' && typeof b.text === 'string' && b.text.startsWith('[Request interrupted')) interrupts += 1;
+        if (b?.type !== 'tool_result' || b.is_error !== true) continue;
+        failed += 1;
+        const text = typeof b.content === 'string' ? b.content : Array.isArray(b.content) ? b.content.map((x: { text?: unknown }) => (typeof x?.text === 'string' ? x.text : '')).join(' ') : '';
+        const kind = errorKind(text.slice(0, 2000));
+        if (kind) errors.set(kind, (errors.get(kind) ?? 0) + 1);
+      }
+      continue;
     }
     if (e.type !== 'assistant' || !msg?.usage || e.isSidechain) continue;
     if (Array.isArray(content)) {
@@ -160,10 +181,10 @@ export function readSession(file: string): Session | null {
     cwd,
     turns: [...turns.values()].filter((t) => t.at).sort((a, b) => a.at - b.at),
   };
-  return Object.assign(session, { skills, commands, mcp });
+  return Object.assign(session, { skills, commands, mcp, errors, failed, interrupts });
 }
 
-type SessionWithCounts = Session & { skills: Map<string, number>; commands: Map<string, number>; mcp: Map<string, number> };
+type SessionWithCounts = Session & { skills: Map<string, number>; commands: Map<string, number>; mcp: Map<string, number>; errors: Map<string, number>; failed: number; interrupts: number };
 const sessionMemo = new Map<string, { key: string; s: SessionWithCounts | null }>();
 
 /** Your sessions from the last `days` days (by file time), automated runs left out. */
@@ -171,7 +192,7 @@ export function scan(opts: { days?: number; now?: Date; root?: string } = {}): S
   const now = (opts.now ?? new Date()).getTime();
   const since = now - (opts.days ?? 30) * 86_400_000;
   const root = opts.root ?? projectsDir();
-  const out: Scan = { sessions: [], skills: new Map(), commands: new Map(), mcp: new Map(), firstAt: Infinity, lastAt: 0 };
+  const out: Scan = { sessions: [], skills: new Map(), commands: new Map(), mcp: new Map(), firstAt: Infinity, lastAt: 0, errors: new Map(), failed: 0, interrupts: 0 };
   if (!existsSync(root)) return { ...out, firstAt: 0 };
   for (const folder of readdirSync(root)) {
     if (isAutomated(folder)) continue;
@@ -204,6 +225,9 @@ export function scan(opts: { days?: number; now?: Date; root?: string } = {}): S
       out.lastAt = Math.max(out.lastAt, s.turns.at(-1)!.at);
       for (const [k, v] of s.skills) out.skills.set(k, (out.skills.get(k) ?? 0) + v);
       for (const [k, v] of s.commands) out.commands.set(k, (out.commands.get(k) ?? 0) + v);
+      for (const [k, v] of s.errors) out.errors!.set(k, (out.errors!.get(k) ?? 0) + v);
+      out.failed! += s.failed;
+      out.interrupts! += s.interrupts;
       for (const [k, v] of s.mcp) {
         const m = out.mcp.get(k) ?? { calls: 0, projects: new Set<string>() };
         m.calls += v;
@@ -563,6 +587,7 @@ export function detect(opts: { days?: number; now?: Date; root?: string; claudeD
     ...ruleS2(s, opts.claudeDir),
     ...ruleS4(s, servers),
     ...ruleS5(opts.root),
+    ...ruleStuck(s),
   ];
   // Baselines for the checks advice cards register before a fix: what a session start costs, and last week's cold returns.
   const starts = s.sessions.map((x) => x.turns[0]!).map((t) => t.cacheRead + t.cacheWrite).filter((n) => n > 0);
