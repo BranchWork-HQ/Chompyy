@@ -27,6 +27,7 @@ import { branchOf, commitLeftovers, gitRoot, planWorkspace, prepareWorkspace } f
 import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea, nightcapNow, providersState, recordCliLocation, tasteState } from './appstate.js';
 import { codexInstalled, refreshCodexQuota } from './codexquota.js';
 import { refreshAgents } from './agentusage.js';
+import { recap, recapMonth } from './recap.js';
 import { limitsState, READERS, refreshLimits } from './agentlimits.js';
 import { detect, detectText } from './detect.js';
 import { allWindowEnds, archiveWindowEnds, premise, premiseText } from './premise.js';
@@ -145,6 +146,7 @@ Triggers (start away runs on their own; the budget gate still decides every card
   chompyy triggers on|off       install or remove the macOS LaunchAgent that runs \`chompyy tick\` every 5 minutes
   chompyy triggers              what is set, and what the last tick decided
   chompyy limits [<agent> on|off]   limits for Gemini CLI, Copilot, Antigravity, Kimi Code, Grok Bot (off until you allow each)
+  chompyy recap [--month 2026-11] [--json]   your month on one shareable card: tokens, busiest day, cards baked
   chompyy agents [--json]       every other coding agent on this Mac (Cursor, Copilot, Gemini, …): tokens and value
   chompyy codex [on|off] [--json]   Codex's limits and tokens beside Claude's (on = read its login, never change it)
   chompyy nightcap [on [23:30]|skip|unskip]   tonight's bedtime run: turn it on, or skip tonight
@@ -511,6 +513,7 @@ async function main(argv: string[]): Promise<void> {
       share: { type: 'boolean' },
       quiet: { type: 'boolean' },
       model: { type: 'string' },
+      month: { type: 'string' },
       column: { type: 'string', multiple: true },
       help: { type: 'boolean', short: 'h' },
       json: { type: 'boolean' },
@@ -616,6 +619,18 @@ async function main(argv: string[]): Promise<void> {
         else if (a.limit?.primary) console.log(`${a.displayName}: ${Math.round(100 - a.limit.primary.usedPct)}% left (${a.limit.primary.label})${a.limit.plan ? ` · ${a.limit.plan}` : ''}`);
         else console.log(`${a.displayName}: ${a.limit?.note ?? a.limit?.connection ?? 'not read yet'}`);
       }
+      return;
+    }
+    case 'recap': {
+      // The monthly recap: the month in numbers on one card, safe to share (no names).
+      const r = recap(loadLedger().rows, readRuns(), loadBoard().cards, recapMonth(now, values.month));
+      if (values.json) return json(r);
+      if (!r.tokens) return console.log(`Nothing to recap for ${r.label} yet.`);
+      console.log(`Your ${r.label} with Chompyy`);
+      console.log(`  ${compactTokens(r.tokens)} tokens ($${r.costUsd.toFixed(2)} API value), about ${r.cookies.toLocaleString('en-US')} cookies`);
+      if (r.busiestDay) console.log(`  Busiest day: ${r.busiestDay.day} (${compactTokens(r.busiestDay.tokens)})`);
+      console.log(`  ${r.conversations} conversations on ${r.activeDays} days · ${r.cardsBaked} cards baked, ${r.kept} kept`);
+      if (r.biggestBake) console.log(`  Biggest bake: ${compactTokens(r.biggestBake.tokens)} tokens in ${r.biggestBake.minutes} min`);
       return;
     }
     case 'agents': {

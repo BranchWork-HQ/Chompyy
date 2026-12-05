@@ -622,6 +622,7 @@ struct BoardSidebar: View {
     @Binding var showColdStart: Bool
     @State private var parking = false
     @State private var showReceipt = false
+    @State private var showRecap = false
     /// Narrow window: icons only (each keeps its tooltip), so the columns get the room.
     @Environment(\.boardCompact) private var compact
 
@@ -654,6 +655,8 @@ struct BoardSidebar: View {
                 }
                 item("Bake-sale receipt", "scroll", help: "Your week as a shop receipt: cards baked, kept and burnt, tokens and their value. Safe to share.") { showReceipt = true }
                     .popover(isPresented: $showReceipt, arrowEdge: .trailing) { ReceiptSheet() }
+                item("Monthly recap", "calendar", help: "Your month on one card: tokens and cookies, busiest day, cards baked. Safe to share.") { showRecap = true }
+                    .popover(isPresented: $showRecap, arrowEdge: .trailing) { RecapSheet() }
             }
             group("Away") {
                 AwayMenu().menuStyle(.borderlessButton).labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon)).fixedSize()
