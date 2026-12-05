@@ -50,7 +50,8 @@ struct FeedbackView: View {
             }
             Divider()
             let waiting = store.state?.taste?.waiting ?? []
-            let learned = store.state?.taste?.learned ?? []
+            // Newest first: what Chompyy just learned sits at the top of the order.
+            let learned = (store.state?.taste?.learned ?? []).sorted { ($0.since ?? "") > ($1.since ?? "") }
             if loaded && signals.isEmpty && waiting.isEmpty && learned.isEmpty {
                 ContentUnavailableView("Nothing yet", systemImage: "bubble.left", description: Text("Rate a card, edit a blueprint or answer a question, and it shows up here."))
             } else {

@@ -276,7 +276,7 @@ final class Store: ObservableObject {
         await refresh()
     }
 
-    /// Share results: `chompyy worked --share` on the clipboard, ready to paste on the tester issue (no names in it).
+    /// Copy savings report: `chompyy worked --share` on the clipboard, ready to paste anywhere (no names in it).
     func copyShare() async {
         busy.insert("share")
         defer { busy.remove("share") }
@@ -286,7 +286,7 @@ final class Store: ObservableObject {
         }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(r.out.trimmingCharacters(in: .whitespacesAndNewlines), forType: .string)
-        show("Copied. Paste it on the tester issue (#24).")
+        show("Copied your savings report. Paste it anywhere: no project or file names in it.")
     }
 
     /// Once a day at most, between 9:00 and 21:00: when 2+ full 5-hour windows of the week are forecast to go unused.
