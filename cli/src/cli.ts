@@ -23,7 +23,7 @@ import { approvedText, changedFiles, diffCard, keepCard, overlaps, questionsOf, 
 import { recipeOf } from './recipe.js';
 import { CappedText, ClaudeRunner, claudeAvailable } from './runner.js';
 import { branchOf, commitLeftovers, gitRoot, planWorkspace, prepareWorkspace } from './workspace.js';
-import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea, recordCliLocation, tasteState } from './appstate.js';
+import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea, nightcapNow, recordCliLocation, tasteState } from './appstate.js';
 import { detect, detectText } from './detect.js';
 import { allWindowEnds, archiveWindowEnds, premise, premiseText } from './premise.js';
 import { keychainAllowed, loadLiveState, refreshLiveQuota } from './livequota.js';
@@ -53,7 +53,7 @@ import { sendKept } from './send.js';
 import { planUnkeep, unkeep } from './unkeep.js';
 import { cacheText, composeLine, setStatusline, statuslineInstalled, statusLineOutput, wrappedCommand } from './statusline.js';
 import { formatLive, keepAffectsLive, liveOff, liveSet, liveUpdateLocked, loadLive, startLiveUpdate } from './live.js';
-import { agentInstalled, awayRunning, bedtimeKey, decideTrigger, installAgent, loadTriggerState, markFired, noteTick, parseClock, takeAwayLock, uninstallAgent } from './triggers.js';
+import { agentInstalled, awayRunning, bedtimeKey, decideTrigger, installAgent, loadTriggerState, markFired, noteTick, parseClock, takeAwayLock, uninstallAgent, unmarkFired } from './triggers.js';
 import { exe } from './exe.js';
 
 const HELP = `chompyy: use the 5-hour window capacity that would reset unused
@@ -139,6 +139,7 @@ Taste (learned from what you keep, undo, edit and rate)
 Triggers (start away runs on their own; the budget gate still decides every card)
   chompyy triggers on|off       install or remove the macOS LaunchAgent that runs \`chompyy tick\` every 5 minutes
   chompyy triggers              what is set, and what the last tick decided
+  chompyy nightcap [on [23:30]|skip|unskip]   tonight's bedtime run: turn it on, or skip tonight
   chompyy bedtime <23:30|off>   run approved cards at bedtime (with the window that is left)
   chompyy last-hour <on|off>    run approved cards in the last hour before a 5-hour reset
   chompyy missed-reset <on|off> run approved cards on the first tick after a reset nothing used (default off)
@@ -1009,6 +1010,36 @@ async function main(argv: string[]): Promise<void> {
       console.log(`missed reset ${c.missedReset ? 'on, approved cards run on the first tick after an unused reset' : 'off'}`);
       if (st.lastTickAt) console.log(`last tick    ${st.lastTickAt.slice(0, 16).replace('T', ' ')}: ${st.lastDecision ?? ''}`);
       return;
+    }
+    case 'nightcap': {
+      // The evening offer in the panel: run approved cards at bedtime, or skip tonight.
+      const sub = args[0];
+      const now2 = now;
+      if (sub === 'on') {
+        const t = args[1] ?? loadConfig().bedtime ?? '23:30';
+        parseClock(t);
+        setConfig('bedtime', t);
+        installAgent();
+        return console.log(`🌙 Tonight at ${t}: approved cards run while you sleep.`);
+      }
+      const cap = nightcapNow(loadBoard(), loadConfig(), now2);
+      if (sub === 'skip' || sub === 'not-tonight') {
+        if (!cap) return console.log('Nothing planned for tonight.');
+        markFired(cap.key, now2, 'skipped tonight from the panel');
+        return console.log(cap.phase === 'offer' ? 'Not tonight. Ask again tomorrow evening.' : `Skipping tonight. Back tomorrow at ${cap.bedtime}.`);
+      }
+      if (sub === 'unskip') {
+        if (!cap || cap.phase !== 'skipped') return console.log('Tonight is not skipped.');
+        unmarkFired(cap.key);
+        return console.log(`Back on: tonight at ${cap.bedtime}.`);
+      }
+      if (sub) throw new Error('Usage: chompyy nightcap [on [23:30]|skip|unskip]');
+      if (values.json) return json(cap);
+      if (!cap) return console.log('No nightcap now: it shows in the evening when cards are approved.');
+      const line = { offer: `Leave it to me tonight? ${cap.cards} card(s) could run at ${cap.bedtime}: chompyy nightcap on ${cap.bedtime}`,
+        armed: `Tonight at ${cap.bedtime}: ${cap.cards} card(s) run while you sleep. Skip: chompyy nightcap skip`,
+        skipped: `Skipping tonight. Back on: chompyy nightcap unskip`, running: 'Running your cards. Sleep well.' }[cap.phase];
+      return console.log(`🌙 ${line}`);
     }
     case 'bedtime': {
       const v = need(args[0], 'chompyy bedtime <23:30|off>');

@@ -257,6 +257,9 @@ final class Store: ObservableObject {
         }
     }
 
+    /// The cookie wears its nightcap in the evening while a bedtime run is offered, planned or going (not when skipped).
+    var wearsNightcap: Bool { state?.nightcap.map { $0.phase != "skipped" } ?? false }
+
     func startAway(_ duration: String) {
         guard awayProcess == nil else { return }
         do {

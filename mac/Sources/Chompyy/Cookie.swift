@@ -516,11 +516,11 @@ struct EyeAnchor: NSViewRepresentable {
 /// The menu bar icon: the same cookie, rendered small. The same inputs give back the same image object: a new
 /// NSImage on every redraw makes the status item resize and redraw again, a loop that pins the CPU.
 @MainActor
-func cookieMenuImage(left: Double?, frost: Double = 0, flavor: String = CookieFlavor.current.rawValue) -> NSImage {
+func cookieMenuImage(left: Double?, frost: Double = 0, flavor: String = CookieFlavor.current.rawValue, nightcap: Bool = false) -> NSImage {
     let scale = NSScreen.main?.backingScaleFactor ?? 2
-    let key = "\(left.map { Int(($0 * 100).rounded()) } ?? -1)|\(Int((frost * 100).rounded()))|\(flavor)|\(scale)"
+    let key = "\(left.map { Int(($0 * 100).rounded()) } ?? -1)|\(Int((frost * 100).rounded()))|\(flavor)|cap\(nightcap)|\(scale)"
     if let hit = MenuImageCache.images[key] { return hit }
-    let image = renderCookieMenuImage(left: left, frost: frost, scale: scale)
+    let image = renderCookieMenuImage(left: left, frost: frost, nightcap: nightcap, scale: scale)
     if MenuImageCache.images.count > 64 { MenuImageCache.images.removeAll() }
     MenuImageCache.images[key] = image
     return image
@@ -530,8 +530,12 @@ func cookieMenuImage(left: Double?, frost: Double = 0, flavor: String = CookieFl
 enum MenuImageCache { static var images: [String: NSImage] = [:] }
 
 @MainActor
-private func renderCookieMenuImage(left: Double?, frost: Double, scale: CGFloat) -> NSImage {
-    let renderer = ImageRenderer(content: CookieView(left: left, size: 18, frost: frost).padding(1))
+private func renderCookieMenuImage(left: Double?, frost: Double, nightcap: Bool, scale: CGFloat) -> NSImage {
+    // Same size with or without the nightcap, so the menu bar item doesn't jump: the cap sits in the top of the frame.
+    let renderer = ImageRenderer(content: CookieView(left: left, size: nightcap ? 15 : 18, frost: frost)
+        .frame(width: 18, height: 18, alignment: .bottomLeading)
+        .overlay(alignment: .topLeading) { if nightcap { NightcapHat(size: 15).offset(x: 1, y: -1) } }
+        .padding(1))
     renderer.scale = scale
     let image = renderer.nsImage ?? NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)!
     image.isTemplate = false

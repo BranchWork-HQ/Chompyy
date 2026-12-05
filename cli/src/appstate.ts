@@ -19,7 +19,8 @@ import { costRange, readRuns, type CostRange, type RunRecord } from './costs.js'
 import { cachedWorkspaces, loadDream, type Workspace } from './dream.js';
 import { learning, type Learning } from './learning.js';
 import { describeSignal, loadStore, nextQuestion, readSignals, receipts, type Preference, type Signal } from './taste.js';
-import { agentInstalled, loadTriggerState } from './triggers.js';
+import { agentInstalled, awayRunning, loadTriggerState } from './triggers.js';
+import { nightcap } from './nightcap.js';
 import { planFor, type PlannedPermission } from './permissions.js';
 import { loadProfile, preflightHosts } from './preflight.js';
 import { gitRoot } from './workspace.js';
@@ -110,7 +111,21 @@ export function appState(board: BoardData, snap: Snapshot | null, config: Config
     /** Conversations whose cache is still warm, soonest to expire first: the cookie steams while there are any. */
     caches: safeWarmCaches(now),
     triggers: { installed: agentInstalled(), lastHour: config.lastHourTrigger, bedtime: config.bedtime, ...loadTriggerState() },
+    /** The evening nightcap: offer to run approved cards at bedtime, or say what runs tonight. */
+    nightcap: nightcapNow(board, config, now),
   };
+}
+
+export function nightcapNow(board: BoardData, config: Config, now: Date) {
+  return nightcap({
+    now,
+    bedtime: config.bedtime,
+    bedtimeWindowMin: config.bedtimeWindowMin,
+    triggersOn: agentInstalled(),
+    approved: board.cards.filter((c) => c.column === 'approved').length,
+    fired: loadTriggerState().fired,
+    awayBusy: awayRunning() !== null,
+  });
 }
 
 function safeWarmCaches(now: Date): WarmCache[] {

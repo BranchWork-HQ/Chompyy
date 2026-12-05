@@ -80,6 +80,10 @@ struct ChompyyApp: App {
             renderRecipeSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_NIGHTCAP"] {
+            renderNightcapSheet(to: path)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_JAR"] {
             renderJarSheet(to: path)
             exit(0)
@@ -154,7 +158,7 @@ struct MenuBarIcon: View {
         // No TimelineView here: in a menu bar label every redraw hands the status item a new image, which resizes it
         // and asks for another redraw (100% CPU until macOS kills the app). The frost steps come from the store.
         HStack(spacing: 4) {
-            Image(nsImage: cookieMenuImage(left: left, frost: store.menuFrost, flavor: flavor))
+            Image(nsImage: cookieMenuImage(left: left, frost: store.menuFrost, flavor: flavor, nightcap: store.wearsNightcap))
             Text(title)
         }
         .task {
@@ -212,6 +216,7 @@ struct MenuPanel: View {
                 .onTapGesture { nextFlavor() }
                 .help("Click for the next flavor (\(CookieFlavor.allCases.filter(FlavorLocker.has).count) earned)")
                 .overlay(alignment: .top) { if store.warmCaches().first != nil { Steam(size: 64).offset(y: -22) } }
+                .overlay(alignment: .topLeading) { if store.wearsNightcap { NightcapHat(size: 64).offset(x: 4, y: -14).allowsHitTesting(false) } }
                 VStack(alignment: .leading, spacing: 3) {
                     if let five = store.state?.quota.fiveHour, five.known, let left = five.leftPct {
                         Text("\(Int(left.rounded()))% left").font(.title2.weight(.semibold))
@@ -237,6 +242,9 @@ struct MenuPanel: View {
                     store.showSuggest = true
                     openBoard()
                 }
+            }
+            if let cap = store.state?.nightcap {
+                NightcapRow(cap: cap) { args in Task { await store.act("nightcap", args) } }
             }
             GoingColdRows()
             if let i = store.nudgeImpact, i.total != nil || i.on { SavedTile(impact: i, openRanks: openRanks) }

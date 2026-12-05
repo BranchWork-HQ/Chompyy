@@ -19,6 +19,8 @@ struct AppState: Decodable {
     let quotaRefresh: QuotaRefresh?
     /// Whether cards get a picture after their blueprint (config `pictures`). Missing from older CLIs: on.
     let pictures: Bool?
+    /// The evening nightcap: offer to run approved cards at bedtime, or tonight's plan. Older CLIs: none.
+    let nightcap: Nightcap?
 }
 
 /// Kept cards GitHub's main doesn't have yet, each with its own PR once sent.
