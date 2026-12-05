@@ -45,7 +45,7 @@ import { acceptColdStart, forgetColdStart, formatColdStart, loadColdStart, runCo
 import { keepHistory } from './claudesettings.js';
 import { blueprintHash, drawPicture } from './picture.js';
 import { receipt, receiptText } from './receipt.js';
-import { costRange, formatCostRange, readRuns, tasteEffect, tasteEffectLine, trendLines } from './costs.js';
+import { costRange, formatCostRange, hitRate, readRuns, tasteEffect, tasteEffectLine, trendLines } from './costs.js';
 import {
   answerPreference, distill, distillDue, formatPrefs, formatQuestion, formatWhy, getPref, learnedCount, loadStore, nextQuestion,
   readSignals, recordOutcome, renderAgentsBlock, retirePreference, syncTasteFile, tasteChangesSince, tasteRulesForProject, type Answer,
@@ -921,7 +921,7 @@ async function main(argv: string[]): Promise<void> {
         const state = card.column === 'approved' ? 'approved · ready' : 'later · approve to run';
         console.log(`  #${card.id} ${card.title} [${state}]`);
         if (card.column === 'later' && !card.blueprint?.trim()) console.log('      blueprint needed before approval');
-        console.log(`      ${formatCostRange(costRange(card, runs))}`);
+        console.log(`      ${formatCostRange(costRange(card, runs), hitRate(runs))}`);
       }
       console.log('\nThis is a read-only list. Start selected work with `chompyy away <duration>`.');
       return;
@@ -980,7 +980,7 @@ async function main(argv: string[]): Promise<void> {
       const card = getCard(loadBoard(), need(args[0], 'chompyy show <id>'));
       if (values.json) return json(cardView(card));
       console.log(formatCard(card));
-      if (!card.run) console.log(`\n${formatCostRange(costRange(card, readRuns()))}`);
+      if (!card.run) console.log(`\n${formatCostRange(costRange(card, readRuns()), hitRate(readRuns()))}`);
       else if (card.run.cost?.fiveHourPct != null) console.log(`used ${card.run.cost.fiveHourPct}% of the 5h window${card.run.trigger ? ` · started by the ${card.run.trigger} trigger` : ''}`);
       return;
     }

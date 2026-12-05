@@ -528,7 +528,7 @@ struct CardTile: View {
 
     @ViewBuilder private var status: some View {
         if card.column == "running", let since = card.oven?.sinceDate, let until = card.oven?.untilDate {
-            KitchenTimer(since: since, until: until, expect: card.oven?.expectDate, from: card.oven?.from)
+            KitchenTimer(since: since, until: until, expect: card.oven?.expectDate, from: card.oven?.from, right: card.oven?.right)
         } else { otherStatus }
     }
 

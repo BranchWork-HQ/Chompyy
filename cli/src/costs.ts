@@ -126,13 +126,55 @@ export function costRange(card: Pick<Card, 'id' | 'title' | 'idea' | 'cwd'>, run
   };
 }
 
+/** How often the range was right, over the last runs it could have been given for. */
+export interface HitRate {
+  /** Runs whose time landed in the time range. */
+  time: { hit: number; of: number };
+  /** Runs whose share of the 5-hour window landed in the quota range (only runs where quota was known). */
+  quota: { hit: number; of: number };
+}
+
+/**
+ * Backtest: for each past run, the range Chompyy would have given from only the runs before it, and whether the run
+ * landed inside. The last `last` runs that had a range count. Same formula as costRange, so it's the range you saw.
+ */
+export function hitRate(runs: RunRecord[], last = 10): HitRate | null {
+  const ordered = [...runs].sort((a, b) => a.at.localeCompare(b.at));
+  const time: boolean[] = [];
+  const quota: boolean[] = [];
+  for (let i = 0; i < ordered.length; i++) {
+    const r = ordered[i]!;
+    if (r.status === 'error') continue;
+    const est = costRange({ id: r.card, title: r.title, idea: r.idea, cwd: r.cwd }, ordered.slice(0, i));
+    if (!est) continue;
+    time.push(r.durationMs >= est.durationLowMs && r.durationMs <= est.durationHighMs);
+    if (r.fiveHourPct !== null) quota.push(r.fiveHourPct >= est.low && r.fiveHourPct <= est.high);
+  }
+  if (!time.length) return null;
+  const tail = (xs: boolean[]) => xs.slice(-last);
+  return {
+    time: { hit: tail(time).filter(Boolean).length, of: tail(time).length },
+    quota: { hit: tail(quota).filter(Boolean).length, of: tail(quota).length },
+  };
+}
+
+/** Both, plainly: "the quota range was right for 8 of the last 10 runs, the time range for 5 of 10". Needs 3 runs. */
+export function hitLine(h: HitRate | null): string {
+  if (!h) return '';
+  const q = h.quota.of >= 3 ? `the quota range was right for ${h.quota.hit} of the last ${h.quota.of} runs` : '';
+  const t = h.time.of >= 3 ? `the time range for ${h.time.hit} of ${h.time.of}` : '';
+  if (q && t) return `${q}, ${t}`;
+  return q || (t ? `the time range was right for ${h.time.hit} of the last ${h.time.of} runs` : '');
+}
+
 const fmtPct = (n: number) => (n < 10 ? String(Math.round(n * 10) / 10) : String(Math.round(n)));
 
-export function formatCostRange(r: CostRange | null): string {
+export function formatCostRange(r: CostRange | null, hit: HitRate | null = null): string {
   if (!r) return 'Cost: not known yet (needs 2 past runs)';
+  const right = hitLine(hit);
   const pct = r.low === r.high ? `~${fmtPct(r.low)}%` : `${fmtPct(r.low)}–${fmtPct(r.high)}%`;
   const dur = r.durationLowMs === r.durationHighMs ? formatDuration(r.durationLowMs) : `${formatDuration(r.durationLowMs)}–${formatDuration(r.durationHighMs)}`;
-  return `Cost: ${pct} of a 5h window · ${dur} (from ${r.n} ${r.basis === 'similar' ? 'similar' : 'past'} run${r.n === 1 ? '' : 's'})`;
+  return `Cost: ${pct} of a 5h window · ${dur} (from ${r.n} ${r.basis === 'similar' ? 'similar' : 'past'} run${r.n === 1 ? '' : 's'})${right ? `\n      So far ${right}.` : ''}`;
 }
 
 // ---------- trends ----------

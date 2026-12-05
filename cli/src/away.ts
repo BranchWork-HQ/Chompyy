@@ -10,7 +10,7 @@ import { homePath } from './home.js';
 import { windowView, type Snapshot } from './quota.js';
 import type { Runner } from './runner.js';
 import type { Workspace } from './workspace.js';
-import { costRange, readRuns, recordRun, usedBetween } from './costs.js';
+import { costRange, hitRate, readRuns, recordRun, usedBetween } from './costs.js';
 import { applyPermissions, type RunNeeds } from './permissions.js';
 import { tasteForPrompt } from './taste.js';
 import { boxTempDirs, type Verified } from './verify.js';
@@ -331,11 +331,15 @@ export async function runCard(id: string, timeoutMs: number, deps: AwayDeps, tri
     const c = getCard(b, id);
     c.column = 'running';
     c.updatedAt = new Date(startedMs).toISOString();
-    const est = costRange(c, readRuns());
+    const past = readRuns();
+    const est = costRange(c, past);
+    const right = hitRate(past);
     c.oven = {
       since: c.updatedAt,
       until: new Date(startedMs + timeoutMs).toISOString(),
       ...(est ? { expect: new Date(startedMs + Math.min(est.durationMidMs, timeoutMs)).toISOString(), from: est.n } : {}),
+      // How often these ranges were right (a backtest over past runs): the timer's hover says it.
+      ...(est && right && right.time.of >= 3 ? { right: right.time } : {}),
     };
     return { ...c };
   });
