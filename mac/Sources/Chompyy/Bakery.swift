@@ -216,3 +216,38 @@ func renderTimerSheet(to path: String) {
         try? png.write(to: URL(fileURLWithPath: path))
     }
 }
+
+/// The day-old shelf: a finished card still waiting for Keep or Undo after 2 days goes a little stale and gets a
+/// "Day-old" tag, a nudge to decide before main moves on and it has to be brought up to date.
+enum DayOld {
+    static let after: TimeInterval = 2 * 86_400
+
+    /// Whole days it has waited, once it's day-old; nil while it's fresh (or not waiting for you).
+    static func days(_ card: Card, now: Date = Date()) -> Int? {
+        guard card.needsYou, let at = card.run?.finishedAt,
+              let done = ISO8601DateFormatter.withFractions.date(from: at) ?? ISO8601DateFormatter().date(from: at) else { return nil }
+        let age = now.timeIntervalSince(done)
+        return age >= after ? Int(age / 86_400) : nil
+    }
+}
+
+/// A little paper price tag, slightly askew: "Day-old · 3 days".
+struct DayOldTag: View {
+    let days: Int
+    static let paper = Color(red: 0.98, green: 0.93, blue: 0.80)
+    static let ink = Color(red: 0.55, green: 0.33, blue: 0.16)
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Circle().strokeBorder(Self.ink.opacity(0.6), lineWidth: 1).frame(width: 5, height: 5)
+            Text("Day-old · \(days) days").font(.caption2.weight(.semibold))
+        }
+        .foregroundStyle(Self.ink)
+        .padding(.horizontal, 7).padding(.vertical, 3)
+        .background(Self.paper, in: RoundedRectangle(cornerRadius: 4))
+        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Self.ink.opacity(0.25), lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.15), radius: 1.5, y: 1)
+        .rotationEffect(.degrees(-5))
+        .help("Waiting \(days) days. Keep or undo it before main moves on and it needs updating.")
+    }
+}

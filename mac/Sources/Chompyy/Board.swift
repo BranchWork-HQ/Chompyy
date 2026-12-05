@@ -510,6 +510,9 @@ struct CardTile: View {
                 .strokeBorder(selected ? Brand.doughEdge : Color.primary.opacity(0.08), lineWidth: selected ? 2 : 1)
         )
         .crust(Bake(card))
+        // Day-old: waited 2+ days for Keep. A little stale (less colour), with a tag on the corner.
+        .saturation(DayOld.days(card) == nil ? 1 : 0.55)
+        .overlay(alignment: .topTrailing) { if let d = DayOld.days(card) { DayOldTag(days: d).offset(x: 4, y: -9) } }
         .shadow(color: .black.opacity(0.06), radius: 3, y: 1)
         .contentShape(Rectangle())
     }
