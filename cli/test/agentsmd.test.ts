@@ -1,8 +1,7 @@
 // CLAUDE.md (read by Claude Code) and AGENTS.md (read by Codex and other agents) carry the same PR and Writing
 // rules. This test fails when one file changes a rule and the other doesn't.
-// Compared bullet by bullet. The one allowed difference: the "Generated with …" footer bullet names each file's
-// own agent, and today the two files phrase it differently, so that bullet is checked for shape (it forbids a
-// "Generated with" line in PR descriptions and names its agent) rather than word for word.
+// Compared bullet by bullet, word for word. The one allowed difference: the "Generated with <agent>" example
+// names each file's own agent, so that name is swapped for a placeholder before comparing.
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,8 +12,8 @@ const CLAUDE = readFileSync(resolve(REPO, 'CLAUDE.md'), 'utf8');
 const AGENTS = readFileSync(resolve(REPO, 'AGENTS.md'), 'utf8');
 
 const SHARED_SECTIONS = ['Pull requests and commits', 'Writing'] as const;
-const AGENT_NAMES = ['Claude Code', 'Codex'];
-const FOOTER = '<rule: no "Generated with <agent>" line in PR descriptions>';
+const AGENT_EXAMPLE = /Generated with (Claude Code|Codex)"/g;
+const PLACEHOLDER = 'Generated with <agent>"';
 
 /** Body of the `## heading` section, up to the next `## ` heading. Throws if the heading is missing. */
 export function section(md: string, heading: string): string {
@@ -36,18 +35,9 @@ export function bullets(body: string): string[] {
   return out;
 }
 
-/**
- * Swap the "Generated with <agent>" footer bullet for a placeholder, so only that line may differ between files.
- * A bullet counts as the footer rule when it says not to add a "Generated with" line to PR descriptions and
- * names one of the known agents. Every other bullet passes through untouched.
- */
+/** Swap the agent name in the `"Generated with <agent>"` example for a placeholder. Nothing else changes. */
 export function normalizeAgent(bullet: string): string {
-  const isFooter =
-    /^Do not add\b/.test(bullet) &&
-    /Generated with/.test(bullet) &&
-    /to pull request descriptions\.$/.test(bullet) &&
-    AGENT_NAMES.some((name) => bullet.includes(name));
-  return isFooter ? FOOTER : bullet;
+  return bullet.replace(AGENT_EXAMPLE, PLACEHOLDER);
 }
 
 function rules(md: string, heading: string): string[] {
@@ -58,7 +48,7 @@ describe('AGENTS.md and CLAUDE.md stay in step', () => {
   it('have the same "Pull requests and commits" rules', () => {
     const claude = rules(CLAUDE, 'Pull requests and commits');
     expect(claude.length).toBeGreaterThan(0);
-    expect(claude).toContain(FOOTER);
+    expect(claude.some((b) => b.includes(PLACEHOLDER))).toBe(true);
     expect(rules(AGENTS, 'Pull requests and commits')).toEqual(claude);
   });
 
@@ -78,7 +68,11 @@ describe('AGENTS.md and CLAUDE.md stay in step', () => {
     // An extra rule on one side is a mismatch too.
     const added = AGENTS.replace('## Writing\n', '## Writing\n\n- Keep it short.\n');
     expect(rules(added, 'Writing')).not.toEqual(rules(CLAUDE, 'Writing'));
-    // The footer rule itself: dropping its agent name breaks the match.
+    // A small wording edit to the footer rule (outside the agent name) is caught.
+    const reworded = AGENTS.replace('to pull request descriptions', 'to PR descriptions');
+    expect(reworded).not.toBe(AGENTS);
+    expect(rules(reworded, 'Pull requests and commits')).not.toEqual(rules(CLAUDE, 'Pull requests and commits'));
+    // Only a known agent name is allowed to differ.
     const noAgent = AGENTS.replace('Generated with Codex', 'Generated with an agent');
     expect(rules(noAgent, 'Pull requests and commits')).not.toEqual(rules(CLAUDE, 'Pull requests and commits'));
   });
