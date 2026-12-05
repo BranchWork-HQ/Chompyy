@@ -1,12 +1,25 @@
 import SwiftUI
 import AppKit
 
+/// A narrow board window (under `BoardView.compactBelow`): the sidebar shows icons only, Done folds to its strip and
+/// the columns share what's left, so every column stays on screen instead of scrolling off the sides.
+private struct BoardCompactKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var boardCompact: Bool {
+        get { self[BoardCompactKey.self] }
+        set { self[BoardCompactKey.self] = newValue }
+    }
+}
+
 /// The board window: what's left at the top, the cards as a kanban, the selected card on the right.
 struct BoardView: View {
     @EnvironmentObject var store: Store
     @Environment(\.openWindow) private var openWindow
     @State private var showFeedback = false
     @State private var showColdStart = false
+    @State private var compact = false
+    /// Below this window width the board goes compact (BoardCompactKey).
+    static let compactBelow: CGFloat = 1360
 
     var body: some View {
         HStack(spacing: 0) {
@@ -14,6 +27,8 @@ struct BoardView: View {
             Divider()
             boardBody
         }
+        .onGeometryChange(for: Bool.self) { $0.size.width < Self.compactBelow } action: { compact = $0 }
+        .environment(\.boardCompact, compact)
         .overlay { CardOverlay() }
         .overlay(alignment: .bottom) { Toast() }
         .dismissOnOutsideClick(isPresented: $showFeedback, width: 680, height: 680) { FeedbackView().environmentObject(store) }
@@ -32,8 +47,9 @@ struct BoardView: View {
         .frame(minWidth: 1000, minHeight: 560)
     }
 
-    /// Six columns at their minimum (170 pt plus 10 pt padding each side, ColumnView), the gaps and the padding.
-    static let columnsMinWidth: CGFloat = CGFloat(Column.allCases.count) * 190 + CGFloat(Column.allCases.count - 1) * 12 + 28
+    /// Five open columns at their minimum (140 pt plus 10 pt padding each side, ColumnView), Done as its 44 pt strip,
+    /// the gaps and the padding: what fits beside the compact sidebar in the smallest window (1000 pt).
+    static let columnsMinWidth: CGFloat = CGFloat(Column.allCases.count - 1) * 160 + 44 + CGFloat(Column.allCases.count - 1) * 12 + 28
 
     private var boardBody: some View {
         VStack(spacing: 0) {
@@ -232,7 +248,10 @@ struct ColumnView: View {
     /// Only Done folds: it is the one column that keeps growing. The others always stay open,
     /// even if an older build saved them as folded.
     private var canFold: Bool { column == .done }
-    private var folded: Bool { canFold && collapsed }
+    @Environment(\.boardCompact) private var compact
+    /// Opened from its strip while the window is narrow: stays open until the window goes wide and narrow again.
+    @State private var openedWhileCompact = false
+    private var folded: Bool { canFold && (collapsed || (compact && !openedWhileCompact)) }
 
     var body: some View {
         let all = store.cards(in: column)
@@ -263,7 +282,7 @@ struct ColumnView: View {
                 }
                 if column == .done && (toSend > 0 || !openPRs.isEmpty) { sendButton() }
                 if canFold {
-                    Button { withAnimation(.easeOut(duration: 0.15)) { collapsed = true } } label: {
+                    Button { withAnimation(.easeOut(duration: 0.15)) { collapsed = true; openedWhileCompact = false } } label: {
                         Image(systemName: "chevron.right.2").font(.caption)
                     }
                     .buttonStyle(.plain)
@@ -288,7 +307,7 @@ struct ColumnView: View {
                 }
             }
         }
-        .frame(minWidth: 170, maxWidth: .infinity)
+        .frame(minWidth: 140, maxWidth: .infinity)
         .padding(10)
         .background(Brand.columnBackground, in: RoundedRectangle(cornerRadius: 14))
         .overlay {
@@ -426,7 +445,8 @@ struct ColumnView: View {
         .frame(maxHeight: .infinity)
         .background(Brand.columnBackground, in: RoundedRectangle(cornerRadius: 14))
         .contentShape(RoundedRectangle(cornerRadius: 14))
-        .onTapGesture { withAnimation(.easeOut(duration: 0.15)) { collapsed = false } }
+        .onTapGesture { withAnimation(.easeOut(duration: 0.15)) { collapsed = false; if compact { openedWhileCompact = true } } }
+        .onChange(of: compact) { _, narrow in if !narrow { openedWhileCompact = false } }
         .help("Show \(column.title)")
     }
 
@@ -578,6 +598,8 @@ struct BoardSidebar: View {
     @Binding var showFeedback: Bool
     @Binding var showColdStart: Bool
     @State private var parking = false
+    /// Narrow window: icons only (each keeps its tooltip), so the columns get the room.
+    @Environment(\.boardCompact) private var compact
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -608,22 +630,24 @@ struct BoardSidebar: View {
                 }
             }
             group("Away") {
-                AwayMenu().menuStyle(.borderlessButton).fixedSize()
+                AwayMenu().menuStyle(.borderlessButton).labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon)).fixedSize()
             }
             Spacer()
             item("Refresh", "arrow.clockwise", busy: store.busy.contains("refresh"), help: "Refresh the board and read live quota now") {
                 Task { await store.refresh(forceQuota: true) }
             }
         }
-        .padding(.horizontal, 12).padding(.vertical, 16)
-        .frame(width: 200, alignment: .topLeading)
+        .padding(.horizontal, compact ? 8 : 12).padding(.vertical, 16)
+        .frame(width: compact ? 56 : 200, alignment: .topLeading)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Brand.columnBackground.opacity(0.6))
     }
 
     private func group<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(.tertiary).padding(.leading, 8)
+            if compact { Divider().padding(.horizontal, 4) } else {
+                Text(title.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(.tertiary).padding(.leading, 8)
+            }
             content()
         }
     }
@@ -631,10 +655,13 @@ struct BoardSidebar: View {
     private func item(_ title: String, _ symbol: String, busy: Bool = false, badge: Int = 0, help: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                if busy { ProgressView().controlSize(.small).frame(width: 18) } else { Image(systemName: symbol).frame(width: 18) }
-                Text(title).lineLimit(1)
+                if busy { ProgressView().controlSize(.small).frame(width: 18) } else {
+                    Image(systemName: symbol).frame(width: 18)
+                        .overlay(alignment: .topTrailing) { if compact && badge > 0 { Circle().fill(Brand.warn).frame(width: 7, height: 7).offset(x: 3, y: -3) } }
+                }
+                if !compact { Text(title).lineLimit(1) }
                 Spacer(minLength: 0)
-                if badge > 0 {
+                if badge > 0 && !compact {
                     Text("\(badge)").font(.caption2.weight(.bold)).foregroundStyle(.white)
                         .padding(.horizontal, 6).padding(.vertical, 1).background(Brand.warn, in: Capsule())
                 }
@@ -644,8 +671,15 @@ struct BoardSidebar: View {
         }
         .buttonStyle(.plain)
         .disabled(busy)
-        .help(help)
+        .help(compact ? "\(title): \(help)" : help)
     }
+}
+
+/// `labelStyle` needs one concrete type: icon only in the compact sidebar, icon and title otherwise.
+struct AnyLabelStyle: LabelStyle {
+    private let make: (Configuration) -> AnyView
+    init<S: LabelStyle>(_ style: S) { make = { AnyView(style.makeBody(configuration: $0)) } }
+    func makeBody(configuration: Configuration) -> some View { make(configuration) }
 }
 
 /// Suggest tasks: pick a repo, Chompyy reads what it wants to become and what its code shows, and adds a few
