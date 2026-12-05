@@ -651,6 +651,7 @@ struct BoardSidebar: View {
             }
             group("See") {
                 item("Usage", "chart.bar.xaxis", help: "Tokens and API value of every Claude Code conversation on this Mac") { openWindow(id: "usage") }
+                item("Savings", "leaf", help: "Where your tokens went, what's worth fixing (biggest first) and what your fixes saved") { openWindow(id: "savings") }
                 item("Heard from you", "bubble.left.and.text.bubble.right", badge: store.state?.taste?.waiting.count ?? 0,
                      help: "What Chompyy heard from you, and what it learned") { showFeedback = true }
                 item("Share results", "square.and.arrow.up", busy: store.busy.contains("share"),
