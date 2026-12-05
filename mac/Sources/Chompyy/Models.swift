@@ -342,7 +342,7 @@ enum Column: String, CaseIterable, Identifiable {
         case .suggested: "lightbulb"
         case .later: "tray"
         case .approved: "checkmark.seal"
-        case .running: "gearshape.2"
+        case .running: "flame"
         case .review: "eyes"
         case .done: "star"
         }
@@ -352,10 +352,10 @@ enum Column: String, CaseIterable, Identifiable {
         switch self {
         case .suggested: "Ideas Chompyy prepared for you"
         case .later: "Parked ideas. Approve to run"
-        case .approved: "Runs when you're away"
-        case .running: "Working right now"
-        case .review: "Waiting for you"
-        case .done: "Kept, undone or rated"
+        case .approved: "Dough's ready. Bakes when you're away"
+        case .running: "In the oven"
+        case .review: "Cooling rack. Taste, then keep"
+        case .done: "In the shop window"
         }
     }
 }
