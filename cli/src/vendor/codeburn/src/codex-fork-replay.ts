@@ -1,3 +1,4 @@
+// @ts-nocheck: codeburn type-checks this under its own tsconfig; Chompyy adds noUncheckedIndexedAccess (see UPSTREAM.md)
 import { stat } from 'fs/promises'
 import { basename, dirname } from 'path'
 

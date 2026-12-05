@@ -141,7 +141,7 @@ struct ChompyyApp: App {
             // Fresh on open: while nothing is on screen the store reads only once a minute.
             MenuPanel().environmentObject(store).onAppear { Task { await store.refresh() } }
         } label: {
-            MenuBarIcon(left: store.shownLeft, today: store.showingCodex ? nil : store.usage?.today, store: store)
+            MenuBarIcon(left: store.shownLeft, today: store.showingClaude ? store.usage?.today : nil, store: store)
         }
         .menuBarExtraStyle(.window)
 
@@ -242,9 +242,13 @@ struct MenuPanel: View {
                 .contentShape(Circle())
                 .onTapGesture { nextFlavor() }
                 .help("Click for the next flavor (\(CookieFlavor.allCases.filter(FlavorLocker.has).count) earned)")
-                .overlay(alignment: .top) { if !store.showingCodex && store.warmCaches().first != nil { Steam(size: 64).offset(y: -22) } }
+                .overlay(alignment: .top) { if store.showingClaude && store.warmCaches().first != nil { Steam(size: 64).offset(y: -22) } }
                 VStack(alignment: .leading, spacing: 3) {
-                    if store.showingCodex && store.codex?.allowed != true {
+                    if store.showingOther, let a = store.shownAgent {
+                        Text(a.displayName).font(.title3.weight(.semibold))
+                        Text("No limits to read for this agent. Its tokens come from its own logs.")
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    } else if store.showingCodex && store.codex?.allowed != true {
                         Text("Codex limits").font(.title3.weight(.semibold))
                         Text("Read Codex's saved login to ask OpenAI how much is left. Chompyy never changes the login.")
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -268,7 +272,7 @@ struct MenuPanel: View {
                     }
                     if store.showingCodex {
                         if let plan = store.codex?.plan { Text("Codex \(plan)").font(.caption).foregroundStyle(.tertiary) }
-                    } else {
+                    } else if store.showingClaude {
                         if let plan = store.state?.quota.plan { Text(plan).font(.caption).foregroundStyle(.tertiary) }
                         OvenTimer(caches: store.warmCaches())
                     }
@@ -276,15 +280,17 @@ struct MenuPanel: View {
             }
             if let week = store.shownWeek, week.known, let used = week.usedPct, let ms = week.msLeft {
                 WeekTile(usedPct: used, elapsedPct: max(0, min(100, (1 - ms / (7 * 24 * 3600 * 1000)) * 100)),
-                         forecast: store.showingCodex ? nil : store.state?.quota.pacing?.week) {
+                         forecast: store.showingClaude ? store.state?.quota.pacing?.week : nil) {
                     store.showSuggest = true
                     openBoard()
                 }
             }
             // Claude Code's own tiles (bedtime, demon mode, its conversations, savings and tokens); Codex has its tokens tile.
-            if store.showingCodex {
-                if store.codex?.allowed == true, let usage = store.codex?.usage { CodexTokensTile(usage: usage) }
-            } else {
+            if store.showingCodex, store.codex?.allowed == true, let usage = store.codex?.usage {
+                AgentTokensTile(title: "Codex", today: usage.today, week: usage.week, month: store.agents.first { $0.name == "codex" }?.month, quarter: store.agents.first { $0.name == "codex" }?.quarter, model: usage.models.first)
+            } else if let a = store.shownAgent, !store.showingClaude {
+                AgentTokensTile(title: Store.shortName(a.displayName), today: a.today, week: a.week, month: a.month, quarter: a.quarter, model: a.models.first)
+            } else if store.showingClaude {
                 if let cap = store.state?.nightcap {
                     NightcapRow(cap: cap) { args in Task { await store.act("nightcap", args) } }
                 }

@@ -47,7 +47,7 @@ final class Store: ObservableObject {
 
     init() {
         selectedCardID = ProcessInfo.processInfo.environment["CHOMPYY_SELECT"] // for testing
-        Task { await refresh() }
+        Task { await refresh(); await loadAgents() }
         // Board changes come from away runs and background blueprints: look again every 15 s.
         // The CLI itself limits live quota requests to one per 5 minutes.
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
@@ -67,6 +67,7 @@ final class Store: ObservableObject {
                 }
                 if (self?.ticks ?? 0) % 40 == 1 {
                     await self?.loadImpact()
+                    await self?.loadAgents()
                     // Did it work? Re-measure applied or tried advice every 10 minutes (a transcript scan).
                     if self?.cards.contains(where: { ["applied", "trying", "done"].contains($0.advice?.state ?? "") }) == true {
                         _ = try? await Task.detached(operation: { try CLI.run(["worked", "--json"]) }).value
@@ -105,12 +106,37 @@ final class Store: ObservableObject {
     var agentTabs: [AgentTab] {
         var tabs = [AgentTab(id: "claude", name: "Claude", usedPct: state?.quota.fiveHour.usedPct)]
         if let c = codex { tabs.append(AgentTab(id: "codex", name: "Codex", usedPct: c.allowed == true ? c.fiveHour.usedPct : nil)) }
+        // Then your most-used agents (90 days), up to six tabs in all: they have tokens but no limits to fill a bar.
+        for a in agents where a.name != "codex" && tabs.count < 6 {
+            tabs.append(AgentTab(id: a.name, name: Self.shortName(a.displayName), usedPct: nil))
+        }
         return tabs
     }
+
+    /// "GitHub Copilot" → "Copilot", "Gemini CLI" → "Gemini": short enough for a tab.
+    static func shortName(_ name: String) -> String {
+        let drop: Set<String> = ["GitHub", "CLI", "Code", "Agent"]
+        let words = name.split(separator: " ").map(String.init).filter { !drop.contains($0) }
+        return words.first ?? name
+    }
+
+    func loadAgents() async {
+        guard let r = try? await Task.detached(operation: { try CLI.run(["agents", "--json"]) }).value, r.ok,
+              let f = try? JSONDecoder().decode(AgentsFile.self, from: Data(r.out.utf8)) else { return }
+        agents = f.agents
+    }
     var showingCodex: Bool { provider == "codex" && codex != nil }
+    /// Every other agent used on this Mac in the last 90 days (`chompyy agents`, every 10 minutes).
+    @Published var agents: [AgentUsage] = []
+    /// The picked agent's codeburn reading, when it isn't Claude.
+    var shownAgent: AgentUsage? { provider == "claude" ? nil : agents.first { $0.name == provider } }
+    /// Claude is shown: picked, or the picked agent isn't on this Mac any more.
+    var showingClaude: Bool { !showingCodex && shownAgent == nil }
+    /// An agent with tokens but no limits Chompyy can read (Cursor, Copilot, …).
+    var showingOther: Bool { !showingClaude && !showingCodex }
     /// The shown agent's 5-hour and weekly windows. Codex's only once you allowed reading its login.
-    var shownFive: WindowView? { showingCodex ? (codex?.allowed == true ? codex?.fiveHour : nil) : state?.quota.fiveHour }
-    var shownWeek: WindowView? { showingCodex ? (codex?.allowed == true ? codex?.sevenDay : nil) : state?.quota.sevenDay }
+    var shownFive: WindowView? { showingOther ? nil : showingCodex ? (codex?.allowed == true ? codex?.fiveHour : nil) : state?.quota.fiveHour }
+    var shownWeek: WindowView? { showingOther ? nil : showingCodex ? (codex?.allowed == true ? codex?.sevenDay : nil) : state?.quota.sevenDay }
     /// Fraction of the shown agent's 5-hour window left, 0...1: the menu bar and panel cookie.
     var shownLeft: Double? {
         guard let q = shownFive else { return nil }
@@ -285,7 +311,7 @@ final class Store: ObservableObject {
     var cookieTempo: MascotTempo {
         // For trying it out: CHOMPYY_TEMPO=demon|lazy.
         if let t = ProcessInfo.processInfo.environment["CHOMPYY_TEMPO"] { return t == "demon" ? .demon : t == "lazy" ? .lazy : .normal }
-        if showingCodex { return .normal } // demon mode and bedtime are about Claude's window
+        if !showingClaude { return .normal } // demon mode and bedtime are about Claude's window
         if state?.demon?.offer != nil { return .demon }
         return state?.nightcap.map { $0.phase != "skipped" } == true ? .lazy : .normal
     }

@@ -28,7 +28,7 @@ struct AgentTabs: View {
                             }
                         }
                         .frame(width: 18, height: 18)
-                        Text(tab.name).font(.caption.weight(picked ? .semibold : .regular)).lineLimit(1)
+                        Text(tab.name).font(.caption.weight(picked ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.65)
                     }
                     .foregroundStyle(picked ? Color.white : Color.primary.opacity(0.75))
                     .frame(maxWidth: .infinity)

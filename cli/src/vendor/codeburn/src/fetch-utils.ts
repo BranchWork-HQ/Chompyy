@@ -1,3 +1,4 @@
+// @ts-nocheck: codeburn type-checks this under its own tsconfig; Chompyy adds noUncheckedIndexedAccess (see UPSTREAM.md)
 // Default ceiling for outbound HTTP. Every CLI command awaits loadPricing(),
 // and the macOS menubar shells out to the CLI and blocks on its exit — so an
 // unbounded fetch() on a half-open network (e.g. Wi-Fi/DNS not yet up after

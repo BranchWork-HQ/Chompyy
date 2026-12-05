@@ -1,3 +1,4 @@
+// @ts-nocheck: codeburn type-checks this under its own tsconfig; Chompyy adds noUncheckedIndexedAccess (see UPSTREAM.md)
 import type { BillingMode } from '../models.js'
 import type { DateRange, ToolCall } from '../types.js'
 

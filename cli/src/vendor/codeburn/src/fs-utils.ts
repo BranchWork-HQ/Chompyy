@@ -1,3 +1,4 @@
+// @ts-nocheck: codeburn type-checks this under its own tsconfig; Chompyy adds noUncheckedIndexedAccess (see UPSTREAM.md)
 import { readFile, stat } from 'fs/promises'
 import { readFileSync, statSync, createReadStream, openSync, readSync, closeSync } from 'fs'
 import { pipeline, type Readable } from 'stream'
@@ -34,7 +35,7 @@ export function createTextReadStream(filePath: string, options?: { start?: numbe
   const raw = createReadStream(filePath, options)
   // pipeline, not pipe: a read error has to fail the decoder too, or its
   // consumer waits forever.
-  return pipeline(raw, (zlib as any).createZstdDecompress(), () => {})
+  return pipeline(raw, zlib.createZstdDecompress(), () => {})
 }
 
 /** Up to `maxBytes` of a file's text from its start; for a `.zst` file only the compressed head is read. */
@@ -53,8 +54,8 @@ export function readTextHeadSync(filePath: string, maxBytes: number): Buffer {
   // with less input.
   for (;;) {
     try {
-      return (zlib as any).zstdDecompressSync(head, {
-        finishFlush: (zlib.constants as any).ZSTD_e_continue,
+      return zlib.zstdDecompressSync(head, {
+        finishFlush: zlib.constants.ZSTD_e_continue,
         maxOutputLength: MAX_ZSTD_HEAD_DECODED_BYTES,
       }).subarray(0, maxBytes)
     } catch (err) {

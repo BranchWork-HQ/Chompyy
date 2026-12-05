@@ -1,3 +1,4 @@
+// @ts-nocheck: codeburn type-checks this under its own tsconfig; Chompyy adds noUncheckedIndexedAccess (see UPSTREAM.md)
 import { readFile, writeFile, mkdir } from 'fs/promises'
 import { join } from 'path'
 import { createHash } from 'crypto'
@@ -378,7 +379,7 @@ function tierOfLiteLLMEntry(entry: LiteLLMEntry): SnapshotTier | null {
     if (!match || typeof value !== 'number' || !Number.isFinite(value) || value < 0) continue
     const tokens = Number(match[2]) * 1000
     const rates = byThreshold.get(tokens) ?? {}
-    rates[match[1]!] = value
+    rates[match[1]] = value
     byThreshold.set(tokens, rates)
   }
   if (byThreshold.size === 0) return null
@@ -1091,7 +1092,7 @@ export function getPriceOverridesConfigHash(): string {
   const keys = Object.keys(userPriceOverridesConfig).sort()
   const discounts = Object.keys(userDiscounts).sort().map(k => `discount:${k}\u0001${userDiscounts[k]}`)
   const parts = keys.map(k => {
-    const rates = userPriceOverridesConfig[k]!
+    const rates = userPriceOverridesConfig[k]
     return [
       k,
       rates.input,
@@ -1785,7 +1786,7 @@ function deriveClaudeShortName(canonical: string): string | undefined {
   const m = canonical.match(/^claude-(opus|sonnet|haiku|fable|mythos)-(\d+)(?:[-.](\d+))?/)
   if (!m) return undefined
   const [, family, major, minor] = m
-  return `${CLAUDE_FAMILY[family!]} ${major}${minor ? `.${minor}` : ''}`
+  return `${CLAUDE_FAMILY[family]} ${major}${minor ? `.${minor}` : ''}`
 }
 
 // OpenAI's id scheme is `gpt-<version>[-<variant>]` with a numeric version and
