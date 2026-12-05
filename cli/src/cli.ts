@@ -27,6 +27,7 @@ import { branchOf, commitLeftovers, gitRoot, planWorkspace, prepareWorkspace } f
 import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea, nightcapNow, providersState, recordCliLocation, tasteState } from './appstate.js';
 import { codexInstalled, refreshCodexQuota } from './codexquota.js';
 import { refreshAgents } from './agentusage.js';
+import { nutritionLabel } from './label.js';
 import { recap, recapMonth } from './recap.js';
 import { menuFrom } from './menu.js';
 import { limitsState, READERS, refreshLimits } from './agentlimits.js';
@@ -149,6 +150,7 @@ Triggers (start away runs on their own; the budget gate still decides every card
   chompyy limits [<agent> on|off]   limits for Gemini CLI, Copilot, Antigravity, Kimi Code, Grok Bot (off until you allow each)
   chompyy recap [--month 2026-11] [--json]   your month on one shareable card: tokens, busiest day, cards baked
   chompyy menu [--json]         every agent you used in 30 days as a café chalkboard: tokens and value, safe to share
+  chompyy label [--json]        your week as Nutrition Facts: cached reads, cache writes, resent tokens, output; shareable
   chompyy agents [--json]       every other coding agent on this Mac (Cursor, Copilot, Gemini, …): tokens and value
   chompyy codex [on|off] [--json]   Codex's limits and tokens beside Claude's (on = read its login, never change it)
   chompyy nightcap [on [23:30]|skip|unskip]   tonight's bedtime run: turn it on, or skip tonight
@@ -647,6 +649,19 @@ async function main(argv: string[]): Promise<void> {
       for (const i of m.items) console.log(`  ${i.name.padEnd(16, '.')} ${compactTokens(i.tokens).padStart(7)} · $${i.costUsd.toFixed(2)}`);
       console.log(`  ${'Total'.padEnd(16, '.')} ${compactTokens(m.total.tokens).padStart(7)} · $${m.total.costUsd.toFixed(2)}`);
       if (m.special) console.log(`Today's special: ${m.special}`);
+      return;
+    }
+    case 'label': {
+      // The nutrition label: the week's tokens as Nutrition Facts, safe to share (no names).
+      let resent = 0;
+      try {
+        resent = impact().thisWeek.tokens;
+      } catch {}
+      const l = nutritionLabel(loadLedger().rows, resent, now);
+      if (values.json) return json(l);
+      console.log(`Nutrition Facts · ${compactTokens(l.tokens)} tokens over ${l.servings} conversations`);
+      for (const x of l.lines) console.log(`  ${x.sub ? '  ' : ''}${x.name} (${x.kind})`.padEnd(38) + `${compactTokens(x.tokens).padStart(7)}  ${x.pct}%`);
+      console.log(l.tip);
       return;
     }
     case 'agents': {
