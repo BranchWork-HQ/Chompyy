@@ -70,7 +70,14 @@ struct FeedbackView: View {
                         Section {
                             ForEach(learned) { TasteRow(item: $0, waiting: false) }
                         } header: {
-                            Label("What Chompyy learned", systemImage: "checkmark.seal").font(.headline).foregroundStyle(Brand.chocolate)
+                            // What Chompyy learned, as the family recipe book: each rule a handwritten note.
+                            HStack {
+                                Label("Family recipe book", systemImage: "book.closed").font(.headline).foregroundStyle(Brand.doughEdge)
+                                Spacer()
+                                let fresh = learned.filter { RecipeNote.isNew($0.since) }.count
+                                Text("\(learned.count) note\(learned.count == 1 ? "" : "s")\(fresh > 0 ? " · \(fresh) new this week" : "")")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
                         }
                     }
                     Section {
@@ -207,11 +214,15 @@ struct TasteRow: View {
                 Text(item.noticed).font(.callout)
                 Text("From now on: “\(item.text)”").font(.callout.weight(.semibold))
             } else {
-                Text(item.text).font(.callout.weight(.semibold))
+                HStack(alignment: .firstTextBaseline) {
+                    Text(item.text).font(RecipeNote.hand).foregroundStyle(RecipeNote.ink).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    if RecipeNote.isNew(item.since) { RecipeNote.newTag }
+                }
             }
             HStack(spacing: 6) {
                 Text(item.scope == "Everywhere" ? "Everywhere" : "Only in \(item.scope)")
-                if let since = item.since { Text("· since \(String(since.prefix(10)))") }
+                if let since = item.since { Text(waiting ? "· since \(String(since.prefix(10)))" : "· noted \(RecipeNote.day(since))") }
                 Text("·")
                 Button(showReceipts ? "Hide receipts" : "Receipts: \(item.evidence)") { withAnimation(.easeOut(duration: 0.15)) { showReceipts.toggle() } }
                     .buttonStyle(.link)
@@ -244,6 +255,7 @@ struct TasteRow: View {
             .disabled(store.busy.contains("taste\(item.id)"))
         }
         .padding(.vertical, 6)
+        .modifier(RecipeNote.Paper(on: !waiting))
     }
 
     private func answer(_ how: String) {
@@ -293,5 +305,87 @@ struct DaytimeBox: View {
         .padding(12)
         .background((on ? Brand.ok : Brand.warn).opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
         .help("Away runs follow them either way.")
+    }
+}
+
+/// The family recipe book's look: each learned rule a handwritten note on lined recipe-card paper, with a "New
+/// note" tag for the first week. Same paper by day and night, like the bake-sale receipt.
+enum RecipeNote {
+    static let ink = Color(red: 0.20, green: 0.24, blue: 0.42)
+    static let paper = Color(red: 1.0, green: 0.98, blue: 0.93)
+    static var hand: Font { .custom("Noteworthy", size: 15).weight(.bold) }
+
+    static func isNew(_ since: String?, now: Date = Date()) -> Bool {
+        guard let since, let d = ISO8601DateFormatter.withFractions.date(from: since) ?? ISO8601DateFormatter().date(from: since) else { return false }
+        return now.timeIntervalSince(d) < 7 * 86_400
+    }
+
+    static func day(_ since: String) -> String {
+        guard let d = ISO8601DateFormatter.withFractions.date(from: since) ?? ISO8601DateFormatter().date(from: since) else { return String(since.prefix(10)) }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "MMM d"
+        return f.string(from: d)
+    }
+
+    static var newTag: some View {
+        Text("New note").font(.caption2.weight(.bold)).foregroundStyle(.white)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(Color(red: 0.85, green: 0.38, blue: 0.33), in: Capsule())
+    }
+
+    /// Lined recipe-card paper with a red margin, only for learned rules.
+    struct Paper: ViewModifier {
+        let on: Bool
+        func body(content: Content) -> some View {
+            if on {
+                content
+                    .padding(.leading, 18).padding(.trailing, 10).padding(.vertical, 4)
+                    .background {
+                        ZStack(alignment: .leading) {
+                            RoundedRectangle(cornerRadius: 6).fill(RecipeNote.paper)
+                            Canvas { ctx, size in
+                                var y: CGFloat = 26
+                                while y < size.height - 4 {
+                                    ctx.stroke(Path { $0.move(to: CGPoint(x: 0, y: y)); $0.addLine(to: CGPoint(x: size.width, y: y)) },
+                                               with: .color(Color(red: 0.55, green: 0.70, blue: 0.90).opacity(0.35)), lineWidth: 0.6)
+                                    y += 22
+                                }
+                                ctx.stroke(Path { $0.move(to: CGPoint(x: 10, y: 0)); $0.addLine(to: CGPoint(x: 10, y: size.height)) },
+                                           with: .color(Color(red: 0.85, green: 0.38, blue: 0.33).opacity(0.55)), lineWidth: 1)
+                            }
+                        }
+                        .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
+                    }
+                    .environment(\.colorScheme, .light)
+            } else {
+                content
+            }
+        }
+    }
+}
+
+/// CHOMPYY_RENDER_BOOK=<png>: the family recipe book with your real learned rules, dark and light.
+@MainActor
+func renderRecipeBookSheet(to path: String) {
+    guard let r = try? CLI.run(["state"]), r.ok, let state = try? JSONDecoder().decode(AppState.self, from: Data(r.out.utf8)) else { return }
+    let store = Store()
+    store.state = state
+    let learned = Array((state.taste?.learned ?? []).prefix(4))
+    func sheet(_ scheme: ColorScheme) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Family recipe book", systemImage: "book.closed").font(.headline).foregroundStyle(Brand.doughEdge)
+            ForEach(learned) { TasteRow(item: $0, waiting: false) }
+        }
+        .environmentObject(store)
+        .frame(width: 460)
+        .padding(18)
+        .background(scheme == .dark ? Color(red: 0.13, green: 0.12, blue: 0.11) : Color(red: 0.98, green: 0.96, blue: 0.93))
+        .environment(\.colorScheme, scheme)
+    }
+    let renderer = ImageRenderer(content: HStack(alignment: .top, spacing: 0) { sheet(.dark); sheet(.light) })
+    renderer.scale = 2
+    if let tiff = renderer.nsImage?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+        try? png.write(to: URL(fileURLWithPath: path))
     }
 }
