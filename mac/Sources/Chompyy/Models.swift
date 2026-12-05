@@ -23,6 +23,24 @@ struct AppState: Decodable {
     let nightcap: Nightcap?
     /// Demon mode: eat what's left of the window before it resets. Older CLIs: none.
     let demon: Demon?
+    /// Other agents beside Claude, found on this Mac (the panel's provider switch). Older CLIs: none.
+    let providers: Providers?
+}
+
+/// `state.providers` (cli/src/appstate.ts providersState).
+struct Providers: Decodable {
+    let codex: CodexProvider?
+}
+
+/// Codex's limits, read from OpenAI with Codex's own login (read-only, cli/src/codexquota.ts).
+struct CodexProvider: Decodable {
+    /// You allowed reading Codex's login (`chompyy codex on`); nil = not asked yet.
+    let allowed: Bool?
+    let connection: String?
+    let plan: String?
+    let note: String?
+    let fiveHour: WindowView
+    let sevenDay: WindowView
 }
 
 /// Kept cards GitHub's main doesn't have yet, each with its own PR once sent.

@@ -273,3 +273,21 @@ func renderPanelTiles(to path: String) {
         try? png.write(to: URL(fileURLWithPath: path))
     }
 }
+
+/// CHOMPYY_RENDER_PROVIDERS=<png>: the real menu panel's top with Claude picked, then Codex.
+@MainActor
+func renderProviderPanels(to path: String) {
+    guard let r = try? CLI.run(["state"]), r.ok, let state = try? JSONDecoder().decode(AppState.self, from: Data(r.out.utf8)) else { return }
+    func panel(_ provider: String) -> some View {
+        let store = Store()
+        store.state = state
+        store.provider = provider
+        return MenuPanel().environmentObject(store).frame(width: 340, height: 330, alignment: .top).clipped()
+            .background(Color(red: 0.13, green: 0.12, blue: 0.11)).environment(\.colorScheme, .dark)
+    }
+    let renderer = ImageRenderer(content: HStack(alignment: .top, spacing: 12) { panel("claude"); panel("codex") }.padding(12))
+    renderer.scale = 2
+    if let tiff = renderer.nsImage?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+        try? png.write(to: URL(fileURLWithPath: path))
+    }
+}

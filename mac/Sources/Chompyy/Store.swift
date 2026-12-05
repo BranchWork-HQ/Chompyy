@@ -92,11 +92,28 @@ final class Store: ObservableObject {
 
     /// How Chompyy feels right now (drives the cookie's face).
     var cookieMood: CookieMood? {
-        guard let q = state?.quota.fiveHour else { return nil }
-        return CookieMood.from(left: fiveHourLeft, msLeft: q.msLeft, fresh: q.isFresh)
+        guard let q = shownFive else { return nil }
+        return CookieMood.from(left: shownLeft, msLeft: q.msLeft, fresh: q.isFresh)
     }
 
-    /// Fraction of the 5-hour window left, 0...1 (nil when unknown).
+    /// Which agent the menu bar and panel show: "claude" or "codex" (the panel's switch, like CodexBar).
+    @Published var provider: String = UserDefaults.standard.string(forKey: "provider") ?? "claude" {
+        didSet { UserDefaults.standard.set(provider, forKey: "provider") }
+    }
+    var codex: CodexProvider? { state?.providers?.codex }
+    var showingCodex: Bool { provider == "codex" && codex != nil }
+    /// The shown agent's 5-hour and weekly windows. Codex's only once you allowed reading its login.
+    var shownFive: WindowView? { showingCodex ? (codex?.allowed == true ? codex?.fiveHour : nil) : state?.quota.fiveHour }
+    var shownWeek: WindowView? { showingCodex ? (codex?.allowed == true ? codex?.sevenDay : nil) : state?.quota.sevenDay }
+    /// Fraction of the shown agent's 5-hour window left, 0...1: the menu bar and panel cookie.
+    var shownLeft: Double? {
+        guard let q = shownFive else { return nil }
+        if q.isFresh { return 1 }
+        guard q.known, let left = q.leftPct else { return nil }
+        return max(0, min(1, left / 100))
+    }
+
+    /// Fraction of Claude's 5-hour window left, 0...1 (nil when unknown).
     var fiveHourLeft: Double? {
         guard let q = state?.quota.fiveHour else { return nil }
         if q.isFresh { return 1 }
@@ -262,6 +279,7 @@ final class Store: ObservableObject {
     var cookieTempo: MascotTempo {
         // For trying it out: CHOMPYY_TEMPO=demon|lazy.
         if let t = ProcessInfo.processInfo.environment["CHOMPYY_TEMPO"] { return t == "demon" ? .demon : t == "lazy" ? .lazy : .normal }
+        if showingCodex { return .normal } // demon mode and bedtime are about Claude's window
         if state?.demon?.offer != nil { return .demon }
         return state?.nightcap.map { $0.phase != "skipped" } == true ? .lazy : .normal
     }

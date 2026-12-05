@@ -24,7 +24,8 @@ import { approvedText, changedFiles, diffCard, keepCard, overlaps, questionsOf, 
 import { recipeOf } from './recipe.js';
 import { CappedText, ClaudeRunner, claudeAvailable } from './runner.js';
 import { branchOf, commitLeftovers, gitRoot, planWorkspace, prepareWorkspace } from './workspace.js';
-import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea, nightcapNow, recordCliLocation, tasteState } from './appstate.js';
+import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea, nightcapNow, providersState, recordCliLocation, tasteState } from './appstate.js';
+import { codexInstalled, refreshCodexQuota } from './codexquota.js';
 import { detect, detectText } from './detect.js';
 import { allWindowEnds, archiveWindowEnds, premise, premiseText } from './premise.js';
 import { keychainAllowed, loadLiveState, refreshLiveQuota } from './livequota.js';
@@ -141,6 +142,7 @@ Taste (learned from what you keep, undo, edit and rate)
 Triggers (start away runs on their own; the budget gate still decides every card)
   chompyy triggers on|off       install or remove the macOS LaunchAgent that runs \`chompyy tick\` every 5 minutes
   chompyy triggers              what is set, and what the last tick decided
+  chompyy codex [on|off] [--json]   Codex's limits beside Claude's (on = read its login, never change it)
   chompyy nightcap [on [23:30]|skip|unskip]   tonight's bedtime run: turn it on, or skip tonight
   chompyy demon [on|off]        eat what's left of a window before it resets: run approved cards (on = every window)
   chompyy receipt [--json]      your week as a bake-sale receipt: cards baked, kept, burnt, tokens; safe to share
@@ -533,6 +535,8 @@ async function main(argv: string[]): Promise<void> {
   if (command !== 'statusline' && command !== 'detect' && command !== 'premise' && command !== 'hook') recordCliLocation();
   /** Fresh quota before anything that reads it (at most every 5 minutes unless forced). */
   const freshQuota = async (force = false) => {
+    // Codex beside Claude, once you allowed it (read-only; never renews its login).
+    if (loadConfig().codexQuota && codexInstalled()) await refreshCodexQuota({ force }).catch(() => null);
     if (loadConfig().quotaSource !== 'api') return null;
     try {
       const config = loadConfig();
@@ -577,6 +581,30 @@ async function main(argv: string[]): Promise<void> {
       if (r) console.log(r.message);
       else if (loadConfig().quotaSource !== 'api') console.log('quotaSource is "statusline" in config.json; live reading is off.');
       console.log(statusText(loadSnapshot(), now));
+      return;
+    }
+    case 'codex': {
+      // The second provider: Codex's limits (read-only login).
+      const sub = args[0];
+      if (sub === 'on') {
+        setConfig('codexQuota', true);
+        const r = await refreshCodexQuota({ force: true });
+        return console.log(r.ok ? `Codex quota on. ${r.message} Chompyy only reads Codex's login; it never renews or changes it.` : `Codex quota on, but: ${r.message}`);
+      }
+      if (sub === 'off') {
+        setConfig('codexQuota', false);
+        return console.log("Codex quota off. Chompyy won't read Codex's login.");
+      }
+      if (sub) throw new Error('Usage: chompyy codex [on|off] [--json]');
+      if (!codexInstalled()) return console.log('Codex isn\'t on this Mac (no ~/.codex).');
+      const config = loadConfig();
+      if (config.codexQuota) await refreshCodexQuota({ force: Boolean(values.refresh) });
+      const p = providersState(config, now).codex!;
+      if (values.json) return json(p);
+      if (!config.codexQuota) return console.log("Codex quota is off. Turn it on (reads Codex's saved login, never changes it): chompyy codex on");
+      if (!p.fiveHour.known) return console.log(p.note ?? 'No Codex quota yet.');
+      const pct = (n: number) => `${Math.round(n)}%`;
+      console.log(`Codex${p.plan ? ` ${p.plan}` : ''}: 5h ${pct(p.fiveHour.leftPct)} left${p.sevenDay.known ? ` · week ${pct(p.sevenDay.usedPct)} used` : ''}`);
       return;
     }
     case 'state': {
