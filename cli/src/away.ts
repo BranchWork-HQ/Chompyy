@@ -37,8 +37,9 @@ export function safetyRules(workdir: string): string {
    sandbox, so local commands like tests and scripts are fine. The sandbox has no network: don't install or
    download anything (no npm install/ci, pip install, brew, curl). Dependencies the repo already has installed
    are in place. If a check can't run without a download, don't retry it: say so in the CHECKS line.
-6. End with a short summary: what you made, where it is, and how to check it. The very last line must be
-   exactly one of:
+6. End with a short summary: what you made, where it is, and how to check it. Then a line "RECIPE:" and under
+   it 2-3 lines starting with "- ", each saying what changed for the user in plain words: 12 words or fewer,
+   no file paths, line numbers or code. The very last line must be exactly one of:
    CHECKS: passed — <what you ran>
    CHECKS: failed — <what fails, and whether it failed before your change>
    CHECKS: not run — <why you couldn't check>`;
@@ -188,6 +189,27 @@ export function parseChecks(output: string): Checks | undefined {
   return { result: last[1]!.toLowerCase() as Checks['result'], why: last[2]!.trim() };
 }
 
+/** The plain steps under the agent's last "RECIPE:" line: what changed for the user, for the recipe card. At most 3. */
+export function parseRecipe(output: string): string[] {
+  const all = output.split('\n');
+  let at = -1;
+  all.forEach((l, i) => { if (/^\s*\**RECIPE:\**\s*$/i.test(l)) at = i; });
+  if (at < 0) return [];
+  const steps: string[] = [];
+  for (const l of all.slice(at + 1)) {
+    const m = /^\s*(?:[-*]|\d+\.)\s+(.*)$/.exec(l);
+    if (!m) { if (l.trim() === '' && steps.length === 0) continue; break; }
+    const step = m[1]!.replace(/\*\*|`/g, '').trim();
+    if (step) steps.push(step);
+  }
+  return steps.slice(0, 3);
+}
+
+/** The output without its RECIPE block, so the summary keeps to what was made and how to check it. */
+function withoutRecipe(output: string): string {
+  return output.replace(/^\s*\**RECIPE:\**\s*\n(?:\s*\n)?(?:\s*(?:[-*]|\d+\.)\s+.*(?:\n|$))*/gim, '');
+}
+
 function firstLines(text: string, n = 5): string {
   return text
     .split('\n')
@@ -319,6 +341,7 @@ export async function runCard(id: string, timeoutMs: number, deps: AwayDeps, tri
   let status: RunStatus;
   let exitCode: number | null = null;
   let summaryText = '';
+  let recipe: string[] = [];
   let checks: Checks | undefined;
   let verified: Verified | undefined;
   let tokens: RunTokens | undefined;
@@ -388,7 +411,8 @@ export async function runCard(id: string, timeoutMs: number, deps: AwayDeps, tri
       ? `Stopped by Chompyy: it was going in circles (${result.stuck}).`
       : result.stalled
       ? `Stopped by Chompyy: ${result.stalled} (a hung command or a stalled agent), so the next card could run.`
-      : firstLines(result.output.replace(/^\s*CHECKS:.*$/gim, '')) || firstLines(result.stderr);
+      : firstLines(withoutRecipe(result.output).replace(/^\s*CHECKS:.*$/gim, '')) || firstLines(result.stderr);
+    recipe = parseRecipe(result.output);
     log = `# prompt\n\n${prompt}\n\n# output\n\n${result.output}\n\n# stderr\n\n${result.stderr}\n`;
   } catch (err) {
     status = 'error';
@@ -426,6 +450,7 @@ export async function runCard(id: string, timeoutMs: number, deps: AwayDeps, tri
       ...(ws?.base ? { base: ws.base } : {}),
       summary: summaryText,
       ...(checks ? { checks } : {}),
+      ...(recipe.length ? { recipe } : {}),
       cost,
       ...(verified ? { verified } : {}),
       ...(tokens ? { tokens } : {}),

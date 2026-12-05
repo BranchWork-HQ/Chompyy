@@ -13,13 +13,14 @@ import { gitRoot } from './workspace.js';
 export interface Recipe {
   /** Files the kept change touched, as paths in the repo. */
   ingredients: string[];
-  /** What the run did, in its own words (its summary's bullets), else its commit messages. At most 6. */
+  /** What changed, in plain words: the run's RECIPE lines, else its summary bullets or commits made short. At most 5. */
   steps: string[];
   /** When it landed on main (ISO), if the merge was found. */
   servedAt: string | null;
 }
 
-const MAX_STEPS = 6;
+const MAX_STEPS = 5;
+const STEP_CHARS = 80;
 
 function git(cwd: string, args: string[]): string {
   try {
@@ -50,6 +51,25 @@ export function summarySteps(summary: string): string[] {
     .slice(0, MAX_STEPS);
 }
 
+/**
+ * A summary bullet as a recipe step: no "cli/src/a.ts:272-275:" in front, the first sentence only, about 80
+ * characters, capitalized. "src/a.ts:3: approving now closes it. Before, …" → "Approving now closes it."
+ */
+export function plainStep(text: string): string {
+  let s = text
+    .replace(/^Chompyy card #\d+:\s*/i, '')
+    .replace(/^[\w./-]+\.\w+(?::\d+(?:-\d+)?)?\s*[:—–-]\s+/, '')
+    .trim();
+  if (s.endsWith(':')) return ''; // a heading over sub-bullets, not a step
+  s = s.split(/(?<=[.!?])\s+(?=[A-Z"(])/)[0]!.trim();
+  if (s.length > STEP_CHARS) {
+    const cut = s.slice(0, STEP_CHARS - 1);
+    s = cut.slice(0, cut.lastIndexOf(' ') > 40 ? cut.lastIndexOf(' ') : cut.length).replace(/[\s,;:—–-]+$/, '') + '…';
+  }
+  // "a.ts exports a" stays as it is: a file name keeps its case.
+  return /^\S*[./]\S/.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 export function recipeOf(card: Card): Recipe {
   const root = gitRoot(card.cwd);
   const merge = root ? keptMerge(root, card.id) : null;
@@ -64,6 +84,8 @@ export function recipeOf(card: Card): Recipe {
     ingredients = lines(git(root, ['diff', '--name-only', `${base}...${card.run.branch}`]));
     commits = lines(git(root, ['log', '--no-merges', '--reverse', '--format=%s', `${base}..${card.run.branch}`]));
   }
+  const own = card.run?.recipe ?? [];
   const fromSummary = summarySteps(card.run?.summary ?? '');
-  return { ingredients, steps: fromSummary.length ? fromSummary : commits.slice(0, MAX_STEPS), servedAt: merge?.at ?? null };
+  const steps = own.length ? own : (fromSummary.length ? fromSummary : commits).map(plainStep).filter(Boolean);
+  return { ingredients, steps: steps.slice(0, MAX_STEPS), servedAt: merge?.at ?? null };
 }
