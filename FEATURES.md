@@ -86,14 +86,14 @@ Chompyy stands on two established MIT tools instead of rebuilding what they do w
 | **Live limits**: session, weekly, monthly windows with reset countdowns | codeburn's TS readers (`app/electron/quota/`: Claude, Codex, Copilot, Gemini, …) to copy; CodexBar (Swift, 114 providers) to port the rest, e.g. Cursor | 📋 (today: Claude Code only, via the status line ✅). Limits stay in the TS core because the gate must work without the Mac app |
 | **Claude limits without a live session**, via the usage endpoint codeburn uses | codeburn (copied to `cli/src/vendor/codeburn/`) | ✅ default since 2026-11-15 (`quotaSource: "api"`); status line stays as the fallback. Undocumented endpoint, so it may change |
 | **Plan pacing** | codeburn (`plan`), CodexBar (reset countdowns) | ◐ per-hour pace and weekly stay-on-pace gate ✅ for Claude Code |
-| **Menu bar app** (macOS; Linux in CodexBar) | CodexBar, codeburn `mac/` | 📋 |
+| **Menu bar app** (macOS; Linux in CodexBar) | CodexBar, codeburn `mac/` | ✅ macOS (`mac/`); Linux 📋 |
 | **Dashboard** (terminal and web) | codeburn (`report`, `web`) | 📋 |
 | **optimize**: find token waste, audit startup costs | codeburn (`optimize`, `context`) | ◐ superseded by the detective: codeburn's 24 checks are one chapter of its [rulebook](research/detective/RULEBOOK.md) |
 | **compare** models on your own history | codeburn | 📋 |
 | **guard / budgets**: spending caps | codeburn (`budget`) | 📋 |
 | **Checks its own fixes** against later sessions | codeburn (`act report`) | ◐ ratings logged ✅; before/after numbers 📋 |
 | Provider status and incident badges; don't start away cards during an outage | CodexBar | 📋 |
-| **Where the agent gets stuck**: error breakdown and failing or abandoned tasks from history | sniffly (MIT, Python: port the idea) | 📋 also feeds cold-start suggestions |
+| **Where the agent gets stuck**: error breakdown and failing or abandoned tasks from history | sniffly (MIT, Python: port the idea) | ✅ 2026-12-05: `chompyy detect` "Where Claude gets stuck" sorts failed tool calls by kind (wrong paths, writes before reading, stale edits, blocked, …; sniffly's patterns) with the fix for the top kind, and counts times you stopped Claude. Abandoned tasks 📋 |
 
 **Monitoring board, side b (2026-11-19).** Before building, research what's on the market, the same way we did for away runs ([away-readiness.md](research/away-readiness.md)) and optimization ([detective RULEBOOK.md](research/detective/RULEBOOK.md)): read the code of the open-source monitors, not their READMEs, and pick the features worth having.
 
