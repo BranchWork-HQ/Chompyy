@@ -28,6 +28,7 @@ import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea,
 import { codexInstalled, refreshCodexQuota } from './codexquota.js';
 import { refreshAgents } from './agentusage.js';
 import { recap, recapMonth } from './recap.js';
+import { menuFrom } from './menu.js';
 import { limitsState, READERS, refreshLimits } from './agentlimits.js';
 import { detect, detectText } from './detect.js';
 import { allWindowEnds, archiveWindowEnds, premise, premiseText } from './premise.js';
@@ -147,6 +148,7 @@ Triggers (start away runs on their own; the budget gate still decides every card
   chompyy triggers              what is set, and what the last tick decided
   chompyy limits [<agent> on|off]   limits for Gemini CLI, Copilot, Antigravity, Kimi Code, Grok Bot (off until you allow each)
   chompyy recap [--month 2026-11] [--json]   your month on one shareable card: tokens, busiest day, cards baked
+  chompyy menu [--json]         every agent you used in 30 days as a café chalkboard: tokens and value, safe to share
   chompyy agents [--json]       every other coding agent on this Mac (Cursor, Copilot, Gemini, …): tokens and value
   chompyy codex [on|off] [--json]   Codex's limits and tokens beside Claude's (on = read its login, never change it)
   chompyy nightcap [on [23:30]|skip|unskip]   tonight's bedtime run: turn it on, or skip tonight
@@ -631,6 +633,20 @@ async function main(argv: string[]): Promise<void> {
       if (r.busiestDay) console.log(`  Busiest day: ${r.busiestDay.day} (${compactTokens(r.busiestDay.tokens)})`);
       console.log(`  ${r.conversations} conversations on ${r.activeDays} days · ${r.cardsBaked} cards baked, ${r.kept} kept`);
       if (r.biggestBake) console.log(`  Biggest bake: ${compactTokens(r.biggestBake.tokens)} tokens in ${r.biggestBake.minutes} min`);
+      return;
+    }
+    case 'menu': {
+      // The chalkboard menu: every agent you used in the last 30 days, tokens and API value. Safe to share.
+      const agents = await refreshAgents({});
+      const view = usageView(loadLedger(), now, 30);
+      const top = view.byModel[0]?.model ?? null;
+      const m = menuFrom({ tokens: view.total.tokens, costUsd: view.total.costUsd, model: top }, agents.agents, now);
+      if (values.json) return json(m);
+      if (!m.items.length) return console.log('Nothing on the menu: no agent used in the last 30 days.');
+      console.log('CHOMPYY CAFÉ · last 30 days');
+      for (const i of m.items) console.log(`  ${i.name.padEnd(16, '.')} ${compactTokens(i.tokens).padStart(7)} · $${i.costUsd.toFixed(2)}`);
+      console.log(`  ${'Total'.padEnd(16, '.')} ${compactTokens(m.total.tokens).padStart(7)} · $${m.total.costUsd.toFixed(2)}`);
+      if (m.special) console.log(`Today's special: ${m.special}`);
       return;
     }
     case 'agents': {
