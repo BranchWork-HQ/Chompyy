@@ -140,6 +140,7 @@ export function providersState(config: Pick<Config, 'codexQuota'>, now: Date) {
       capturedAt: s.capturedAt ?? null,
       fiveHour: windowView(s.fiveHour, now),
       sevenDay: windowView(s.sevenDay, now),
+      usage: s.usage ?? null,
     },
   };
 }

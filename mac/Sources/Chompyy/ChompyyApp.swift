@@ -281,8 +281,10 @@ struct MenuPanel: View {
                     openBoard()
                 }
             }
-            // Claude Code's own tiles (bedtime, demon mode, its conversations, savings and tokens); Codex shows its limits.
-            if !store.showingCodex {
+            // Claude Code's own tiles (bedtime, demon mode, its conversations, savings and tokens); Codex has its tokens tile.
+            if store.showingCodex {
+                if store.codex?.allowed == true, let usage = store.codex?.usage { CodexTokensTile(usage: usage) }
+            } else {
                 if let cap = store.state?.nightcap {
                     NightcapRow(cap: cap) { args in Task { await store.act("nightcap", args) } }
                 }

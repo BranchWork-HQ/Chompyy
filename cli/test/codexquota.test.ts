@@ -33,16 +33,18 @@ describe('codex quota', () => {
       plan_type: 'plus',
       rate_limit: { primary_window: { used_percent: 30, limit_window_seconds: 18000, reset_at: reset }, secondary_window: { used_percent: 12, limit_window_seconds: 604800, reset_at: reset + 86400 } },
     });
-    const r = await refreshCodexQuota({ now, force: true, fetchQuota: async () => ({ quota }) });
+    const usage = { today: { tokens: 5, costUsd: 0.01 }, week: { tokens: 9, costUsd: 0.02 }, models: ['gpt-5.5'] };
+    const r = await refreshCodexQuota({ now, force: true, fetchQuota: async () => ({ quota }), usage: async () => usage });
     expect(r.ok).toBe(true);
     const s = loadCodexState();
     expect(s.fiveHour).toEqual({ usedPct: 30, resetsAt: reset });
     expect(s.sevenDay?.usedPct).toBe(12);
     expect(s.plan).toBe('Plus');
+    expect(s.usage?.week.tokens).toBe(9);
   });
 
   it('says what to do when the login is missing or expired', async () => {
-    const r = await refreshCodexQuota({ force: true, fetchQuota: async () => ({ quota: { provider: 'codex', connection: 'transientFailure', primary: null, details: [], planLabel: null, footerLines: [] } }) });
+    const r = await refreshCodexQuota({ force: true, fetchQuota: async () => ({ quota: { provider: 'codex', connection: 'transientFailure', primary: null, details: [], planLabel: null, footerLines: [] } }), usage: async () => ({ today: { tokens: 0, costUsd: 0 }, week: { tokens: 0, costUsd: 0 }, models: [] }) });
     expect(r.ok).toBe(false);
     expect(r.message).toMatch(/open Codex once/);
   });

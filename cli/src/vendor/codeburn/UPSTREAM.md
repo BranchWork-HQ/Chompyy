@@ -22,3 +22,12 @@ Chompyy's own code that uses this lives in `src/livequota.ts`.
 
 - Source: codeburn `src/data/litellm-snapshot.json` at commit `c08d761` (itself LiteLLM's `model_prices_and_context_window.json`), only the `claude-*` rows. Pricing rules follow codeburn `src/models.ts` `calculateCost`: missing cache rates = 1.25× / 0.1× input; a 1-hour cache write = 1.6× the 5-minute rate; the long-context tier applies to the whole call when its prompt is over the threshold.
 - Chompyy's own code: `src/usage.ts`. Refresh by regenerating `prices.ts` from a newer snapshot.
+
+## Codex session parser (`src/`, added 2026-12-05)
+
+- Source: codeburn `src/providers/codex.ts` and what it imports, at commit `f83a540b85f3ea8bb044bb04eb75c8243787d194`, MIT, kept at the same paths under `src/` so the monthly diff is file for file: `providers/codex.ts`, `providers/types.ts`, `cache-dir.ts`, `codex-cache.ts`, `codex-fork-replay.ts`, `codex-jsonl-fields.ts`, `codex-throughput.ts`, `content-utils.ts`, `fetch-utils.ts`, `fs-utils.ts`, `launcher-homes.ts`, `models.ts`, `token-estimate.ts`, `types.ts`, `wsl.ts`, `data/litellm-snapshot.json`, `data/pricing-fallback.json`.
+- Changes (Chompyy's stricter TypeScript, `noUncheckedIndexedAccess`, and older Node types):
+  1. `fs-utils.ts`: `zlib` zstd calls cast to `any` (they exist in Node 22.15+, not in our `@types/node`).
+  2. `models.ts`: `!` on `userPriceOverridesConfig[k]`, `CLAUDE_FAMILY[family]`, `rates[match[1]]`.
+  3. `providers/codex.ts`: `!` on `chunks.push(ch)`.
+- Chompyy's own code: `src/codexusage.ts` sets `CODEBURN_PRICING_SNAPSHOT_ONLY=1` (bundled prices, no download) and `CODEBURN_CACHE_DIR=~/.chompyy/codeburn-cache`.

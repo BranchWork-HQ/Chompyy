@@ -42,7 +42,7 @@ import {
   readSignals, recordOutcome, renderAgentsBlock, retirePreference, syncTasteFile, tasteChangesSince, tasteRulesForProject, type Answer,
 } from './taste.js';
 import { cachedWorkspaces, dream, dreamDue, formatDream, formatWorkspaces, projectsDir, readLogPath, setTicked } from './dream.js';
-import { byKind, compare, formatExtras, formatUsage, loadLedger, periodDays, PERIODS, prCosts, usageView, type Period } from './usage.js';
+import { byKind, compactTokens, compare, formatExtras, formatUsage, loadLedger, periodDays, PERIODS, prCosts, usageView, type Period } from './usage.js';
 import { formatTrace, traceSession } from './trace.js';
 import { homedir } from 'node:os';
 import { clashOf, refreshCard, refreshGate, refreshClashing, withRefreshLock, type RefreshDeps } from './refresh.js';
@@ -142,7 +142,7 @@ Taste (learned from what you keep, undo, edit and rate)
 Triggers (start away runs on their own; the budget gate still decides every card)
   chompyy triggers on|off       install or remove the macOS LaunchAgent that runs \`chompyy tick\` every 5 minutes
   chompyy triggers              what is set, and what the last tick decided
-  chompyy codex [on|off] [--json]   Codex's limits beside Claude's (on = read its login, never change it)
+  chompyy codex [on|off] [--json]   Codex's limits and tokens beside Claude's (on = read its login, never change it)
   chompyy nightcap [on [23:30]|skip|unskip]   tonight's bedtime run: turn it on, or skip tonight
   chompyy demon [on|off]        eat what's left of a window before it resets: run approved cards (on = every window)
   chompyy receipt [--json]      your week as a bake-sale receipt: cards baked, kept, burnt, tokens; safe to share
@@ -605,6 +605,7 @@ async function main(argv: string[]): Promise<void> {
       if (!p.fiveHour.known) return console.log(p.note ?? 'No Codex quota yet.');
       const pct = (n: number) => `${Math.round(n)}%`;
       console.log(`Codex${p.plan ? ` ${p.plan}` : ''}: 5h ${pct(p.fiveHour.leftPct)} left${p.sevenDay.known ? ` · week ${pct(p.sevenDay.usedPct)} used` : ''}`);
+      if (p.usage) console.log(`Tokens: ${compactTokens(p.usage.today.tokens)} today ($${p.usage.today.costUsd.toFixed(2)}) · ${compactTokens(p.usage.week.tokens)} this week ($${p.usage.week.costUsd.toFixed(2)})`);
       return;
     }
     case 'state': {
