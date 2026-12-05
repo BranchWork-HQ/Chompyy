@@ -163,6 +163,9 @@ export function readSession(file: string): Session | null {
   return Object.assign(session, { skills, commands, mcp });
 }
 
+type SessionWithCounts = Session & { skills: Map<string, number>; commands: Map<string, number>; mcp: Map<string, number> };
+const sessionMemo = new Map<string, { key: string; s: SessionWithCounts | null }>();
+
 /** Your sessions from the last `days` days (by file time), automated runs left out. */
 export function scan(opts: { days?: number; now?: Date; root?: string } = {}): Scan {
   const now = (opts.now ?? new Date()).getTime();
@@ -181,12 +184,20 @@ export function scan(opts: { days?: number; now?: Date; root?: string } = {}): S
     }
     for (const n of names) {
       const file = join(dir, n);
+      let st: { mtimeMs: number; size: number };
       try {
-        if (statSync(file).mtimeMs < since) continue;
+        st = statSync(file);
+        if (st.mtimeMs < since) continue;
       } catch {
         continue;
       }
-      const s = readSession(file) as (Session & { skills: Map<string, number>; commands: Map<string, number>; mcp: Map<string, number> }) | null;
+      // Parsed once per file version: savings, detect and the saved total each scan, in one process.
+      const key = `${st.size}:${st.mtimeMs}`;
+      let s = sessionMemo.get(file)?.key === key ? sessionMemo.get(file)!.s : undefined;
+      if (s === undefined) {
+        s = readSession(file) as SessionWithCounts | null;
+        sessionMemo.set(file, { key, s });
+      }
       if (!s || !s.turns.length) continue;
       out.sessions.push({ id: s.id, cwd: s.cwd, turns: s.turns });
       out.firstAt = Math.min(out.firstAt, s.turns[0]!.at);

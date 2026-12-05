@@ -108,9 +108,9 @@ struct ReceiptSheet: View {
         }
         .padding(18)
         .task {
-            if let r = try? await Task.detached(operation: { try CLI.run(["receipt", "--json"]) }).value, r.ok {
-                receipt = try? JSONDecoder().decode(BakeReceipt.self, from: Data(r.out.utf8))
-            }
+            // The last copy at once, then the fresh one (ViewCache).
+            let ok = await ViewCache.load(["receipt", "--json"], as: BakeReceipt.self) { receipt = $0 }
+            _ = ok
         }
     }
 

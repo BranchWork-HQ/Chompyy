@@ -115,10 +115,9 @@ struct ChalkboardSheet: View {
         }
         .padding(18)
         .task {
-            if let r = try? await Task.detached(operation: { try CLI.run(["menu", "--json"]) }).value, r.ok {
-                menu = try? JSONDecoder().decode(ChalkMenu.self, from: Data(r.out.utf8))
-            }
-            if menu == nil { failed = true }
+            // The last copy at once, then the fresh one (ViewCache).
+            let ok = await ViewCache.load(["menu", "--json"], as: ChalkMenu.self) { menu = $0 }
+            if !ok { failed = true }
         }
     }
 

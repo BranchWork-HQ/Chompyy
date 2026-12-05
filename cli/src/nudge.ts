@@ -389,6 +389,27 @@ export interface Outcome {
   saved: number;
 }
 
+
+/**
+ * A transcript's compactions and replies, in file order, parsed once per file version (path, size, mtime). Many stops
+ * point at the same big transcript; reading and parsing it again for each made the Savings window take seconds.
+ */
+const marksMemo = new Map<string, { key: string; marks: { c: Compaction | null; r: Reply | null }[] }>();
+export function transcriptMarks(path: string): { c: Compaction | null; r: Reply | null }[] {
+  const st = statSync(path);
+  const key = `${st.size}:${st.mtimeMs}`;
+  const had = marksMemo.get(path);
+  if (had?.key === key) return had.marks;
+  const marks: { c: Compaction | null; r: Reply | null }[] = [];
+  for (const line of readFileSync(path, 'utf8').split('\n')) {
+    const c = compactionOf(line);
+    const r = replyOf(line);
+    if (c || r) marks.push({ c, r });
+  }
+  marksMemo.set(path, { key, marks });
+  return marks;
+}
+
 /**
  * Read each stopped conversation after the stop: sent anyway, carried on small (compacted), or left. A stop that
  * came after a compaction (Claude Code's own, while you were away) had nothing at stake: it isn't counted.
@@ -402,10 +423,8 @@ export function outcomes(events = loadNudges()): Outcome[] {
     let after: Reply | null = null;
     let compacted: Compaction | null = null;
     try {
-      for (const line of readFileSync(event.transcript, 'utf8').split('\n')) {
-        const c = compactionOf(line);
+      for (const { c, r } of transcriptMarks(event.transcript)) {
         if (c && !compacted && c.at > at - event.idleMs && c.at < until) compacted = c;
-        const r = replyOf(line);
         if (r && r.at > at && r.at < until) {
           after = r;
           break;
@@ -440,10 +459,8 @@ export function warnOutcomes(events = loadNudges()): WarnOutcome[] {
     let next: Reply | null = null;
     let compacted: Compaction | null = null;
     try {
-      for (const line of readFileSync(event.transcript, 'utf8').split('\n')) {
-        const c = compactionOf(line);
+      for (const { c, r } of transcriptMarks(event.transcript)) {
         if (c && !compacted && c.at > at && c.at < coldAt) compacted = c;
-        const r = replyOf(line);
         if (r && r.at > at) {
           next = r;
           break;

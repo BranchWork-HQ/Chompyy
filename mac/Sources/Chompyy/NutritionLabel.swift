@@ -108,10 +108,9 @@ struct NutritionLabelSheet: View {
         }
         .padding(18)
         .task {
-            if let r = try? await Task.detached(operation: { try CLI.run(["label", "--json"]) }).value, r.ok {
-                facts = try? JSONDecoder().decode(NutritionFacts.self, from: Data(r.out.utf8))
-            }
-            if facts == nil { failed = true }
+            // The last copy at once, then the fresh one (ViewCache).
+            let ok = await ViewCache.load(["label", "--json"], as: NutritionFacts.self) { facts = $0 }
+            if !ok { failed = true }
         }
     }
 
