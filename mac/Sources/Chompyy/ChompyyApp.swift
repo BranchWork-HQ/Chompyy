@@ -98,6 +98,10 @@ struct ChompyyApp: App {
             renderReceiptSheet(to: path, json: json)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_TABS"] {
+            renderAgentTabsSheet(to: path)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_JAR"] {
             renderJarSheet(to: path)
             exit(0)
@@ -223,14 +227,10 @@ struct MenuPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if store.codex != nil {
+            if store.agentTabs.count > 1 {
                 // Like CodexBar: pick whose limits the cookie and the menu bar show.
-                Picker("Agent", selection: $store.provider) {
-                    Text("Claude").tag("claude")
-                    Text("Codex").tag("codex")
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                AgentTabs(tabs: store.agentTabs, selection: $store.provider)
+                Divider()
             }
             HStack(spacing: 14) {
                 TimelineView(.periodic(from: .now, by: 20)) { tl in
