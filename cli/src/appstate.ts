@@ -2,6 +2,7 @@
 // The app holds no logic of its own: it shows this JSON and calls chompyy commands.
 import { daytimeState } from './daytime.js';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
 import { clashOf } from './refresh.js';
 import { join } from 'node:path';
@@ -51,12 +52,14 @@ export interface CardView extends Card {
   folderBranch: string | null;
   /** For cards waiting for review: the files that would clash with main if kept now (refresh.ts fixes it). */
   clashFiles: string[];
+  /** A fingerprint of everything above: the app redraws a card's tile when it changes. */
+  rev: string;
 }
 
 export function cardView(card: Card, runs: RunRecord[] = readRuns()): CardView {
   const qPath = card.run ? join(card.run.workdir, 'QUESTIONS.md') : '';
   const questionsText = qPath && existsSync(qPath) ? readFileSync(qPath, 'utf8') : null;
-  return {
+  const view: Omit<CardView, 'rev'> = {
     ...card,
     files: card.run ? changedFiles(card) : [],
     questionsText,
@@ -67,6 +70,9 @@ export function cardView(card: Card, runs: RunRecord[] = readRuns()): CardView {
     clashFiles: card.column === 'review' ? clashOf(card)?.files ?? [] : [],
     permissionPlan: ['later', 'suggested', 'approved'].includes(card.column) ? permissionPlanFor(card) : [],
   };
+  // Not updatedAt: a finished picture, a failed blueprint and other background changes don't bump it, so a
+  // tile compared by updatedAt kept saying "Drawing…" after the picture was done (#60).
+  return { ...view, rev: createHash('sha1').update(JSON.stringify(view)).digest('hex').slice(0, 12) };
 }
 
 /** The card's permission plan: earlier runs' blocks in its repo, preflight's network needs, the blueprint's Needs. */

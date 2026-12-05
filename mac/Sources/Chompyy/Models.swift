@@ -337,6 +337,8 @@ struct Card: Decodable, Identifiable, Hashable {
     let blueprintError: String?
     let createdAt: String
     let updatedAt: String
+    /// A fingerprint of every field (`chompyy state`); nil from an older CLI.
+    let rev: String?
     let run: RunInfo?
     let outcome: String?
     /// While it bakes: when it went in and the latest it comes out (its time limit). Older CLIs: none.
@@ -382,7 +384,9 @@ struct Card: Decodable, Identifiable, Hashable {
     /// Advice that Chompyy applies or you do yourself, not an away run (work-lane advice is a normal card).
     var isAdvice: Bool { advice.map { $0.lane != "work" } ?? false }
 
-    static func == (a: Card, b: Card) -> Bool { a.id == b.id && a.updatedAt == b.updatedAt }
+    // By fingerprint, not updatedAt: background changes (a finished picture, a failed blueprint) don't bump
+    // updatedAt, so the tile kept saying "Drawing…" until you clicked it (#60).
+    static func == (a: Card, b: Card) -> Bool { a.id == b.id && a.updatedAt == b.updatedAt && a.rev == b.rev }
     func hash(into h: inout Hasher) { h.combine(id) }
 
     var hasQuestions: Bool { !(questionsText ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
