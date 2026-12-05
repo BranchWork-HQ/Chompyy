@@ -34,7 +34,8 @@ struct WeekTile: View {
         let ahead = usedPct > elapsedPct
         let tint = ahead ? Brand.warn : Brand.dough
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
+            HStack(spacing: 8) {
+                FlourSack(usedPct: usedPct, elapsedPct: elapsedPct, size: 24)
                 Text("This week").font(.headline)
                 Spacer()
                 Text("\(Int(usedPct.rounded()))% used").font(.callout.weight(.semibold)).foregroundStyle(ahead ? Brand.warn : Brand.doughEdge)

@@ -119,7 +119,7 @@ struct QuotaHeader: View {
             Spacer()
             if let week = q?.sevenDay, week.known, let used = week.usedPct, let ms = week.msLeft {
                 WeekPace(usedPct: used, elapsedPct: max(0, min(100, (1 - ms / (7 * 24 * 3600 * 1000)) * 100)))
-                    .frame(width: 220)
+                    .frame(width: 268)
             }
             GateBadge()
         }
@@ -143,6 +143,8 @@ struct WeekPace: View {
 
     var body: some View {
         let ahead = usedPct > elapsedPct
+        HStack(spacing: 10) {
+        FlourSack(usedPct: usedPct, elapsedPct: elapsedPct, size: 38)
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text("This week").font(.caption.weight(.semibold))
@@ -165,6 +167,7 @@ struct WeekPace: View {
             Text("\(Int(usedPct.rounded()))% used · even pace \(Int(elapsedPct.rounded()))%")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+        }
         }
         .help("Chompyy only runs away cards while you're behind an even pace for the week, and never past 90%.")
     }
