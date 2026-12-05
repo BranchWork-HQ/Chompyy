@@ -151,3 +151,56 @@ func renderBakerySheet(to path: String, state: String) {
         try? png.write(to: URL(fileURLWithPath: path))
     }
 }
+
+/// The kitchen timer on a card in the oven: a ring that runs down from when it went in to the latest it comes out
+/// (its time limit), and the minutes left. It ticks every 30 seconds, so it costs nothing while you watch.
+struct KitchenTimer: View {
+    let since: Date
+    let until: Date
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { tl in
+            let total = max(1, until.timeIntervalSince(since))
+            let left = max(0, until.timeIntervalSince(tl.date))
+            let mins = Int((left / 60).rounded(.up))
+            HStack(spacing: 5) {
+                ZStack {
+                    Circle().stroke(Brand.warn.opacity(0.2), lineWidth: 2.5)
+                    Circle().trim(from: 0, to: left / total)
+                        .stroke(Brand.warn, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    Capsule().fill(Brand.warn).frame(width: 4, height: 2).offset(y: -8.5) // the knob
+                }
+                .frame(width: 13, height: 13)
+                Text(left > 0 ? "≤\(mins)m left" : "Any minute").monospacedDigit()
+            }
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(Brand.warn)
+            .padding(.horizontal, 7).padding(.vertical, 3)
+            .background(Brand.warn.opacity(0.13), in: Capsule())
+            .fixedSize()
+            .help("In the oven since \(since.formatted(date: .omitted, time: .shortened)); out by \(until.formatted(date: .omitted, time: .shortened)) at the latest.")
+        }
+    }
+}
+
+/// CHOMPYY_RENDER_TIMER: the timer early, halfway and at the end, dark and light.
+@MainActor
+func renderTimerSheet(to path: String) {
+    let now = Date()
+    func sheet(_ scheme: ColorScheme) -> some View {
+        HStack(spacing: 10) {
+            KitchenTimer(since: now.addingTimeInterval(-3 * 60), until: now.addingTimeInterval(27 * 60))
+            KitchenTimer(since: now.addingTimeInterval(-15 * 60), until: now.addingTimeInterval(15 * 60))
+            KitchenTimer(since: now.addingTimeInterval(-29 * 60), until: now.addingTimeInterval(60))
+        }
+        .padding(16)
+        .background(scheme == .dark ? Color(red: 0.22, green: 0.20, blue: 0.18) : .white)
+        .environment(\.colorScheme, scheme)
+    }
+    let renderer = ImageRenderer(content: VStack(spacing: 0) { sheet(.dark); sheet(.light) })
+    renderer.scale = 3
+    if let tiff = renderer.nsImage?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+        try? png.write(to: URL(fileURLWithPath: path))
+    }
+}

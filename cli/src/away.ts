@@ -331,6 +331,7 @@ export async function runCard(id: string, timeoutMs: number, deps: AwayDeps, tri
     const c = getCard(b, id);
     c.column = 'running';
     c.updatedAt = new Date(startedMs).toISOString();
+    c.oven = { since: c.updatedAt, until: new Date(startedMs + timeoutMs).toISOString() };
     return { ...c };
   });
   out(`▶ #${card.id} ${card.title} (up to ${formatDuration(timeoutMs)})`);
@@ -437,6 +438,7 @@ export async function runCard(id: string, timeoutMs: number, deps: AwayDeps, tri
   updateBoard((b) => {
     const c = getCard(b, id);
     c.column = 'review';
+    delete c.oven;
     c.updatedAt = new Date(finishedMs).toISOString();
     c.logPath = logPath;
     c.run = {

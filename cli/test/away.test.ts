@@ -55,6 +55,14 @@ const columns = () => Object.fromEntries(loadBoard().cards.map((c) => [c.id, c.c
 describe('away loop', () => {
   const home = useTempHome();
 
+  it('sets the oven timer while a card bakes (in, and the latest it comes out) and clears it after', async () => {
+    let during: { since: string; until: string } | undefined;
+    const { deps } = setup(home, { cards: 1, onRun: () => { during = loadBoard().cards[0]!.oven; } });
+    await away(60 * MIN, deps);
+    expect(during).toEqual({ since: NOW.toISOString(), until: new Date(NOW.getTime() + 30 * MIN).toISOString() });
+    expect(loadBoard().cards[0]!.oven).toBeUndefined();
+  });
+
   it('runs approved cards in order and moves them to review with a log', async () => {
     const { deps, requests } = setup(home);
     const summary = await away(60 * MIN, deps);
