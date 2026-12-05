@@ -57,7 +57,7 @@ struct RecapCard: View {
             }
             VStack(spacing: 2) {
                 Text(UsageFormat.tokens(recap.tokens)).font(.system(size: 46, weight: .black, design: .rounded))
-                Text("tokens · about \(recap.cookies.formatted()) cookies 🍪").font(.system(.callout, design: .rounded).weight(.semibold))
+                Text("tokens · about \(recap.cookies.formatted()) cookies 🍪").font(.system(.callout, design: .rounded).weight(.semibold)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, 4)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
@@ -68,6 +68,7 @@ struct RecapCard: View {
             }
             VStack(spacing: 3) {
                 Text("\(UsageFormat.usd(recap.costUsd)) of API value\(recap.topModel.map { ", mostly \(MonthRecap.model($0))" } ?? "")")
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     .font(.system(.caption, design: .rounded).weight(.semibold))
                 Text("branchwork-hq.github.io/Chompyy").font(.system(.caption2, design: .rounded)).opacity(0.6)
             }
@@ -75,6 +76,7 @@ struct RecapCard: View {
         .foregroundStyle(Brand.chocolate)
         .padding(22)
         .frame(width: 340)
+        .fixedSize(horizontal: false, vertical: true)
         .background {
             RoundedRectangle(cornerRadius: 22)
                 .fill(LinearGradient(colors: [Color(red: 0.99, green: 0.86, blue: 0.66), Color(red: 0.95, green: 0.66, blue: 0.48)], startPoint: .topLeading, endPoint: .bottomTrailing))

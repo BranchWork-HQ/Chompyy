@@ -34,7 +34,7 @@ struct ReceiptPaper: View {
             dashes
             ForEach(receipt.lines, id: \.self) { l in
                 HStack(alignment: .firstTextBaseline) {
-                    Text(l.qty.isEmpty ? l.label : "\(l.label) \(l.qty)")
+                    Text(l.qty.isEmpty ? l.label : "\(l.label) \(l.qty)").fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)
                     Text(l.amount)
                 }
@@ -47,8 +47,8 @@ struct ReceiptPaper: View {
                 Text(receipt.total).fontWeight(.bold)
             }
             .font(.system(.body, design: .monospaced))
-            Text("API value of the week's away runs").font(.system(.caption2, design: .monospaced)).opacity(0.7)
-            Text(receipt.footer).font(.system(.caption, design: .monospaced)).multilineTextAlignment(.center).padding(.top, 6)
+            Text("API value of the week's away runs").font(.system(.caption2, design: .monospaced)).opacity(0.7).fixedSize(horizontal: false, vertical: true)
+            Text(receipt.footer).font(.system(.caption, design: .monospaced)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             Text("branchwork-hq.github.io/Chompyy").font(.system(.caption2, design: .monospaced)).opacity(0.6)
         }
         .foregroundStyle(ink)
@@ -56,6 +56,8 @@ struct ReceiptPaper: View {
         .padding(.top, 20)
         .padding(.bottom, 30)
         .frame(width: 320)
+        // Take the full height it needs: a popover would otherwise squeeze the last lines into "…".
+        .fixedSize(horizontal: false, vertical: true)
         .background { TornEdge().fill(paper).shadow(color: .black.opacity(0.15), radius: 6, y: 3) }
         .environment(\.colorScheme, .light)
     }

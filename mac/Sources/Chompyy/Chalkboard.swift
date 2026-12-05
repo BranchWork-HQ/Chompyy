@@ -34,7 +34,7 @@ struct ChalkboardView: View {
     var body: some View {
         VStack(spacing: 12) {
             Text("CHOMPYY CAFÉ").font(chalkFont(24))
-            Text("Last 30 days · tokens & API value").font(chalkFont(11)).opacity(0.75)
+            Text("Last 30 days · tokens & API value").font(chalkFont(11)).opacity(0.75).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             squiggle
             VStack(spacing: 10) {
                 ForEach(menu.items, id: \.self) { i in
@@ -55,7 +55,7 @@ struct ChalkboardView: View {
                 Text("\(UsageFormat.tokens(menu.total.tokens)) · \(UsageFormat.usd(menu.total.costUsd))").font(chalkFont(15)).fixedSize()
             }
             if let s = menu.special {
-                Text("Today's special: \(ChalkMenu.pretty(s))").font(chalkFont(13))
+                Text("Today's special: \(ChalkMenu.pretty(s))").font(chalkFont(13)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(Color(red: 1.0, green: 0.82, blue: 0.55))
                     .padding(.top, 2)
             }
@@ -64,6 +64,7 @@ struct ChalkboardView: View {
         .foregroundStyle(chalk)
         .padding(.horizontal, 26).padding(.vertical, 22)
         .frame(width: 360)
+        .fixedSize(horizontal: false, vertical: true)
         .background {
             ZStack {
                 slate
