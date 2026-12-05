@@ -33,6 +33,7 @@ import { buildDigest, historyRetention, scanHistory } from './history.js';
 import { acceptColdStart, forgetColdStart, formatColdStart, loadColdStart, runColdStart } from './coldstart.js';
 import { keepHistory } from './claudesettings.js';
 import { blueprintHash, drawPicture } from './picture.js';
+import { receipt, receiptText } from './receipt.js';
 import { costRange, formatCostRange, readRuns, tasteEffect, tasteEffectLine, trendLines } from './costs.js';
 import {
   answerPreference, distill, distillDue, formatPrefs, formatQuestion, formatWhy, getPref, learnedCount, loadStore, nextQuestion,
@@ -139,6 +140,7 @@ Taste (learned from what you keep, undo, edit and rate)
 Triggers (start away runs on their own; the budget gate still decides every card)
   chompyy triggers on|off       install or remove the macOS LaunchAgent that runs \`chompyy tick\` every 5 minutes
   chompyy triggers              what is set, and what the last tick decided
+  chompyy receipt [--json]      your week as a bake-sale receipt: cards baked, kept, burnt, tokens; safe to share
   chompyy bedtime <23:30|off>   run approved cards at bedtime (with the window that is left)
   chompyy last-hour <on|off>    run approved cards in the last hour before a 5-hour reset
   chompyy missed-reset <on|off> run approved cards on the first tick after a reset nothing used (default off)
@@ -1117,6 +1119,17 @@ async function main(argv: string[]): Promise<void> {
       const res = updateBoard((b) => runAdvise(b, now));
       if (values.json) return json({ added: res.added.map((c) => c.id), updated: res.updated.map((c) => c.id), skipped: res.skipped });
       return console.log(adviseText(res));
+    }
+    case 'receipt': {
+      // The Sunday bake-sale receipt: the week in counts, tokens and dollars, safe to share (no names).
+      let resent: { thisWeek: number; lastWeek: number } | null = null;
+      try {
+        const i = impact();
+        resent = { thisWeek: i.thisWeek.tokens, lastWeek: i.lastWeek.tokens };
+      } catch {}
+      const r = receipt(readRuns(), loadBoard().cards, resent, now);
+      if (values.json) return json(r);
+      return console.log(receiptText(r));
     }
     case 'worked': {
       // The detective, step 5: each applied/tried advice card against the check it registered (didwork.ts).

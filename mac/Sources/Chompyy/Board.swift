@@ -59,6 +59,7 @@ struct BoardView: View {
                 ContentUnavailableView("Can't reach Chompyy", systemImage: "exclamationmark.triangle", description: Text(error))
             } else {
                 ColdStartBanner(open: $showColdStart)
+                Awning()
                 // Columns share the width; in a narrow window they keep their minimum and scroll sideways
                 // instead of being cut off.
                 GeometryReader { g in
@@ -309,7 +310,10 @@ struct ColumnView: View {
         }
         .frame(minWidth: 140, maxWidth: .infinity)
         .padding(10)
-        .background(Brand.columnBackground, in: RoundedRectangle(cornerRadius: 14))
+        .background {
+            if column == .running { BakingTray(baking: !all.isEmpty) }
+            else { RoundedRectangle(cornerRadius: 14).fill(Brand.columnBackground) }
+        }
         .overlay {
             if waiting(all) {
                 RoundedRectangle(cornerRadius: 14)
@@ -505,6 +509,7 @@ struct CardTile: View {
             RoundedRectangle(cornerRadius: 12)
                 .strokeBorder(selected ? Brand.doughEdge : Color.primary.opacity(0.08), lineWidth: selected ? 2 : 1)
         )
+        .crust(Bake(card))
         .shadow(color: .black.opacity(0.06), radius: 3, y: 1)
         .contentShape(Rectangle())
     }
@@ -541,7 +546,7 @@ struct CardTile: View {
             pill("Behind main", "arrow.triangle.branch", .secondary)
         } else if card.needsYou && card.measured == "failed" {
             // Chompyy's own measurement (card vs main) leads; the agent's claim only shows when there's none.
-            pill("Broke something", "exclamationmark.triangle.fill", Brand.warn)
+            pill("Burnt: broke something", "flame.fill", Brand.warn)
         } else if card.needsYou && card.measured == "passed" {
             pill("Nothing broke", "checkmark.seal.fill", Brand.ok)
         } else if card.needsYou && card.run?.checks?.result == "failed" {
@@ -598,6 +603,7 @@ struct BoardSidebar: View {
     @Binding var showFeedback: Bool
     @Binding var showColdStart: Bool
     @State private var parking = false
+    @State private var showReceipt = false
     /// Narrow window: icons only (each keeps its tooltip), so the columns get the room.
     @Environment(\.boardCompact) private var compact
 
@@ -628,6 +634,8 @@ struct BoardSidebar: View {
                      help: "Copy what worked to paste on the tester issue (#24). No project, skill or file names in it.") {
                     Task { await store.copyShare() }
                 }
+                item("Bake-sale receipt", "scroll", help: "Your week as a shop receipt: cards baked, kept and burnt, tokens and their value. Safe to share.") { showReceipt = true }
+                    .popover(isPresented: $showReceipt, arrowEdge: .trailing) { ReceiptSheet() }
             }
             group("Away") {
                 AwayMenu().menuStyle(.borderlessButton).labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon)).fixedSize()
