@@ -474,6 +474,15 @@ struct UsageData: Decodable {
     let period: String?
     let view: PeriodView?
     let compare: Compare?
+    /// Tokens by weekday × hour over 4 weeks, and the longest quiet stretch (cli/src/punchcard.ts).
+    let punchcard: Punchcard?
+
+    struct Punchcard: Decodable {
+        struct Quiet: Decodable { let from: Int; let to: Int; let hours: Int }
+        let grid: [[Double]]
+        let quiet: Quiet?
+        let weeks: Int
+    }
 
     struct KindTotal: Decodable, Identifiable { let kind: String; let total: Tally; var id: String { kind } }
     struct PrCost: Decodable, Identifiable {

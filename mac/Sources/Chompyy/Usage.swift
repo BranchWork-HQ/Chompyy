@@ -13,12 +13,13 @@ enum UsageMetric: String, CaseIterable, Identifiable {
 }
 
 enum UsageTab: String, CaseIterable, Identifiable {
-    case trend, calendar, projects, conversations
+    case trend, calendar, hours, projects, conversations
     var id: String { rawValue }
     var label: String {
         switch self {
         case .trend: "Trend"
         case .calendar: "Calendar"
+        case .hours: "Week × hour"
         case .projects: "Projects"
         case .conversations: "Conversations"
         }
@@ -49,10 +50,11 @@ struct UsageInsights: View {
                 .pickerStyle(.segmented).labelsHidden().controlSize(.mini).fixedSize()
             }
             if let u = store.usage {
-                let shown = compact && (tab == .projects || tab == .conversations) ? .trend : tab
+                let shown = compact && (tab == .projects || tab == .conversations || tab == .hours) ? .trend : tab
                 switch shown {
                 case .trend: TrendView(days: Array(u.days.suffix(14)), metric: metric, compact: compact)
                 case .calendar: CalendarHeatmap(days: u.days, metric: metric, compact: compact)
+                case .hours: PunchcardView(card: u.punchcard)
                 case .projects: ProjectsView(week: u.week, metric: metric)
                 case .conversations: ConversationsView(week: u.week, metric: metric)
                 }
@@ -473,5 +475,69 @@ extension EnvironmentValues {
     var openTrace: OpenTraceAction {
         get { self[OpenTraceKey.self] }
         set { self[OpenTraceKey.self] = newValue }
+    }
+}
+
+
+/// When you use Claude: a weekday × hour grid over 4 weeks (codeburn's Punchcard idea, MIT), and the quiet stretch
+/// Chompyy could use for approved cards. Tokens only: the value switch doesn't change when you work.
+struct PunchcardView: View {
+    let card: UsageData.Punchcard?
+    private let days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+    var body: some View {
+        if let card {
+            let peak = max(1, card.grid.flatMap { $0 }.max() ?? 1)
+            VStack(alignment: .leading, spacing: 8) {
+                Grid(horizontalSpacing: 2, verticalSpacing: 2) {
+                    GridRow {
+                        Text("").frame(width: 30)
+                        ForEach(0..<24, id: \.self) { h in
+                            Text(h % 6 == 0 ? String(format: "%02d", h) : "").font(.system(size: 9)).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                        }
+                    }
+                    ForEach(0..<7, id: \.self) { d in
+                        GridRow {
+                            Text(days[d]).font(.caption2).foregroundStyle(.secondary).frame(width: 30, alignment: .leading)
+                            ForEach(0..<24, id: \.self) { h in
+                                let v = card.grid[d][h]
+                                RoundedRectangle(cornerRadius: 3)
+                                    .fill(v <= 0 ? Color.primary.opacity(0.05) : Brand.doughEdge.opacity(0.15 + 0.85 * sqrt(v / peak)))
+                                    .overlay(RoundedRectangle(cornerRadius: 3).stroke(inQuiet(h, card.quiet) ? Brand.ok.opacity(0.6) : .clear, lineWidth: 1))
+                                    .frame(height: 16)
+                                    .help("\(days[d]) \(String(format: "%02d:00", h)): \(UsageFormat.tokens(v)) tokens over \(card.weeks) weeks")
+                            }
+                        }
+                    }
+                }
+                if let q = card.quiet {
+                    Text("You're rarely here \(String(format: "%02d:00", q.from))–\(String(format: "%02d:00", q.to)) (\(q.hours) h, outlined green). Chompyy can run approved cards then, while your quota would reset unused.")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("No quiet stretch of 4 hours or more yet: you use Claude around the clock.").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        } else {
+            Text("Week × hour needs a newer Chompyy CLI.").font(.caption).foregroundStyle(.secondary).frame(minHeight: 120)
+        }
+    }
+
+    private func inQuiet(_ h: Int, _ q: UsageData.Punchcard.Quiet?) -> Bool {
+        guard let q else { return false }
+        return q.from < q.to ? (h >= q.from && h < q.to) : (h >= q.from || h < q.to)
+    }
+}
+
+/// CHOMPYY_RENDER_PUNCHCARD=<png> with CHOMPYY_RENDER_STATE=<`chompyy usage --json --app` file>.
+@MainActor
+func renderPunchcardSheet(to path: String, json: String) {
+    guard let raw = FileManager.default.contents(atPath: json), let u = try? JSONDecoder().decode(UsageData.self, from: raw) else { return }
+    func one(_ scheme: ColorScheme) -> some View {
+        PunchcardView(card: u.punchcard).padding(16).frame(width: 640).background(Brand.boardBackground).environment(\.colorScheme, scheme)
+    }
+    let renderer = ImageRenderer(content: VStack(spacing: 0) { one(.light); one(.dark) })
+    renderer.scale = 2
+    if let tiff = renderer.nsImage?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+        try? png.write(to: URL(fileURLWithPath: path))
     }
 }

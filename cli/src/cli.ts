@@ -34,6 +34,7 @@ import { menuFrom } from './menu.js';
 import { limitsState, READERS, refreshLimits } from './agentlimits.js';
 import { detect, detectFull, detectText, scan, type Finding } from './detect.js';
 import { savingsView } from './savings.js';
+import { punchcard } from './punchcard.js';
 import { allWindowEnds, archiveWindowEnds, premise, premiseText } from './premise.js';
 import { keychainAllowed, loadLiveState, refreshLiveQuota } from './livequota.js';
 import { recentProjects } from './projects.js';
@@ -1288,7 +1289,7 @@ async function main(argv: string[]): Promise<void> {
       if (values.json && values.app) {
         const long = usageView(ledger, now, 84, 0, canShow);
         const week = usageView(ledger, now, 7, 10, canShow);
-        return json({ generatedAt: to, period: period || `${days}d`, days: long.days, today: long.today, week, view: { ...view, byKind: kinds, prs }, compare: cmp, unpriced: long.unpriced });
+        return json({ generatedAt: to, period: period || `${days}d`, days: long.days, today: long.today, week, view: { ...view, byKind: kinds, prs }, compare: cmp, unpriced: long.unpriced, punchcard: punchcard(ledger.rows, now) });
       }
       if (values.json) return json({ ...view, byKind: kinds, prs, compare: cmp });
       console.log(formatUsage(view, homedir()));
