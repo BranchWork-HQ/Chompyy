@@ -2,7 +2,7 @@
 // re-reads, build-folder reads, low cache hit, bloated context, the long-context price, noisy shell output, pasted
 // context repeated in every chat, unused MCP servers and more. We run them as they are and translate each finding
 // into Chompyy's shape, so `chompyy detect` shows ours and theirs in one ranked list. No parser of our own.
-import { prepareCodeburn } from './agentusage.js';
+import { loadAgents, prepareCodeburn } from './agentusage.js';
 import type { Finding, Lane } from './detect.js';
 import { findingBasis, findingClass, scanAndDetect, type WasteFinding } from './vendor/codeburn/src/optimize.js';
 import { parseAllSessions } from './vendor/codeburn/src/parser.js';
@@ -224,4 +224,20 @@ export async function wasteChecks(opts: { days?: number; now?: Date; provider?: 
   } catch {
     return [];
   }
+}
+
+/**
+ * The same checks for the other agents you used this month (most tokens first, up to 3), from codeburn's readers.
+ * codeburn runs only the checks that mean something outside Claude Code (heavy sessions, cache hit, long-context
+ * price, …). Each finding is tagged with its agent and named in its title, e.g. "Codex: 2 context-heavy sessions".
+ */
+export async function otherAgentChecks(opts: { days?: number; now?: Date } = {}): Promise<Finding[]> {
+  const agents = (loadAgents()?.agents ?? []).filter((a) => a.month.tokens > 0).slice(0, 3);
+  const out: Finding[] = [];
+  for (const a of agents) {
+    for (const f of await wasteChecks({ ...opts, provider: a.name })) {
+      out.push({ ...f, agent: a.name, title: `${a.displayName}: ${f.title.charAt(0).toLowerCase()}${f.title.slice(1)}`, ...(f.key ? { key: `${a.name}:${f.key}` } : {}), ...(f.codeburnId ? { codeburnId: `${a.name}:${f.codeburnId}` } : {}) });
+    }
+  }
+  return out;
 }

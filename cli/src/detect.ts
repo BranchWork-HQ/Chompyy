@@ -32,6 +32,8 @@ export interface Finding {
   codeburnId?: string;
   /** Its own key when a rule has more than one check (L1: tool errors, retry loops); else the rule is the key. */
   key?: string;
+  /** Another agent's finding (codeburn provider name, e.g. "codex"); none = Claude Code. */
+  agent?: string;
   /** Worth knowing, not a fix: the cost may well be needed (codeburn's `keep` class). Listed apart, never "Start here". */
   worthKnowing?: boolean;
   /** What a fix would act on (S3): plugins none of whose skills you used, and unused synced or own skills. */
@@ -573,12 +575,14 @@ export function detect(opts: { days?: number; now?: Date; root?: string; claudeD
 }
 
 /** `detect` plus codeburn's waste checks (wastechecks.ts), one list. Slower (a few seconds): the CLI and advise use it. */
-export async function detectFull(opts: Parameters<typeof detect>[0] & { codeburn?: boolean } = {}): Promise<DetectResult> {
+export async function detectFull(opts: Parameters<typeof detect>[0] & { codeburn?: boolean; agents?: boolean } = {}): Promise<DetectResult> {
   const r = detect(opts);
   if (opts.codeburn === false) return r;
-  const { wasteChecks } = await import('./wastechecks.js');
-  const theirs = await wasteChecks({ days: opts.days ?? 30, ...(opts.now ? { now: opts.now } : {}) });
-  return { ...r, findings: [...r.findings, ...theirs] };
+  const { otherAgentChecks, wasteChecks } = await import('./wastechecks.js');
+  const window = { days: opts.days ?? 30, ...(opts.now ? { now: opts.now } : {}) };
+  const theirs = await wasteChecks(window);
+  const others = opts.agents === false ? [] : await otherAgentChecks(window);
+  return { ...r, findings: [...r.findings, ...theirs, ...others] };
 }
 
 const short = (text: string) => text.split(/(?<=\.)\s/)[0]!;
