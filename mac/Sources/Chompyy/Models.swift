@@ -19,6 +19,24 @@ struct AppState: Decodable {
     let quotaRefresh: QuotaRefresh?
     /// Whether cards get a picture after their blueprint (config `pictures`). Missing from older CLIs: on.
     let pictures: Bool?
+    /// Other agents beside Claude, found on this Mac (the panel's provider switch). Older CLIs: none.
+    let providers: Providers?
+}
+
+/// `state.providers` (cli/src/appstate.ts providersState).
+struct Providers: Decodable {
+    let codex: CodexProvider?
+}
+
+/// Codex's limits, read from OpenAI with Codex's own login (read-only, cli/src/codexquota.ts).
+struct CodexProvider: Decodable {
+    /// You allowed reading Codex's login (`chompyy codex on`); nil = not asked yet.
+    let allowed: Bool?
+    let connection: String?
+    let plan: String?
+    let note: String?
+    let fiveHour: WindowView
+    let sevenDay: WindowView
 }
 
 /// Kept cards GitHub's main doesn't have yet, each with its own PR once sent.

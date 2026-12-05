@@ -100,6 +100,10 @@ struct ChompyyApp: App {
             renderFlavorSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_PROVIDERS"] {
+            renderProviderPanels(to: path)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_PANEL"] {
             renderPanelTiles(to: path)
             exit(0)
@@ -115,7 +119,7 @@ struct ChompyyApp: App {
             // Fresh on open: while nothing is on screen the store reads only once a minute.
             MenuPanel().environmentObject(store).onAppear { Task { await store.refresh() } }
         } label: {
-            MenuBarIcon(left: store.fiveHourLeft, today: store.usage?.today, store: store)
+            MenuBarIcon(left: store.shownLeft, today: store.showingCodex ? nil : store.usage?.today, store: store)
         }
         .menuBarExtraStyle(.window)
 
@@ -201,9 +205,18 @@ struct MenuPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if store.codex != nil {
+                // Like CodexBar: pick whose limits the cookie and the menu bar show.
+                Picker("Agent", selection: $store.provider) {
+                    Text("Claude").tag("claude")
+                    Text("Codex").tag("codex")
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+            }
             HStack(spacing: 14) {
                 TimelineView(.periodic(from: .now, by: 20)) { tl in
-                    CookieView(left: store.fiveHourLeft, size: 64, mood: store.cookieMood, frost: store.frost(at: tl.date))
+                    CookieView(left: store.shownLeft, size: 64, mood: store.cookieMood, frost: store.frost(at: tl.date))
                 }
                 .frame(width: 64, height: 64)
                 // Click the cookie for the next flavor you've earned, with a little hop.
@@ -211,38 +224,53 @@ struct MenuPanel: View {
                 .contentShape(Circle())
                 .onTapGesture { nextFlavor() }
                 .help("Click for the next flavor (\(CookieFlavor.allCases.filter(FlavorLocker.has).count) earned)")
-                .overlay(alignment: .top) { if store.warmCaches().first != nil { Steam(size: 64).offset(y: -22) } }
+                .overlay(alignment: .top) { if !store.showingCodex && store.warmCaches().first != nil { Steam(size: 64).offset(y: -22) } }
                 VStack(alignment: .leading, spacing: 3) {
-                    if let five = store.state?.quota.fiveHour, five.known, let left = five.leftPct {
+                    if store.showingCodex && store.codex?.allowed != true {
+                        Text("Codex limits").font(.title3.weight(.semibold))
+                        Text("Read Codex's saved login to ask OpenAI how much is left. Chompyy never changes the login.")
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Button("Allow") { Task { await store.act("codex", ["codex", "on"]) } }.controlSize(.small)
+                    } else if let five = store.shownFive, five.known, let left = five.leftPct {
                         Text("\(Int(left.rounded()))% left").font(.title2.weight(.semibold))
                         if let reset = five.resetDate {
                             Text("Resets at \(reset.formatted(date: .omitted, time: .shortened))").foregroundStyle(.secondary)
                         }
-                    } else if let five = store.state?.quota.fiveHour, five.isFresh {
+                    } else if let five = store.shownFive, five.isFresh {
                         Text("100% left").font(.title2.weight(.semibold))
                         Text(five.freshHint).font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                    } else if store.showingCodex {
+                        Text("Window unknown").font(.title3.weight(.semibold))
+                        Text(store.codex?.note ?? "Reading Codex's limits…").font(.caption).foregroundStyle(.secondary).lineLimit(3)
                     } else {
                         Text("Window unknown").font(.title3.weight(.semibold))
                         Text(store.state?.quota.note ?? store.error ?? "Reading quota…")
                             .font(.caption).foregroundStyle(.secondary).lineLimit(3)
                         if store.state?.quota.askKeychain == true { AllowKeychainButton() }
                     }
-                    if let plan = store.state?.quota.plan { Text(plan).font(.caption).foregroundStyle(.tertiary) }
-                    OvenTimer(caches: store.warmCaches())
+                    if store.showingCodex {
+                        if let plan = store.codex?.plan { Text("Codex \(plan)").font(.caption).foregroundStyle(.tertiary) }
+                    } else {
+                        if let plan = store.state?.quota.plan { Text(plan).font(.caption).foregroundStyle(.tertiary) }
+                        OvenTimer(caches: store.warmCaches())
+                    }
                 }
             }
-            if let week = store.state?.quota.sevenDay, week.known, let used = week.usedPct, let ms = week.msLeft {
+            if let week = store.shownWeek, week.known, let used = week.usedPct, let ms = week.msLeft {
                 WeekTile(usedPct: used, elapsedPct: max(0, min(100, (1 - ms / (7 * 24 * 3600 * 1000)) * 100)),
-                         forecast: store.state?.quota.pacing?.week) {
+                         forecast: store.showingCodex ? nil : store.state?.quota.pacing?.week) {
                     store.showSuggest = true
                     openBoard()
                 }
             }
-            GoingColdRows()
-            if let i = store.nudgeImpact, i.total != nil || i.on { SavedTile(impact: i, openRanks: openRanks) }
-            TodayTile(today: store.usage?.today, days: Array((store.usage?.days ?? []).suffix(14)),
-                      openConversations: { openUsage(.conversations) }, openUsage: { openUsage(.overview) })
-                .task { await store.loadUsage() }
+            // Claude Code's own tiles (its conversations, savings and tokens); Codex shows its limits only for now.
+            if !store.showingCodex {
+                GoingColdRows()
+                if let i = store.nudgeImpact, i.total != nil || i.on { SavedTile(impact: i, openRanks: openRanks) }
+                TodayTile(today: store.usage?.today, days: Array((store.usage?.days ?? []).suffix(14)),
+                          openConversations: { openUsage(.conversations) }, openUsage: { openUsage(.overview) })
+                    .task { await store.loadUsage() }
+            }
             let needs = store.needsYou
             VStack(alignment: .leading, spacing: 6) {
             if needs.isEmpty {

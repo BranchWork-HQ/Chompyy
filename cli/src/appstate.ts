@@ -27,6 +27,7 @@ import { writeBlueprintFile } from './blueprint.js';
 import { outboxes } from './send.js';
 import { exe } from './exe.js';
 import { warmCaches, type WarmCache } from './nudge.js';
+import { codexInstalled, loadCodexState } from './codexquota.js';
 import { parseQuestions, type Question } from './questions.js';
 
 export interface CardView extends Card {
@@ -110,6 +111,25 @@ export function appState(board: BoardData, snap: Snapshot | null, config: Config
     /** Conversations whose cache is still warm, soonest to expire first: the cookie steams while there are any. */
     caches: safeWarmCaches(now),
     triggers: { installed: agentInstalled(), lastHour: config.lastHourTrigger, bedtime: config.bedtime, ...loadTriggerState() },
+    /** Other agents' limits beside Claude's: the app's provider switch. Only agents found on this Mac. */
+    providers: providersState(config, now),
+  };
+}
+
+/** Codex: whether it's here, whether you allowed the quota read, and its windows from the last check. */
+export function providersState(config: Pick<Config, 'codexQuota'>, now: Date) {
+  if (!codexInstalled()) return {};
+  const s = loadCodexState();
+  return {
+    codex: {
+      allowed: config.codexQuota,
+      connection: s.connection ?? null,
+      plan: s.plan ?? null,
+      note: s.note ?? null,
+      capturedAt: s.capturedAt ?? null,
+      fiveHour: windowView(s.fiveHour, now),
+      sevenDay: windowView(s.sevenDay, now),
+    },
   };
 }
 

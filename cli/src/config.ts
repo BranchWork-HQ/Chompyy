@@ -65,6 +65,9 @@ export interface Config {
    * rather than "choose Always Allow".
    */
   allowKeychain: boolean | null;
+  /** Codex quota: read Codex's saved login (~/.codex/auth.json) to ask OpenAI how much is left. Read-only: never
+   *  renews or rewrites the login. null = not asked yet (the app asks when you first switch to Codex). */
+  codexQuota: boolean | null;
   /** Appended verbatim to every away-run `claude -p` call. */
   extraArgs: string[];
   /** Model that distils taste from your signals (a stronger model: it runs rarely and decides what gets asked). */
@@ -155,6 +158,7 @@ export const DEFAULT_CONFIG: Config = {
   suggestedExpiryDays: 14,
   quotaSource: 'api',
   allowKeychain: null,
+  codexQuota: null,
   extraArgs: [],
   distillModel: 'sonnet',
   distillAfterAway: true,
