@@ -108,7 +108,11 @@ final class Store: ObservableObject {
         if let c = codex { tabs.append(AgentTab(id: "codex", name: "Codex", usedPct: c.allowed == true ? c.fiveHour.usedPct : nil)) }
         // Then your most-used agents (90 days), up to six tabs in all: they have tokens but no limits to fill a bar.
         for a in agents where a.name != "codex" && tabs.count < 6 {
-            tabs.append(AgentTab(id: a.name, name: Self.shortName(a.displayName), usedPct: nil))
+            tabs.append(AgentTab(id: a.name, name: Self.shortName(a.displayName), usedPct: limits[a.name]?.limit?.primary?.usedPct))
+        }
+        // Agents whose limits you allowed get a tab even without recent tokens.
+        for (name, l) in limits.sorted(by: { $0.key < $1.key }) where l.allowed == true && tabs.count < 6 && !tabs.contains(where: { $0.id == name }) {
+            tabs.append(AgentTab(id: name, name: Self.shortName(l.displayName), usedPct: l.limit?.primary?.usedPct))
         }
         return tabs
     }
@@ -130,8 +134,12 @@ final class Store: ObservableObject {
     @Published var agents: [AgentUsage] = []
     /// The picked agent's codeburn reading, when it isn't Claude.
     var shownAgent: AgentUsage? { provider == "claude" ? nil : agents.first { $0.name == provider } }
+    /// Agents on this Mac with readable limits, by codeburn name.
+    var limits: [String: AgentLimits] { state?.providers?.limits ?? [:] }
+    /// The picked agent's limits reader, when it has one (allowed or not).
+    var shownLimits: AgentLimits? { provider == "claude" || provider == "codex" ? nil : limits[provider] }
     /// Claude is shown: picked, or the picked agent isn't on this Mac any more.
-    var showingClaude: Bool { !showingCodex && shownAgent == nil }
+    var showingClaude: Bool { !showingCodex && shownAgent == nil && shownLimits == nil }
     /// An agent with tokens but no limits Chompyy can read (Cursor, Copilot, …).
     var showingOther: Bool { !showingClaude && !showingCodex }
     /// The shown agent's 5-hour and weekly windows. Codex's only once you allowed reading its login.
@@ -139,6 +147,10 @@ final class Store: ObservableObject {
     var shownWeek: WindowView? { showingOther ? nil : showingCodex ? (codex?.allowed == true ? codex?.sevenDay : nil) : state?.quota.sevenDay }
     /// Fraction of the shown agent's 5-hour window left, 0...1: the menu bar and panel cookie.
     var shownLeft: Double? {
+        if showingOther {
+            guard let p = shownLimits?.limit?.primary else { return nil }
+            return max(0, min(1, 1 - p.usedPct / 100))
+        }
         guard let q = shownFive else { return nil }
         if q.isFresh { return 1 }
         guard q.known, let left = q.leftPct else { return nil }

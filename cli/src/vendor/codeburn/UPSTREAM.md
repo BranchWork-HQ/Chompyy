@@ -23,6 +23,13 @@ Chompyy's own code that uses this lives in `src/livequota.ts`.
 - Source: codeburn `src/data/litellm-snapshot.json` at commit `c08d761` (itself LiteLLM's `model_prices_and_context_window.json`), only the `claude-*` rows. Pricing rules follow codeburn `src/models.ts` `calculateCost`: missing cache rates = 1.25× / 0.1× input; a 1-hour cache write = 1.6× the 5-minute rate; the long-context tier applies to the whole call when its prompt is over the threshold.
 - Chompyy's own code: `src/usage.ts`. Refresh by regenerating `prices.ts` from a newer snapshot.
 
+## Other agents' limits (`gemini.ts`, `copilot.ts`, `antigravity.ts`, `kimi.ts`, `grokbot.ts`, added 2026-12-05)
+
+- Source: `app/electron/quota/` at commit `f83a540b85f3ea8bb044bb04eb75c8243787d194`, MIT.
+- Changes: `.js` import paths; User-Agent `chompyy/0.1 (...)` instead of `CodeBurn` (gemini, kimi, grokbot; copilot keeps upstream's `GitHubCopilotChat/…`, which GitHub's endpoint expects); `grokbot.ts` gets `// @ts-ignore` above `import('node:sqlite')` (newer than our `@types/node`).
+- Checked 2026-12-05: none writes a login back. Gemini renews its access token in memory only, and only with the Gemini CLI's own client env vars; Antigravity talks to its app's local language server (127.0.0.1); Grok Bot opens Cursor's state database read-only.
+- Chompyy's own code: `src/agentlimits.ts` (each agent off until allowed in config `agentLimits`, at most one read per 5 minutes).
+
 ## Every agent's session reader (`src/`, 2026-12-05)
 
 - Source: codeburn `src/providers/index.ts` and everything it imports (119 files: every provider in `src/providers/` and their helpers in `src/`, plus `src/data/litellm-snapshot.json` and `src/data/pricing-fallback.json`), at commit `f83a540b85f3ea8bb044bb04eb75c8243787d194`, MIT. Same paths under `src/`, so the monthly diff is file for file.

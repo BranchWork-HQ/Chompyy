@@ -17,7 +17,7 @@ describe('codex usage', () => {
     const u = await codexUsage(now, fake([
       call(new Date(2026, 11, 5, 9).toISOString(), 'gpt-5.5', 1000, 0.5),
       call(new Date(2026, 11, 3, 9).toISOString(), 'gpt-5.5-mini', 50_000, 0.25),
-      call(new Date(2026, 10, 1).toISOString(), 'gpt-5.5', 999_999, 9),
+      call(new Date(2026, 7, 1).toISOString(), 'gpt-5.5', 999_999, 9), // past 90 days,
     ]));
     expect(u.today).toEqual({ tokens: 1110, costUsd: 0.5 });
     expect(u.week).toEqual({ tokens: 51_220, costUsd: 0.75 });
