@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Card } from '../src/board.js';
-import { keptMerge, recipeOf, summarySteps } from '../src/recipe.js';
+import { parseRecipe } from '../src/away.js';
+import { keptMerge, plainStep, recipeOf, summarySteps } from '../src/recipe.js';
 
 const temps: string[] = [];
 afterEach(() => temps.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -34,8 +35,8 @@ function kept(id: string, subject: string) {
   git(repo, 'branch', '-qD', `chompyy/card-${id}`);
   return repo;
 }
-const card = (id: string, cwd: string, summary = ''): Card =>
-  ({ id, cwd, title: 't', run: { summary, branch: `chompyy/${id}`, workdir: '/gone' } }) as unknown as Card;
+const card = (id: string, cwd: string, summary = '', recipe?: string[]): Card =>
+  ({ id, cwd, title: 't', run: { summary, recipe, branch: `chompyy/${id}`, workdir: '/gone' } }) as unknown as Card;
 
 describe('recipe', () => {
   it("finds Keep's merge and reads its files and commits once the branch is gone", () => {
@@ -60,8 +61,32 @@ describe('recipe', () => {
     expect(recipeOf(card('8', repo, summary)).steps).toEqual(['a.ts exports a', 'Docs in b.md', 'Ran the tests']);
   });
 
-  it('keeps at most six steps and skips prose lines', () => {
-    expect(summarySteps('Intro line\n' + Array.from({ length: 9 }, (_, i) => `- step ${i}`).join('\n'))).toHaveLength(6);
+  it('keeps at most five steps and skips prose lines', () => {
+    expect(summarySteps('Intro line\n' + Array.from({ length: 9 }, (_, i) => `- step ${i}`).join('\n'))).toHaveLength(5);
     expect(summarySteps('No bullets here.')).toEqual([]);
+  });
+
+  it("prefers the run's plain RECIPE steps over its summary", () => {
+    const repo = kept('9', 'Keep Chompyy card #9: x');
+    expect(recipeOf(card('9', repo, '- src/a.ts:3: long reviewer note', ['Approving a card now closes it'])).steps)
+      .toEqual(['Approving a card now closes it']);
+  });
+
+  it('makes a reviewer-style bullet a short plain step', () => {
+    expect(plainStep('cli/src/advice.ts:272-275: approving a habit card now closes it. Before, it printed "done".'))
+      .toBe('Approving a habit card now closes it.');
+    expect(plainStep('README.md: adds a section')).toBe('Adds a section');
+    expect(plainStep('Chompyy card #36: Add a checklist to TRY.md')).toBe('Add a checklist to TRY.md');
+    expect(plainStep('Pop-ups moved onto it:')).toBe('');
+    expect(plainStep('Settings cards still say "approved". They wait 10 minutes.')).toBe('Settings cards still say "approved".');
+    const long = plainStep('work cards ' + 'wait for the away run and then '.repeat(5));
+    expect(long.length).toBeLessThanOrEqual(80);
+    expect(long.endsWith('…')).toBe(true);
+  });
+
+  it("reads the agent's RECIPE lines, at most three", () => {
+    const out = 'Made it.\n\nRECIPE:\n- Approving now closes the card\n- **Settings** wait for idle\n- c\n- d\nCHECKS: passed — npm test';
+    expect(parseRecipe(out)).toEqual(['Approving now closes the card', 'Settings wait for idle', 'c']);
+    expect(parseRecipe('no recipe\nCHECKS: passed — x')).toEqual([]);
   });
 });
