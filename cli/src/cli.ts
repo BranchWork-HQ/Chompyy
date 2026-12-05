@@ -20,6 +20,7 @@ import { loadSnapshot, saveSnapshot, statuslineSnapshot, statusLineText, statusT
 import { loadSamples } from './pacing.js';
 import { cardsSince, formatReport, lastReportAt, markReported, morningLine, rateCard, readTaste, tasteCountLine } from './report.js';
 import { approvedText, changedFiles, diffCard, keepCard, overlaps, questionsOf, undoCard } from './review.js';
+import { recipeOf } from './recipe.js';
 import { CappedText, ClaudeRunner, claudeAvailable } from './runner.js';
 import { branchOf, commitLeftovers, gitRoot, planWorkspace, prepareWorkspace } from './workspace.js';
 import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea, recordCliLocation, tasteState } from './appstate.js';
@@ -101,6 +102,7 @@ Away
 Back
   chompyy report [--all]        what ran, and the one thing to do about each
   chompyy diff <id>             the change it made
+  chompyy recipe <id> [--json]  a kept card as a recipe: files, steps, when it landed
   chompyy keep <id>             merge its branch into the branch it started from (and update the live app, if set)
   chompyy send [--json]         open one PR on GitHub per kept card GitHub's main doesn't have yet
   chompyy refresh [<id>]        bring cards in review up to date with main (Chompyy does this by itself after each Keep)
@@ -1205,6 +1207,14 @@ async function main(argv: string[]): Promise<void> {
       const footer = [...(tasteCount ? [tasteCount] : []), ...(question ? formatQuestion(question, signals) : []), ...trendLines(readRuns(), signals, now)];
       console.log(formatReport(cards, since, (c) => ({ files: changedFiles(c), questions: questionsOf(c) }), { header: morning ? [morning] : [], footer }));
       markReported(now);
+      return;
+    }
+    case 'recipe': {
+      // A kept card as a recipe (the app's recipe card): ingredients, steps, when it was served.
+      const card = getCard(loadBoard(), need(args[0], 'chompyy recipe <id>'));
+      const r = recipeOf(card);
+      if (values.json) return json(r);
+      console.log([`Ingredients: ${r.ingredients.join(', ') || 'none found'}`, ...r.steps.map((s, i) => `${i + 1}. ${s}`)].join('\n'));
       return;
     }
     case 'diff': {
