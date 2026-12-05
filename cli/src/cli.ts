@@ -32,7 +32,7 @@ import { nutritionLabel } from './label.js';
 import { recap, recapMonth } from './recap.js';
 import { menuFrom } from './menu.js';
 import { limitsState, READERS, refreshLimits } from './agentlimits.js';
-import { detect, detectFull, detectText, scan } from './detect.js';
+import { detect, detectFull, detectText, scan, type Finding } from './detect.js';
 import { savingsView } from './savings.js';
 import { allWindowEnds, archiveWindowEnds, premise, premiseText } from './premise.js';
 import { keychainAllowed, loadLiveState, refreshLiveQuota } from './livequota.js';
@@ -55,7 +55,7 @@ import { homedir } from 'node:os';
 import { clashOf, refreshCard, refreshGate, refreshClashing, withRefreshLock, type RefreshDeps } from './refresh.js';
 import { adviseText, applyDue, approveAdvice, runAdvise, undoAdvice } from './advice.js';
 import { daytimeFile, daytimeState, setDaytime } from './daytime.js';
-import { checkWorked, nudgeProofText, savedSoFar, shareText, workedText } from './didwork.js';
+import { checkWorked, isNewCheck, measurable, newCheckDays, nudgeProofText, savedSoFar, shareText, workedText } from './didwork.js';
 import { addSuggested, suggestTasks, suggestText } from './suggest.js';
 import { coldWarningText, hookCommand, impact, loadNudges, nudgeInstalled, nudgeText, outcomes, runHook, setNudge, setProjectMode, takeGoingCold } from './nudge.js';
 import { withKeepLock } from './keeplock.js';
@@ -1331,7 +1331,8 @@ async function main(argv: string[]): Promise<void> {
         if (values.json) return json(lines);
         return console.log(lines.length ? lines.join('\n') : 'Nothing waiting to be applied.');
       }
-      const res = updateBoard((b) => runAdvise(b, now));
+      const found = await detectFull({ now });
+      const res = updateBoard((b) => runAdvise(b, now, found));
       if (values.json) return json({ added: res.added.map((c) => c.id), updated: res.updated.map((c) => c.id), skipped: res.skipped });
       return console.log(adviseText(res));
     }
@@ -1348,7 +1349,13 @@ async function main(argv: string[]): Promise<void> {
     }
     case 'worked': {
       // The detective, step 5: each applied/tried advice card against the check it registered (didwork.ts).
-      const cards = updateBoard((b) => checkWorked(b, now));
+      // New-check cards (codeburn's checks, our newer rules) re-run those checks over the days since each started.
+      const recheck = new Map<number, Finding[]>();
+      for (const c of loadBoard().cards.filter((x) => measurable(x) && isNewCheck(x.advice!))) {
+        const days = newCheckDays(Date.parse(c.advice!.since ?? c.approvedAt ?? c.updatedAt), now.getTime());
+        if (days >= 7 && !recheck.has(days)) recheck.set(days, (await detectFull({ days, now })).findings);
+      }
+      const cards = updateBoard((b) => checkWorked(b, now, { recheck }));
       const { proof, total } = savedSoFar(cards, now, { on: nudgeInstalled() || loadNudges().length > 0 });
       if (values.share) {
         // A summary to paste on the tester issue: counts, tokens and dates; no project, skill or file names.
