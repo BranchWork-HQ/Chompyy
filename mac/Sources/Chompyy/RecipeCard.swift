@@ -6,6 +6,14 @@ struct Recipe: Decodable {
     let steps: [String]
     let servedAt: String?
     var servedDate: Date? { servedAt.flatMap { ISO8601DateFormatter().date(from: $0) } }
+
+    /// "Dec 3", or "Dec 3, 2025" from another year: English like the rest of the card, whatever the Mac's language.
+    static func served(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = Calendar.current.isDate(d, equalTo: Date(), toGranularity: .year) ? "MMM d" : "MMM d, yyyy"
+        return f.string(from: d)
+    }
 }
 
 /// A kept card as a recipe card: the files it changed are the ingredients, what the run did is the steps, the run
@@ -41,7 +49,7 @@ struct RecipeCard: View {
                 if !r.ingredients.isEmpty { ingredients(r.ingredients) }
                 if !r.steps.isEmpty { steps(r.steps) }
                 if let d = r.servedDate {
-                    Text("Served \(d.formatted(date: .abbreviated, time: .omitted))").font(.caption).foregroundStyle(.tertiary)
+                    Text("Served \(Recipe.served(d))").font(.caption).foregroundStyle(.tertiary)
                 }
             } else {
                 HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Reading the recipe…").font(.caption).foregroundStyle(.secondary) }

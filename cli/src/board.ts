@@ -51,6 +51,8 @@ export interface RunInfo {
   summary: string;
   /** What the agent said about its own checks (its last "CHECKS:" line). */
   checks?: Checks;
+  /** What changed for the user in plain words (the agent's "RECIPE:" lines), the recipe card's steps. */
+  recipe?: string[];
   /** Points of the 5-hour window and the week used during the run (null = window reset or quota unknown). */
   cost?: { fiveHourPct: number | null; weeklyPct: number | null };
   /** Chompyy ran the repo's tests itself after the run (sandboxed), instead of trusting the agent's word. */
