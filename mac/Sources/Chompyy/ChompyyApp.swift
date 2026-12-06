@@ -261,6 +261,7 @@ struct MenuPanel: View {
     @State private var loginItem = LoginItem.isOn
     @State private var flavorHop = false
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismiss) private var dismiss
 
     /// The next earned flavor after the current one, wrapping around.
     private func nextFlavor() {
@@ -442,17 +443,19 @@ struct MenuPanel: View {
 
     private func openUsage(_ section: UsageSection) {
         UserDefaults.standard.set(section.rawValue, forKey: "usageSection")
-        openWindow(id: "usage")
-        NSApp.activate(ignoringOtherApps: true)
+        open("usage")
     }
 
-    private func openRanks() {
-        openWindow(id: "ranks")
-        NSApp.activate(ignoringOtherApps: true)
-    }
+    private func openRanks() { open("ranks") }
 
-    private func openBoard() {
-        openWindow(id: "board")
+    private func openBoard() { open("board") }
+
+    /// Every panel button that opens a window comes through here. The panel closes first: it floats above
+    /// other windows, so left open it would sit on top of the board you just asked for. The ⋯ menu and the
+    /// in-panel toggles don't open a window, so they leave the panel open.
+    private func open(_ id: String) {
+        dismiss() // closes the `.window`-style menu bar panel
+        openWindow(id: id)
         NSApp.activate(ignoringOtherApps: true)
     }
 }
