@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextBedtime, nightcap, offeredBedtime, type NightcapInput } from '../src/nightcap.js';
+import { nextBedtime, nightcap, offeredBedtime, roomLine, roomTonight, typicalCardPct, type NightcapInput } from '../src/nightcap.js';
 
 const at = (h: number, m = 0) => new Date(2026, 11, 5, h, m);
 const base = (o: Partial<NightcapInput>): NightcapInput =>
@@ -52,5 +52,27 @@ describe('the quiet stretch as the offered bedtime', () => {
     expect(nightcap({ ...base, now: new Date(2026, 11, 5, 21), approved: 2 })).toMatchObject({ phase: 'offer', bedtime: '01:00', quiet: true });
     expect(nightcap({ ...base, now: new Date(2026, 11, 5, 14), approved: 2 })).toBeNull();
     expect(reads).toBe(1);
+  });
+});
+
+describe('room left tonight', () => {
+  const run = (fiveHourPct: number | null, status = 'ok') => ({ fiveHourPct, status });
+
+  it('a typical card is the median of measured runs; unmeasured and failed runs are left out', () => {
+    expect(typicalCardPct([run(1), run(2)])).toBeNull(); // too few to say
+    expect(typicalCardPct([run(3), run(null), run(1), run(50, 'error'), run(6)])).toBe(3);
+    expect(typicalCardPct([run(2), run(4), run(6), run(8)])).toBe(5);
+  });
+
+  it('the Dec 5 night: 7 cards at 4% each, 75% left, 10% minimum, leaves room for 9 more', () => {
+    expect(roomTonight(7, 4, 75, 10)).toEqual({ usesPct: 28, more: 9 });
+    expect(roomLine(7, { usesPct: 28, more: 9 })).toBe('7 cards use about 28% of the 5-hour window. Room for about 9 more: approve some in Suggested.');
+  });
+
+  it('a full night says so, and unknowns say nothing', () => {
+    expect(roomTonight(20, 5, 100, 10)).toEqual({ usesPct: 100, more: 0 });
+    expect(roomLine(1, { usesPct: 4, more: 0 })).toBe('1 card uses about 4% of the 5-hour window. That fills tonight.');
+    expect(roomTonight(7, null, 75, 10)).toBeNull();
+    expect(roomTonight(7, 4, null, 10)).toBeNull();
   });
 });
