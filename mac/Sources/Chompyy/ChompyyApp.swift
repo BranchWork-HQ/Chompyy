@@ -208,6 +208,7 @@ struct ChompyyApp: App {
             SettingsWindow().environmentObject(store)
         }
         .windowResizability(.contentSize)
+        .keyboardShortcut(",") // ⌘, like every Mac app, while a Chompyy window is in front
 
         Window("Your baker rank", id: "ranks") {
             RanksView().environmentObject(store)
@@ -287,6 +288,7 @@ struct MenuPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            LanguageOffer()
             if store.agentTabs.count > 1 {
                 // Like CodexBar: pick whose limits the cookie and the menu bar show.
                 AgentTabs(tabs: store.agentTabs, selection: $store.provider)
@@ -426,6 +428,9 @@ struct MenuPanel: View {
                     .buttonStyle(.borderedProminent).tint(Brand.chocolate)
                 Spacer()
                 AwayMenu()
+                Button { open("settings") } label: { Image(systemName: "gearshape") }
+                    .buttonStyle(.borderless)
+                    .help("Settings: language, bedtime, model")
                 Menu {
                     Button("Refresh now") { Task { await store.refresh(forceQuota: true); await store.loadUsage(force: true) } }
                     Picker("Cookie flavor", selection: $cookieFlavor) {

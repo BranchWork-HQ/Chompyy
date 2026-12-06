@@ -623,6 +623,7 @@ struct BoardSidebar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
+            if !compact { LanguageOffer() }
             group("Do") {
                 item("New idea", "plus", help: "Park an idea for later; Chompyy drafts a blueprint") { parking = true }
                     .popover(isPresented: $parking, arrowEdge: .trailing) { ParkIdeaPopover(open: $parking).environmentObject(store) }
@@ -652,6 +653,7 @@ struct BoardSidebar: View {
                 AwayMenu().menuStyle(.borderlessButton).labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon)).fixedSize()
             }
             Spacer()
+            item("Settings", "gearshape", help: "Language, bedtime, overnight model") { openWindow(id: "settings") }
             item("Refresh", "arrow.clockwise", busy: store.busy.contains("refresh"), help: "Refresh the board and read live quota now") {
                 Task { await store.refresh(forceQuota: true) }
             }
