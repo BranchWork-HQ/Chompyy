@@ -311,6 +311,9 @@ export interface Preference {
 export interface TasteStore {
   nextId: number;
   lastDistillAt?: string;
+  /** The last try that failed (timed out or errored), and why. Set until a try works. */
+  lastDistillFailAt?: string;
+  lastDistillError?: string;
   /** Last signal id the distiller has seen (s<n>). */
   seenThrough?: number;
   prefs: Preference[];
@@ -530,11 +533,19 @@ export async function distill(board: BoardData, runner: Runner, opts: { model: s
     .flatMap((p) => p.evidence.map((e) => byId.get(e)!).filter(Boolean));
   const shown = [...new Map([...context, ...fresh].map((s) => [s.id, s])).values()].sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
   const result = await runner.run({ prompt: distillPrompt(shown, store.prefs), cwd: opts.cwd, model: opts.model, tools: '', timeoutMs: 180_000 });
-  if (result.timedOut) throw new Error('The distiller timed out.');
-  if (result.exitCode !== 0) throw new Error(`claude exited with ${result.exitCode}: ${result.stderr.trim().slice(0, 300)}`);
+  if (result.timedOut || result.exitCode !== 0) {
+    const message = result.timedOut ? 'The distiller timed out.' : `claude exited with ${result.exitCode}: ${result.stderr.trim().slice(0, 300)}`;
+    // Remember the failure, and why, so the next tick doesn't spend the same call again (distillDue).
+    store.lastDistillFailAt = opts.now.toISOString();
+    store.lastDistillError = `${message}${result.timedOut && result.stderr.trim() ? ` stderr: ${result.stderr.trim().slice(-500)}` : ''}`;
+    saveStore(store);
+    throw new Error(message);
+  }
   const changes = applyDistill(store, parseJson(result.output), shown, opts.now);
   store.seenThrough = Math.max(store.seenThrough ?? 0, ...signals.map((s) => Number(s.id.slice(1))));
   store.lastDistillAt = opts.now.toISOString();
+  delete store.lastDistillFailAt;
+  delete store.lastDistillError;
   saveStore(store);
   syncTasteFile(opts.now);
   return { changes, read: fresh.length };
@@ -672,6 +683,7 @@ export function formatPrefs(store: TasteStore, signals: Signal[]): string {
   }
   out.push('', `Why: chompyy taste why <id> · answer: taste yes|not-now|never <id> · retire: taste retire <id>`);
   if (store.lastDistillAt) out.push(`Last distilled ${store.lastDistillAt.slice(0, 16).replace('T', ' ')}.`);
+  if (store.lastDistillFailAt) out.push(`Last try failed ${store.lastDistillFailAt.slice(0, 16).replace('T', ' ')}: ${store.lastDistillError ?? 'no reason saved'} It tries again next night, or run \`chompyy distill\` now.`);
   return out.join('\n');
 }
 
@@ -708,8 +720,13 @@ export function tasteChangesSince(store: TasteStore, since: string | null): { le
 }
 
 /** Distill only when there is something new and it hasn't run in a while. */
+/** After a failed distil, wait this long before trying again on its own (about a night). */
+export const RETRY_AFTER_FAIL_MS = 12 * 3600_000;
+
 export function distillDue(board: BoardData, now: Date, minGapMs = 6 * 3600_000): boolean {
   const store = loadStore();
   if (store.lastDistillAt && now.getTime() - Date.parse(store.lastDistillAt) < minGapMs) return false;
+  // A failed try waits for the next night: the Dec 5 night retried a hanging call every 8 minutes.
+  if (store.lastDistillFailAt && now.getTime() - Date.parse(store.lastDistillFailAt) < RETRY_AFTER_FAIL_MS) return false;
   return newSignals(store, readSignals(), governedCards(board.cards)).length > 0;
 }

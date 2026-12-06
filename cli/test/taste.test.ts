@@ -144,6 +144,21 @@ describe('distiller', () => {
     expect(distillDue(loadBoard(), new Date(NOW.getTime() + 3600_000))).toBe(false); // within 6 h
     expect(distillDue(loadBoard(), new Date(NOW.getTime() + 7 * 3600_000))).toBe(true);
   });
+
+  it('after a failed try it waits for the next night instead of retrying every tick', async () => {
+    seed();
+    const hang: Runner = { async run() { return { exitCode: 1, output: '', stderr: 'stuck on login', timedOut: true, durationMs: 180_000 }; } };
+    await expect(distill(loadBoard(), hang, { model: 'sonnet', cwd: '/tmp', now: NOW })).rejects.toThrow('timed out');
+    expect(loadStore().lastDistillError).toContain('stuck on login');
+    // The bedtime ticks (8 minutes apart, then hours later) and the after-away check all wait.
+    expect(distillDue(loadBoard(), new Date(NOW.getTime() + 8 * 60_000), 0)).toBe(false);
+    expect(distillDue(loadBoard(), new Date(NOW.getTime() + 8 * 60_000), 12 * 3600_000)).toBe(false);
+    expect(distillDue(loadBoard(), new Date(NOW.getTime() + 11 * 3600_000), 0)).toBe(false);
+    expect(distillDue(loadBoard(), new Date(NOW.getTime() + 13 * 3600_000), 0)).toBe(true);
+    // A good run clears the error.
+    await distill(loadBoard(), reply({ candidates: [] }), { model: 'sonnet', cwd: '/tmp', now: new Date(NOW.getTime() + 13 * 3600_000) });
+    expect(loadStore().lastDistillError).toBeUndefined();
+  });
 });
 
 describe('asking and taste.md', () => {
