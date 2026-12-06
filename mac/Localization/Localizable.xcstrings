@@ -2609,6 +2609,16 @@
         }
       }
     },
+    "Keep English": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留英文"
+          }
+        }
+      }
+    },
     "Keep a year of history": {
       "localizations": {
         "zh-Hant": {
@@ -2697,6 +2707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "語言"
+          }
+        }
+      }
+    },
+    "Language, bedtime, overnight model": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語言、就寢時間、夜間模型"
           }
         }
       }
@@ -4421,6 +4441,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "設定會在 10 分鐘沒有 Claude Code 工作階段後套用（如果你在工作，就是今晚），每項都能復原。程式碼修正在今晚的離席執行中跑。%@"
+          }
+        }
+      }
+    },
+    "Settings: language, bedtime, model": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定：語言、就寢時間、模型"
           }
         }
       }

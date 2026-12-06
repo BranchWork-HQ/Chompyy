@@ -587,6 +587,9 @@ ZH = {
     "tokens in %lld days, if every fix lands": "%lld 天內的 token（如果每個修正都上線）",
     "tokens not resent since %@": "自 %@ 起沒有重送的 token",
     "untouched until you press Keep": "按保留之前不會動",
+    "Keep English": "保留英文",
+    "Settings: language, bedtime, model": "設定：語言、就寢時間、模型",
+    "Language, bedtime, overnight model": "語言、就寢時間、夜間模型",
 }
 
 
