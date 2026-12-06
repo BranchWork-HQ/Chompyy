@@ -42,6 +42,68 @@ describe('workspace', () => {
     expect(prepareWorkspace(c)).toMatchObject({ kind: ws.kind, dir: ws.dir, branch: ws.branch }); // second call reuses it
     git('worktree', 'remove', '--force', ws.dir);
   });
+
+  describe('picking an old copy back up (a card resumed days later, like #49 on Dec 5)', () => {
+    function setup() {
+      const repo = mkdtempSync(join(tmpdir(), 'chompyy-repo-'));
+      temps.push(repo);
+      const id = ['-c', 'user.email=t@t', '-c', 'user.name=t'];
+      const git = (cwd: string, ...a: string[]) => execFileSync('git', ['-C', cwd, ...a], { encoding: 'utf8' }).trim();
+      git(repo, 'init', '-q', '-b', 'main');
+      writeFileSync(join(repo, 'a.txt'), 'one\n');
+      git(repo, 'add', '.');
+      git(repo, ...id, 'commit', '-qm', 'init');
+      const c = card('9', repo);
+      const ws = prepareWorkspace(c, { fetch: false });
+      // The card's first run commits its work; then main moves on.
+      writeFileSync(join(ws.dir, 'card.txt'), 'card work\n');
+      git(ws.dir, 'add', '.');
+      git(ws.dir, ...id, 'commit', '-qm', 'card');
+      c.run = { base: ws.base } as Card['run'];
+      return { repo, ws, c, git, id };
+    }
+
+    it('brings it up to the latest main first, and starts the diff from there', () => {
+      const { repo, ws, c, git, id } = setup();
+      writeFileSync(join(repo, 'b.txt'), 'kept since\n');
+      git(repo, 'add', '.');
+      git(repo, ...id, 'commit', '-qm', 'kept card');
+      const latest = git(repo, 'rev-parse', 'main');
+      const again = prepareWorkspace(c, { fetch: false });
+      expect(existsSync(join(ws.dir, 'b.txt'))).toBe(true);
+      expect(existsSync(join(ws.dir, 'card.txt'))).toBe(true);
+      expect(again.base?.commit).toBe(latest);
+      expect(again.caughtUp).toBe('brought up to date with main @ ' + latest.slice(0, 7));
+      git(repo, 'worktree', 'remove', '--force', ws.dir);
+    });
+
+    it('leaves it on its old start when the latest main clashes with it', () => {
+      const { repo, ws, c, git, id } = setup();
+      writeFileSync(join(repo, 'card.txt'), 'someone else\n');
+      git(repo, 'add', '.');
+      git(repo, ...id, 'commit', '-qm', 'clash');
+      const head = git(ws.dir, 'rev-parse', 'HEAD');
+      const again = prepareWorkspace(c, { fetch: false });
+      expect(git(ws.dir, 'rev-parse', 'HEAD')).toBe(head);
+      expect(git(ws.dir, 'status', '--porcelain')).toBe('');
+      expect(again.base?.commit).toBe(c.run!.base!.commit);
+      expect(again.caughtUp).toMatch(/latest main clashes with it/);
+      git(repo, 'worktree', 'remove', '--force', ws.dir);
+    });
+
+    it("doesn't touch a copy with uncommitted work", () => {
+      const { repo, ws, c, git, id } = setup();
+      writeFileSync(join(repo, 'b.txt'), 'kept since\n');
+      git(repo, 'add', '.');
+      git(repo, ...id, 'commit', '-qm', 'kept card');
+      writeFileSync(join(ws.dir, 'card.txt'), 'half done\n');
+      const again = prepareWorkspace(c, { fetch: false });
+      expect(existsSync(join(ws.dir, 'b.txt'))).toBe(false);
+      expect(readFileSync(join(ws.dir, 'card.txt'), 'utf8')).toBe('half done\n');
+      expect(again.caughtUp).toMatch(/uncommitted/);
+      git(repo, 'worktree', 'remove', '--force', ws.dir);
+    });
+  });
 });
 
 

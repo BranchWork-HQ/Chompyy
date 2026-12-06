@@ -61,6 +61,8 @@ struct CardDetail: View {
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Brand.dough.opacity(0.2), in: Capsule())
                 Text("#\(card.id)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                // The only Keep: next to the card number, so it's one click without scrolling past the report.
+                if card.needsYou && !card.isAdvice { keepButton }
                 Spacer()
                 Button { store.selectedCardID = nil } label: { Image(systemName: "xmark") }
                     .buttonStyle(.borderless)
@@ -229,12 +231,26 @@ struct CardDetail: View {
         }
     }
 
+    /// Keep (or Update & keep when it clashes). Shown once, next to the card number.
+    private var keepButton: some View {
+        Button {
+            Task { await store.finish("keep\(card.id)", ["keep", card.id], card: card.id, to: card.clashes ? nil : .done) }
+        } label: { Label(card.clashes ? "Update & keep" : "Keep", systemImage: "tray.and.arrow.down.fill") }
+        .buttonStyle(.borderedProminent).tint(Brand.ok).controlSize(.small)
+        .disabled(card.refreshing || card.keepWhenRefreshed == true)
+        .help(card.clashes ? "Other cards were kept since this ran. Chompyy brings it up to date, checks it again, and keeps it if nothing broke." : "Merge it into \(card.folderBranch ?? "your branch")")
+    }
+
     private var reviewSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(card.hasQuestions ? "It has a question for you" : "It's done. Check it, then keep or undo",
-                  systemImage: card.hasQuestions ? "questionmark.bubble.fill" : "eyes")
-                .font(.headline)
-                .foregroundStyle(card.hasQuestions ? Brand.warn : Brand.chocolate)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Label(card.hasQuestions ? "It has a question for you" : "It's done. Check it, then keep or undo",
+                      systemImage: card.hasQuestions ? "questionmark.bubble.fill" : "eyes")
+                    .font(.headline)
+                    .foregroundStyle(card.hasQuestions ? Brand.warn : Brand.chocolate)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+            }
 
             refreshNote
 
@@ -308,12 +324,6 @@ struct CardDetail: View {
                     }
                 } label: { Label("See the change", systemImage: "doc.text.magnifyingglass") }
                 Spacer()
-                Button {
-                    Task { await store.finish("keep\(card.id)", ["keep", card.id], card: card.id, to: card.clashes ? nil : .done) }
-                } label: { Label(card.clashes ? "Update & keep" : "Keep", systemImage: "tray.and.arrow.down.fill") }
-                .buttonStyle(.borderedProminent).tint(Brand.ok)
-                .disabled(card.refreshing || card.keepWhenRefreshed == true)
-                .help(card.clashes ? "Other cards were kept since this ran. Chompyy brings it up to date, checks it again, and keeps it if nothing broke." : "Merge it into \(card.folderBranch ?? "your branch")")
                 Button {
                     Task { await store.finish("redo\(card.id)", ["redo", card.id], card: card.id) }
                 } label: { Label("Run again", systemImage: "arrow.clockwise") }
@@ -677,9 +687,9 @@ struct WhereItWorks: View {
     private var explanation: String {
         switch card.column {
         case "later", "suggested", "approved":
-            return "When it runs, Chompyy makes a separate copy of your repo on its own branch and works only there, in a sandbox with no internet. Nothing changes in your folder."
+            return String(localized: "When it runs, Chompyy makes a separate copy of your repo on its own branch and works only there, in a sandbox with no internet. Nothing changes in your folder.")
         case "running":
-            return "Working in its own copy right now. Open the copy to watch files appear; your folder isn't touched."
+            return String(localized: "Working in its own copy right now. Open the copy to watch files appear; your folder isn't touched.")
         default:
             if let u = card.unkept {
                 return u.how == "revert-pr" ? "Undone after Keep: \(u.pr.map { "revert PR #\($0.number)" } ?? "a revert PR") on GitHub takes it back once you merge it."
@@ -690,7 +700,7 @@ struct WhereItWorks: View {
         }
     }
 
-    private func pathRow(_ label: String, _ path: String, _ note: String) -> some View {
+    private func pathRow(_ label: LocalizedStringKey, _ path: String, _ note: LocalizedStringKey) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(label).font(.caption.weight(.semibold)).frame(width: 74, alignment: .leading)
             Text(path).font(.caption.monospaced()).textSelection(.enabled).lineLimit(1).truncationMode(.middle)

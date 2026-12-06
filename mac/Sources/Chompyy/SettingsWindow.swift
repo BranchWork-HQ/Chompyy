@@ -1,0 +1,119 @@
+import SwiftUI
+
+/// `chompyy settings --json` (cli/src/settings.ts): the settings the Settings window changes.
+struct ChompyySettings: Decodable, Equatable {
+    var language: String?
+    var languages: [String: String]
+    var bedtime: String?
+    var runModel: String
+    var keepFreePct: Int
+}
+
+/// The Settings window (⋯ › Settings…): the few things people change, in one place. Language, login and the menu
+/// bar live in the app; bedtime, model and keep-free go through `chompyy settings` into ~/.chompyy/config.json.
+struct SettingsWindow: View {
+    @EnvironmentObject var store: Store
+    @State private var settings: ChompyySettings?
+    @State private var problem: String?
+
+    var body: some View {
+        Group {
+            if let settings {
+                SettingsForm(settings: settings, change: change, show: { store.show($0) })
+            } else {
+                Text(problem ?? "Reading settings…").foregroundStyle(.secondary).padding(40)
+            }
+        }
+        .frame(width: 460, height: 450)
+        .task { await load() }
+    }
+
+    private func load() async {
+        do {
+            let r = try await Task.detached { try CLI.run(["settings", "--json"]) }.value
+            guard r.ok else { problem = r.message; return }
+            settings = try JSONDecoder().decode(ChompyySettings.self, from: Data(r.out.utf8))
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    /// Writes one setting, says what changed, and reads them back.
+    private func change(_ key: String, _ value: String) {
+        Task {
+            await store.act("settings", ["settings", key, value])
+            await load()
+        }
+    }
+}
+
+struct SettingsForm: View {
+    let settings: ChompyySettings
+    var change: (String, String) -> Void
+    var show: (String) -> Void = { _ in }
+    @AppStorage("menuBarShows") private var menuBarShows = "left"
+    @State private var loginItem = LoginItem.isOn
+
+    private static let models: [(tag: String, label: LocalizedStringKey)] = [
+        ("default", "Claude Code's default"), ("haiku", "Haiku (cheapest)"), ("sonnet", "Sonnet"), ("opus", "Opus (strongest)"),
+    ]
+
+    var body: some View {
+        Form {
+            Section("General") {
+                Picker("Language", selection: Binding(get: { settings.language ?? "en" }, set: { change("language", $0) })) {
+                    ForEach(settings.languages.sorted { $0.key < $1.key }, id: \.key) { Text(verbatim: $0.value).tag($0.key) }
+                }
+                if (settings.language ?? "en") != AppLanguage.showing {
+                    HStack {
+                        Text("Restart Chompyy to switch the language.").font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Restart now") { AppLanguage.restart() }.controlSize(.small)
+                    }
+                }
+                Toggle("Open Chompyy at login", isOn: Binding(get: { loginItem }, set: { on in
+                    if let message = LoginItem.set(on) { show(message) }
+                    loginItem = LoginItem.isOn
+                }))
+                Picker("Menu bar shows", selection: $menuBarShows) {
+                    Text("% of the window left").tag("left")
+                    Text("Today's tokens").tag("tokens")
+                    Text("Today's API value").tag("value")
+                }
+            }
+            Section {
+                Toggle("Run approved cards at bedtime", isOn: Binding(get: { settings.bedtime != nil }, set: { on in
+                    change("bedtime", on ? "23:30" : "off")
+                }))
+                if let bedtime = settings.bedtime {
+                    DatePicker("Bedtime", selection: Binding(get: { Self.date(bedtime) }, set: { change("bedtime", Self.clock($0)) }),
+                               displayedComponents: .hourAndMinute)
+                }
+                Picker("Model", selection: Binding(get: { settings.runModel }, set: { change("run-model", $0) })) {
+                    ForEach(Self.models, id: \.tag) { Text($0.label).tag($0.tag) }
+                }
+                Stepper(value: Binding(get: { settings.keepFreePct }, set: { change("keep-free", String($0)) }), in: 0...50, step: 5) {
+                    Text("Keep \(settings.keepFreePct)% of the window free")
+                }
+            } header: {
+                Text("Overnight runs")
+            } footer: {
+                Text("A card won't start when less than this is left, so you can still work in the morning.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    /// "23:30" → today at 23:30, for the time picker.
+    static func date(_ clock: String) -> Date {
+        let parts = clock.split(separator: ":").compactMap { Int($0) }
+        return Calendar.current.date(bySettingHour: parts.first ?? 23, minute: parts.count > 1 ? parts[1] : 30, second: 0, of: Date()) ?? Date()
+    }
+
+    /// A picked time → "23:30", what `chompyy settings bedtime` takes.
+    static func clock(_ date: Date) -> String {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", c.hour ?? 23, c.minute ?? 30)
+    }
+}

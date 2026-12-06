@@ -362,6 +362,7 @@ export async function runCard(id: string, timeoutMs: number, deps: AwayDeps, tri
   try {
     ws = deps.prepare(card);
     if (ws.base) out(`  from ${ws.base.ref} @ ${ws.base.commit.slice(0, 7)}`);
+    if (ws.caughtUp) out(`  its earlier copy: ${ws.caughtUp}`);
     for (const s of ws.setup ?? []) if (s.source !== 'kept') out(`  deps in ${s.dir}: ${s.source}${s.note ? ` (${s.note})` : ''}`);
     const granted = applyPermissions(card.permissions);
     if (card.permissions?.length) out(`  allowed for this card: ${card.permissions.join(', ')}`);

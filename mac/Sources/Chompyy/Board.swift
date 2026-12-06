@@ -132,9 +132,9 @@ struct QuotaHeader: View {
     }
 
     private func relative(_ date: Date?) -> String {
-        guard let date else { return "soon" }
+        guard let date else { return String(localized: "soon") }
         let f = RelativeDateTimeFormatter()
-        f.locale = Locale(identifier: "en_US") // UI text is English for now; localization comes later
+        f.locale = Locale(identifier: AppLanguage.showing) // "in 4 hours" in the app's language
         f.unitsStyle = .full
         return f.localizedString(for: date, relativeTo: .now)
     }
@@ -199,9 +199,9 @@ struct GateBadge: View {
     }
 
     private func title(_ gate: Gate) -> String {
-        if gate.ok { return "Ready to run" }
-        guard let first = gate.reasons.first else { return "Holding" }
-        return "Holding · \(gateShortLabel(first))"
+        if gate.ok { return String(localized: "Ready to run") }
+        guard let first = gate.reasons.first else { return String(localized: "Holding") }
+        return String(localized: "Holding · \(gateShortLabel(first))")
     }
 }
 
@@ -274,7 +274,6 @@ struct ColumnView: View {
                 countBadge(all)
                 Spacer()
                 if column == .later {
-                    draftAllButton(all)
                     Button { parking = true } label: {
                         Image(systemName: "plus").font(.caption.weight(.semibold))
                     }
@@ -374,7 +373,7 @@ struct ColumnView: View {
             return ISO8601DateFormatter.withFractions.date(from: at) ?? ISO8601DateFormatter().date(from: at)
         }
         guard let oldest = dates.min() else { return "Keep to land on main" }
-        return "Keep to land on main · since \(Self.day.string(from: oldest))"
+        return String(localized: "Keep to land on main · since \(Self.day.string(from: oldest))")
     }
 
     private static let day: DateFormatter = {
@@ -420,20 +419,6 @@ struct ColumnView: View {
         } else {
             box.overlay(Text("Nothing here").font(.caption).foregroundStyle(.tertiary))
         }
-    }
-
-    /// Drafts a blueprint for every later card that has none, one at a time (the CLI checks the 5-hour window).
-    private func draftAllButton(_ all: [Card]) -> some View {
-        let drafting = store.busy.contains("draftAllLater")
-        let waiting = all.filter { ($0.blueprint ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.count
-        return Button {
-            Task { await store.act("draftAllLater", ["blueprint", "--all-later", "--quiet"]) }
-        } label: {
-            if drafting { ProgressView().controlSize(.small) } else { Label("Draft all", systemImage: "wand.and.stars").font(.caption) }
-        }
-        .buttonStyle(.borderless)
-        .disabled(drafting || waiting == 0)
-        .help(waiting == 0 ? "Every card here has a blueprint" : "Draft blueprints for the \(waiting) card\(waiting == 1 ? "" : "s") here without one, while your 5-hour window is active")
     }
 
     /// The folded column: icon, count, name written sideways. Click anywhere on it to open it again.
@@ -606,7 +591,7 @@ struct CardTile: View {
         }
     }
 
-    private func pill(_ text: String, _ symbol: String, _ tint: Color) -> some View {
+    private func pill(_ text: LocalizedStringKey, _ symbol: String, _ tint: Color) -> some View {
         Label(text, systemImage: symbol)
             .font(.caption2.weight(.medium))
             .lineLimit(1)
@@ -642,6 +627,7 @@ struct BoardSidebar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
+            if !compact { LanguageOffer() }
             group("Do") {
                 item("New idea", "plus", help: "Park an idea for later; Chompyy drafts a blueprint") { parking = true }
                     .popover(isPresented: $parking, arrowEdge: .trailing) { ParkIdeaPopover(open: $parking).environmentObject(store) }
@@ -671,6 +657,7 @@ struct BoardSidebar: View {
                 AwayMenu().menuStyle(.borderlessButton).labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon)).fixedSize()
             }
             Spacer()
+            item("Settings", "gearshape", help: "Language, bedtime, overnight model") { openWindow(id: "settings") }
             item("Refresh", "arrow.clockwise", busy: store.busy.contains("refresh"), help: "Refresh the board and read live quota now") {
                 Task { await store.refresh(forceQuota: true) }
             }
@@ -681,16 +668,16 @@ struct BoardSidebar: View {
         .background(Brand.columnBackground.opacity(0.6))
     }
 
-    private func group<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
+    private func group<C: View>(_ title: LocalizedStringKey, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             if compact { Divider().padding(.horizontal, 4) } else {
-                Text(title.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(.tertiary).padding(.leading, 8)
+                Text(title).textCase(.uppercase).font(.caption2.weight(.semibold)).foregroundStyle(.tertiary).padding(.leading, 8)
             }
             content()
         }
     }
 
-    private func item(_ title: String, _ symbol: String, busy: Bool = false, badge: Int = 0, help: String, _ action: @escaping () -> Void) -> some View {
+    private func item(_ title: LocalizedStringKey, _ symbol: String, busy: Bool = false, badge: Int = 0, help: LocalizedStringKey, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 if busy { ProgressView().controlSize(.small).frame(width: 18) } else {
@@ -771,8 +758,8 @@ struct SuggestPopover: View {
 struct ParkIdeaPopover: View {
     @EnvironmentObject var store: Store
     @Binding var open: Bool
-    // The draft lives in UserDefaults, not @State, so a stray click that closes the popover
-    // doesn't throw away what you typed. It is cleared only after "Park it" succeeds.
+    // The draft lives in UserDefaults, not @State, so a stray click or switching apps closes the popover
+    // without throwing away what you typed. It is cleared only by Cancel or after "Park it" succeeds.
     @AppStorage("parkDraft") private var savedDraft = ""
     // What's in the box. Local @State, not the @AppStorage draft: bound straight to @AppStorage, the field
     // stopped passing on keystrokes partway through a sentence, so Park it saved "wonder if the usage tab can"
@@ -781,14 +768,17 @@ struct ParkIdeaPopover: View {
     @AppStorage("lastProject") private var project = ""
     @State private var projects: [Project] = []
     @FocusState private var ideaFocused: Bool
+    // True when the box opened with text left from last time, so the user knows it wasn't lost.
+    @State private var draftKept = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Park an idea for later").font(.headline)
-            TextField("e.g. add a CONTRIBUTING.md with 3 rules", text: $idea, axis: .vertical)
-                .lineLimit(3...14)
-                .textFieldStyle(.roundedBorder)
-                .focused($ideaFocused)
+            if draftKept {
+                Label("Unsaved idea kept. Cancel clears it.", systemImage: "tray.and.arrow.down")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            ideaBox
             HStack(spacing: 8) {
                 Text("Project").font(.caption.weight(.semibold))
                 Menu {
@@ -833,9 +823,65 @@ struct ParkIdeaPopover: View {
         }
         .padding(16)
         .frame(width: 380)
-        .onAppear { idea = savedDraft; ideaFocused = true }
+        .onAppear {
+            idea = savedDraft
+            draftKept = !savedDraft.isEmpty
+            ideaFocused = true
+            if draftKept { moveCursorToEnd() }
+        }
         .onChange(of: idea) { _, now in savedDraft = now }
         .task { await loadProjects() }
+    }
+
+    /// The idea field. It starts 3 lines tall, grows with what you type up to 12 lines, then scrolls inside.
+    /// A TextField with `.lineLimit(3...14)` stopped growing at 3 lines inside the popover (#58), so the
+    /// height comes from a hidden copy of the text: a plain Text sizes itself to its lines, capped at 12,
+    /// and the editor fills that space. The popover follows the box's size, so the buttons never clip.
+    private var ideaBox: some View {
+        Text(Self.sizingText(idea))
+            .font(.body)
+            .lineLimit(Self.maxIdeaLines)
+            .padding(.horizontal, 5) // the editor's own line padding, so both wrap at the same width
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .hidden()
+            .overlay(alignment: .topLeading) {
+                TextEditor(text: $idea)
+                    .font(.body)
+                    .scrollContentBackground(.hidden)
+                    .focused($ideaFocused)
+                    .accessibilityLabel("Idea")
+            }
+            .overlay(alignment: .topLeading) {
+                if idea.isEmpty {
+                    Text("e.g. add a CONTRIBUTING.md with 3 rules")
+                        .font(.body)
+                        .foregroundStyle(.tertiary)
+                        .padding(.horizontal, 5)
+                        .allowsHitTesting(false)
+                }
+            }
+            .padding(6)
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
+    }
+
+    static let minIdeaLines = 3
+    static let maxIdeaLines = 12
+
+    /// The text the hidden sizer lays out: the idea plus one spare line for the cursor, padded to 3 lines.
+    static func sizingText(_ idea: String) -> String {
+        var text = idea + "\n "
+        while text.components(separatedBy: "\n").count < minIdeaLines { text += "\n " }
+        return text
+    }
+
+    /// macOS selects all the text when a field gets focus, so the first key typed would replace the kept draft.
+    /// Once focus lands, put the cursor after the last character instead. The field's editor is an NSTextView.
+    private func moveCursorToEnd() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView else { return }
+            editor.setSelectedRange(NSRange(location: (editor.string as NSString).length, length: 0))
+        }
     }
 
     /// Recent projects from Claude Code history, past cards and the usual code folders (`chompyy projects`).

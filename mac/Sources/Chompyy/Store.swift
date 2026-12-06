@@ -360,7 +360,7 @@ final class Store: ObservableObject {
         if lines.contains(where: { $0.contains("No approved cards") }) { return "Nothing to run: approve a card first." }
         if let done = lines.last(where: { $0.hasPrefix("Done.") }) { return "Away run finished. \(done.dropFirst("Done. ".count))" }
         if let err = lines.last(where: { $0.lowercased().contains("error") }) { return "Away run failed: \(err)" }
-        return "Away run ended."
+        return String(localized: "Away run ended.")
     }
 
     func stopAway() {

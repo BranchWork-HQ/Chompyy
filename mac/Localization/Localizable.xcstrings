@@ -1,0 +1,6175 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "": {},
+    "  %@": {},
+    "  Recommended": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "  推薦"
+          }
+        }
+      }
+    },
+    " (Chompyy couldn't check it: %@)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（Chompyy 無法檢查：%@）"
+          }
+        }
+      }
+    },
+    " (not checked by Chompyy)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（Chompyy 沒有檢查）"
+          }
+        }
+      }
+    },
+    "#%@": {},
+    "#%@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "#%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "% Weekly Value*": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "% 每週價值*"
+          }
+        }
+      }
+    },
+    "% of the window left": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "額度剩餘 %"
+          }
+        }
+      }
+    },
+    "%.1f×": {},
+    "%@  ·  %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@  ·  %2$@"
+          }
+        }
+      }
+    },
+    "%@ #%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ #%2$lld"
+          }
+        }
+      }
+    },
+    "%@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ %@: %@ tokens over %lld weeks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ %2$@: %3$@ tokens over %4$lld weeks"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@：%4$lld 週共 %3$@ token"
+          }
+        }
+      }
+    },
+    "%@ is cached reads: the cheap part, about a tenth of the price. Nothing to fix there.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 是快取讀取：便宜的部分，價格約十分之一。這裡不用修。"
+          }
+        }
+      }
+    },
+    "%@ more to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ more to %2$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再 %1$@ 到 %2$@"
+          }
+        }
+      }
+    },
+    "%@ of API value%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ of API value%2$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 等值 %1$@%2$@"
+          }
+        }
+      }
+    },
+    "%@ tokens": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ token"
+          }
+        }
+      }
+    },
+    "%@ tokens · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ tokens · %2$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ token · %2$@"
+          }
+        }
+      }
+    },
+    "%@ tokens · %lld requests": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ tokens · %2$lld requests"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ token · %2$lld 次請求"
+          }
+        }
+      }
+    },
+    "%@ written again": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新寫入 %@"
+          }
+        }
+      }
+    },
+    "%@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ API value · %@ tokens · %lld requests · %lld turns · cache hit %@ · %lld compaction%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$@ API value · %3$@ tokens · %4$lld requests · %5$lld turns · cache hit %6$@ · %7$lld compaction%8$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · API 等值 %2$@ · %3$@ token · %4$lld 次請求 · %5$lld 輪 · 快取命中 %6$@ · %7$lld 次壓縮"
+          }
+        }
+      }
+    },
+    "%@ · %@ · %lld requests": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$@ · %3$lld requests"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ · %3$lld 次請求"
+          }
+        }
+      }
+    },
+    "%@ · %lld request%@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$lld request%3$@ · %4$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld 次請求 · %4$@"
+          }
+        }
+      }
+    },
+    "%@ · %lld session%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$lld session%3$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld 個工作階段"
+          }
+        }
+      }
+    },
+    "%@ · peak %@ · average %@ on days you worked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · peak %2$@ · average %3$@ on days you worked"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · 最高 %2$@ · 有工作的日子平均 %3$@"
+          }
+        }
+      }
+    },
+    "%@ · seen in %lld sessions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · seen in %2$lld sessions"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · 出現在 %2$lld 個工作階段"
+          }
+        }
+      }
+    },
+    "%@ · took %lld min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · took %2$lld min"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · 花了 %2$lld 分鐘"
+          }
+        }
+      }
+    },
+    "%@%%": {},
+    "%@%lld%% vs the same days last month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@%2$lld%% vs the same days last month"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比上個月同期 %1$@%2$lld%%"
+          }
+        }
+      }
+    },
+    "%@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%@: %@ more to %@. Click for ranks and flavors.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@: %2$@ more to %3$@. Click for ranks and flavors."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@：再 %2$@ 到 %3$@。點一下看等級和口味。"
+          }
+        }
+      }
+    },
+    "%@: %@ tokens · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@: %2$@ tokens · %3$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@：%2$@ token · %3$@"
+          }
+        }
+      }
+    },
+    "%@: %@ tokens · %@ · %lld requests": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@: %2$@ tokens · %3$@ · %4$lld requests"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@：%2$@ token · %3$@ · %4$lld 次請求"
+          }
+        }
+      }
+    },
+    "%lld": {},
+    "%lld approved card%@ can run till then. Otherwise it resets unused.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld approved card%2$@ can run till then. Otherwise it resets unused."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在那之前可以執行 %1$lld 張已核准的卡片。不然額度會沒用完就重置。"
+          }
+        }
+      }
+    },
+    "%lld card%@ ready for your next away run": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld card%2$@ ready for your next away run"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 張卡片已準備好下次離席執行"
+          }
+        }
+      }
+    },
+    "%lld card%@ waiting for you": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld card%2$@ waiting for you"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 張卡片等你處理"
+          }
+        }
+      }
+    },
+    "%lld characters, newest session first. Built on this Mac just now.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 個字元，最新的工作階段在前。剛剛在這台 Mac 上產生。"
+          }
+        }
+      }
+    },
+    "%lld h ago": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 小時前"
+          }
+        }
+      }
+    },
+    "%lld item%@%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld item%2$@%3$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 項%3$@"
+          }
+        }
+      }
+    },
+    "%lld kept in all · branchwork-hq.github.io/Chompyy": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共保留 %lld 張 · branchwork-hq.github.io/Chompyy"
+          }
+        }
+      }
+    },
+    "%lld min ago": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 分鐘前"
+          }
+        }
+      }
+    },
+    "%lld min in": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已進行 %lld 分鐘"
+          }
+        }
+      }
+    },
+    "%lld requests · context %@%@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld requests · context %2$@%3$@ · %4$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 次請求 · 上下文 %2$@%3$@ · %4$@"
+          }
+        }
+      }
+    },
+    "%lld servings (conversations)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 份（對話）"
+          }
+        }
+      }
+    },
+    "%lld suggestion%@ from your history are waiting for you to pick.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld suggestion%2$@ from your history are waiting for you to pick."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從你的紀錄找到 %1$lld 個建議，等你挑選。"
+          }
+        }
+      }
+    },
+    "%lld%%": {},
+    "%lld%% left": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩 %lld%%"
+          }
+        }
+      }
+    },
+    "%lld%% of the 5-hour window left": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 小時額度剩 %lld%%"
+          }
+        }
+      }
+    },
+    "%lld%% of this window left": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這段額度剩 %lld%%"
+          }
+        }
+      }
+    },
+    "%lld%% used": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已用 %lld%%"
+          }
+        }
+      }
+    },
+    "%lld%% used · even pace %lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld%% used · even pace %2$lld%%"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已用 %1$lld%% · 平均進度 %2$lld%%"
+          }
+        }
+      }
+    },
+    "* % of this week's tokens. Made by Chompyy.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "* 佔本週 token 的 %。由 Chompyy 製作。"
+          }
+        }
+      }
+    },
+    "+ %lld more": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ 還有 %lld 個"
+          }
+        }
+      }
+    },
+    "+%@": {},
+    "+%lld": {},
+    "+%lld more": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+還有 %lld 個"
+          }
+        }
+      }
+    },
+    "1 week · %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 週 · %@"
+          }
+        }
+      }
+    },
+    "100% left": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩 100%"
+          }
+        }
+      }
+    },
+    "100% of a fresh window": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全新額度的 100%"
+          }
+        }
+      }
+    },
+    "14 days": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "14 天"
+          }
+        }
+      }
+    },
+    "30D": {},
+    "31.2M": {},
+    "76%": {},
+    "76% left": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩 76%"
+          }
+        }
+      }
+    },
+    "7D": {},
+    ": %@": {},
+    "A card won't start when less than this is left, so you can still work in the morning.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩下的額度少於這個比例時，卡片不會開始，早上你還有額度可以工作。"
+          }
+        }
+      }
+    },
+    "API value": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 等值"
+          }
+        }
+      }
+    },
+    "API value of the week's away runs": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本週離席執行的 API 等值"
+          }
+        }
+      }
+    },
+    "API-priced work so far · on pace for %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前以 API 計價的工作量 · 照此速度約 %@"
+          }
+        }
+      }
+    },
+    "About %lld%% of the window. Room for about %lld more.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "About %1$lld%% of the window. Room for about %2$lld more."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "約佔額度的 %1$lld%%。還能再放約 %2$lld 張。"
+          }
+        }
+      }
+    },
+    "About %lld%% of the window. That fills tonight.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "約佔額度的 %lld%%。今晚剛好排滿。"
+          }
+        }
+      }
+    },
+    "Add a note (optional)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加個備註（選填）"
+          }
+        }
+      }
+    },
+    "Advice · a habit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議 · 一個習慣"
+          }
+        }
+      }
+    },
+    "Advice · a settings change": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議 · 改一個設定"
+          }
+        }
+      }
+    },
+    "Advice · yours to do": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議 · 由你來做"
+          }
+        }
+      }
+    },
+    "Agent and model names only, no projects.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有代理和模型名稱，沒有專案。"
+          }
+        }
+      }
+    },
+    "All pictures": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有圖片"
+          }
+        }
+      }
+    },
+    "All usage": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部用量"
+          }
+        }
+      }
+    },
+    "Allow": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許"
+          }
+        }
+      }
+    },
+    "Allow all %lld": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部允許（%lld 個）"
+          }
+        }
+      }
+    },
+    "Amount per week": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每週用量"
+          }
+        }
+      }
+    },
+    "Amounts only, no names.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有數量，沒有名稱。"
+          }
+        }
+      }
+    },
+    "Any minute now": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隨時"
+          }
+        }
+      }
+    },
+    "Applied": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已套用"
+          }
+        }
+      }
+    },
+    "Applies when you're idle": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你閒置時套用"
+          }
+        }
+      }
+    },
+    "Approve": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核准"
+          }
+        }
+      }
+    },
+    "Approve more": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核准更多"
+          }
+        }
+      }
+    },
+    "Approve with %lld allowed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核准並允許 %lld 個"
+          }
+        }
+      }
+    },
+    "Approve: apply it": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核准：套用"
+          }
+        }
+      }
+    },
+    "Approved": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已核准"
+          }
+        }
+      }
+    },
+    "Ask Chompyy to draft the blueprint again": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請 Chompyy 重新起草藍圖"
+          }
+        }
+      }
+    },
+    "Away": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離席"
+          }
+        }
+      }
+    },
+    "Away for %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離開 %@"
+          }
+        }
+      }
+    },
+    "Away run ended.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離席執行結束。"
+          }
+        }
+      }
+    },
+    "Away runs can start now": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離席執行現在可以開始"
+          }
+        }
+      }
+    },
+    "Away runs follow them either way.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離席執行無論如何都會遵守。"
+          }
+        }
+      }
+    },
+    "Away runs keep no transcript, only their recorded totals.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離席執行不保留對話紀錄，只留下總數。"
+          }
+        }
+      }
+    },
+    "Away runs won't start now": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離席執行現在不會開始"
+          }
+        }
+      }
+    },
+    "Back tomorrow at %@.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天 %@ 回來。"
+          }
+        }
+      }
+    },
+    "Bake a picture": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "烤一張圖"
+          }
+        }
+      }
+    },
+    "Bake-sale receipt": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "義賣收據"
+          }
+        }
+      }
+    },
+    "Baker": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "烘焙師"
+          }
+        }
+      }
+    },
+    "Baker's certificate": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "烘焙師證書"
+          }
+        }
+      }
+    },
+    "Baking while you sleep": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你睡覺時烘烤中"
+          }
+        }
+      }
+    },
+    "Bedtime": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "就寢時間"
+          }
+        }
+      }
+    },
+    "Before vs after": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前後對比"
+          }
+        }
+      }
+    },
+    "Behind main": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "落後 main"
+          }
+        }
+      }
+    },
+    "Biggest bake": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大的一爐"
+          }
+        }
+      }
+    },
+    "Blueprint": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "藍圖"
+          }
+        }
+      }
+    },
+    "Blueprint failed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "藍圖失敗"
+          }
+        }
+      }
+    },
+    "Burnt: broke something": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "烤焦：弄壞了東西"
+          }
+        }
+      }
+    },
+    "Burnt: it broke something. Open it to see what.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "烤焦：它弄壞了東西。打開看看是什麼。"
+          }
+        }
+      }
+    },
+    "Busiest day": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最忙的一天"
+          }
+        }
+      }
+    },
+    "By what each request did: edited files, ran commands, read code, searched the web, or just talked.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依每次請求做的事分類：改檔案、跑指令、讀程式碼、搜尋網路，或只是聊天。"
+          }
+        }
+      }
+    },
+    "CHOMPYY BAKE SALE": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHOMPYY 義賣會"
+          }
+        }
+      }
+    },
+    "CHOMPYY BAKERY": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHOMPYY 烘焙坊"
+          }
+        }
+      }
+    },
+    "CHOMPYY CAFÉ": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CHOMPYY 咖啡館"
+          }
+        }
+      }
+    },
+    "Calendar": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行事曆"
+          }
+        }
+      }
+    },
+    "Calories": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "熱量"
+          }
+        }
+      }
+    },
+    "Can't reach Chompyy": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連不到 Chompyy"
+          }
+        }
+      }
+    },
+    "Can't tell": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法判斷"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
+    "Cards baked": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "烤好的卡片"
+          }
+        }
+      }
+    },
+    "Certificate of Baking": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "烘焙證書"
+          }
+        }
+      }
+    },
+    "Chalkboard menu": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "黑板菜單"
+          }
+        }
+      }
+    },
+    "Changed %lld file%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Changed %1$lld file%2$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改了 %1$lld 個檔案"
+          }
+        }
+      }
+    },
+    "Check": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查"
+          }
+        }
+      }
+    },
+    "Check from codeburn · %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "來自 codeburn 的檢查 · %@"
+          }
+        }
+      }
+    },
+    "Check it": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查一下"
+          }
+        }
+      }
+    },
+    "Check: %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查：%@"
+          }
+        }
+      }
+    },
+    "Checked %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 檢查過"
+          }
+        }
+      }
+    },
+    "Chompyy": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chompyy"
+          }
+        }
+      }
+    },
+    "Chompyy checked it: nothing broke": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chompyy 檢查過：沒有東西壞掉"
+          }
+        }
+      }
+    },
+    "Chompyy checked it: this change broke something": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chompyy 檢查過：這個改動弄壞了東西"
+          }
+        }
+      }
+    },
+    "Chompyy drafts a blueprint in the background. Approve it when it looks right. ⌘↩ parks it.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chompyy 會在背景起草藍圖，看起來沒問題就核准。⌘↩ 先記下。"
+          }
+        }
+      }
+    },
+    "Chompyy is taking your order": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chompyy 正在幫你點餐"
+          }
+        }
+      }
+    },
+    "Chompyy only runs away cards while you're behind an even pace for the week, and never past 90%.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有在你本週用量低於平均進度時，Chompyy 才會執行離席卡片，而且絕不超過 90%。"
+          }
+        }
+      }
+    },
+    "Chompyy reads a repo's docs, issues and TODOs and suggests a few tasks to approve for your away runs": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chompyy 讀取 repo 的文件、issue 和 TODO，建議幾個任務讓你核准給離席執行"
+          }
+        }
+      }
+    },
+    "Chompyy's check · %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chompyy 的檢查 · %@"
+          }
+        }
+      }
+    },
+    "Classic chocolate chip": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "經典巧克力豆"
+          }
+        }
+      }
+    },
+    "Claude Code deletes sessions after 30 days by default, so there's less to learn from over time.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 預設 30 天後刪除工作階段，能學的東西會越來越少。"
+          }
+        }
+      }
+    },
+    "Claude Code's default": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 預設"
+          }
+        }
+      }
+    },
+    "Click a conversation to see it turn by turn. Away runs: cost as Claude Code recorded it. Everything else: calculated from list prices, each reply counted once.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一個對話，逐輪查看。離席執行：依 Claude Code 記錄的花費。其他：用定價計算，每則回覆只算一次。"
+          }
+        }
+      }
+    },
+    "Click for the next flavor (%lld earned)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下換下一個口味（已獲得 %lld 種）"
+          }
+        }
+      }
+    },
+    "Click to park an idea": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下記下點子"
+          }
+        }
+      }
+    },
+    "Climb from Crumb to Master Baker as Chompyy saves you tokens (not your quota).": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chompyy 幫你省下 token（不是額度），你就能從麵包屑一路升到烘焙大師。"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉"
+          }
+        }
+      }
+    },
+    "Codex %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex %@"
+          }
+        }
+      }
+    },
+    "Codex limits": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex 額度"
+          }
+        }
+      }
+    },
+    "Come back to fewer cold caches than the week before": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回到對話時，快取變冷的次數比前一週少"
+          }
+        }
+      }
+    },
+    "Coming back to a chat after its cache expired sends all of it again. This week %lld times, last week %lld.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Coming back to a chat after its cache expired sends all of it again. This week %1$lld times, last week %2$lld."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快取過期後回到對話，會把整段重送一次。本週 %1$lld 次，上週 %2$lld 次。"
+          }
+        }
+      }
+    },
+    "Context %lld%% full": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上下文已滿 %lld%%"
+          }
+        }
+      }
+    },
+    "Context jar for each conversation": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每個對話的上下文罐子"
+          }
+        }
+      }
+    },
+    "Context per request · peak %@ tokens · every request re-reads it all (from the cache, mostly)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次請求的上下文 · 最高 %@ token · 每次請求都會重讀全部（大多來自快取）"
+          }
+        }
+      }
+    },
+    "Conversation ›": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對話 ›"
+          }
+        }
+      }
+    },
+    "Conversations": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對話"
+          }
+        }
+      }
+    },
+    "Cookie": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "餅乾"
+          }
+        }
+      }
+    },
+    "Cookie flavor": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "餅乾口味"
+          }
+        }
+      }
+    },
+    "Cooling rack. Taste, then keep": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冷卻架。嚐過再保留"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已複製"
+          }
+        }
+      }
+    },
+    "Copies a short text report of what Chompyy's fixes saved (tokens and dates, no project or file names) to paste anywhere": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製一份簡短的文字報告，說明 Chompyy 的修正省了多少（token 和日期，沒有專案或檔名），可以貼到任何地方"
+          }
+        }
+      }
+    },
+    "Copy picture": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製圖片"
+          }
+        }
+      }
+    },
+    "Copy savings report": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製節省報告"
+          }
+        }
+      }
+    },
+    "Cost = what the conversation spent from its previous pull request (or its start) until it opened this one. Follow-up fixes after that count toward the next one.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "花費 = 這個對話從上一個 pull request（或開頭）到開出這一個為止用掉的量。之後的後續修正算在下一個。"
+          }
+        }
+      }
+    },
+    "Couldn't change it: %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法更改：%@"
+          }
+        }
+      }
+    },
+    "Couldn't draw the picture: %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法畫出圖片：%@"
+          }
+        }
+      }
+    },
+    "Couldn't read your history": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取你的紀錄"
+          }
+        }
+      }
+    },
+    "Couldn't read your savings. Try again in a minute.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取你的節省紀錄。一分鐘後再試。"
+          }
+        }
+      }
+    },
+    "Couldn't read your stamp card. Try again in a minute.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取你的集點卡。一分鐘後再試。"
+          }
+        }
+      }
+    },
+    "Couldn't update to main": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法更新到 main"
+          }
+        }
+      }
+    },
+    "Counts and dates only, no names.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有數量和日期，沒有名稱。"
+          }
+        }
+      }
+    },
+    "Crumb": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麵包屑"
+          }
+        }
+      }
+    },
+    "Date": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期"
+          }
+        }
+      }
+    },
+    "Day-old · %lld days": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔夜 · %lld 天"
+          }
+        }
+      }
+    },
+    "Details": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳細資料"
+          }
+        }
+      }
+    },
+    "Details: the evidence, what it doesn't prove, the exact change": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳細資料：證據、它不能證明什麼、確切的改動"
+          }
+        }
+      }
+    },
+    "Do": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "做事"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        }
+      }
+    },
+    "Done by you": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由你完成"
+          }
+        }
+      }
+    },
+    "Double chocolate": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙倍巧克力"
+          }
+        }
+      }
+    },
+    "Dough": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麵團"
+          }
+        }
+      }
+    },
+    "Dough's ready. Bakes when you're away": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麵團好了。你離開時烘烤"
+          }
+        }
+      }
+    },
+    "Draft it": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起草"
+          }
+        }
+      }
+    },
+    "Drafting failed: %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起草失敗：%@"
+          }
+        }
+      }
+    },
+    "Drafting the blueprint…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在起草藍圖…"
+          }
+        }
+      }
+    },
+    "Drafting…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起草中…"
+          }
+        }
+      }
+    },
+    "Draw a diagram of what this card will do (diagram-design)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "畫一張圖，說明這張卡片會做什麼（diagram-design）"
+          }
+        }
+      }
+    },
+    "Draw the picture": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "畫圖"
+          }
+        }
+      }
+    },
+    "Drawing the picture…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在畫圖…"
+          }
+        }
+      }
+    },
+    "Drawing…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "畫圖中…"
+          }
+        }
+      }
+    },
+    "Drop": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丟棄"
+          }
+        }
+      }
+    },
+    "Each one showed up in 3 or more separate sessions. Goes into taste.md.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每一條都在 3 個以上不同的工作階段出現過。會寫進 taste.md。"
+          }
+        }
+      }
+    },
+    "Eat it": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "吃掉"
+          }
+        }
+      }
+    },
+    "Eat the last %lld%% before %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Eat the last %1$lld%% before %2$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 %2$@ 前吃掉最後的 %1$lld%%"
+          }
+        }
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯"
+          }
+        }
+      }
+    },
+    "Every agent you used in 30 days as a café chalkboard": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 天內你用過的每個代理，做成咖啡館黑板"
+          }
+        }
+      }
+    },
+    "Every window": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每段額度"
+          }
+        }
+      }
+    },
+    "Everywhere": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有地方"
+          }
+        }
+      }
+    },
+    "Exactly what would be sent": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確切會送出的內容"
+          }
+        }
+      }
+    },
+    "Fell short": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒達到"
+          }
+        }
+      }
+    },
+    "Find savings again": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新找省錢的地方"
+          }
+        }
+      }
+    },
+    "Fix": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修正"
+          }
+        }
+      }
+    },
+    "Fix %lld for me": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "幫我修 %lld 個"
+          }
+        }
+      }
+    },
+    "Fixes that worked": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有效的修正"
+          }
+        }
+      }
+    },
+    "Fixing…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修正中…"
+          }
+        }
+      }
+    },
+    "Flavors": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "口味"
+          }
+        }
+      }
+    },
+    "Fold %@ into a thin strip": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把 %@ 摺成細條"
+          }
+        }
+      }
+    },
+    "Fresh from the oven: %@'s cache stays warm till then, so your next message there is cheap. After that it's written again in full (%@ tokens).%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Fresh from the oven: %1$@'s cache stays warm till then, so your next message there is cheap. After that it's written again in full (%2$@ tokens).%3$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剛出爐：%1$@ 的快取在那之前都是熱的，所以在那裡的下一則訊息很便宜。之後會整個重新寫入（%2$@ token）。%3$@"
+          }
+        }
+      }
+    },
+    "Fri": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "週五"
+          }
+        }
+      }
+    },
+    "From now on: “%@”": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從現在起：「%@」"
+          }
+        }
+      }
+    },
+    "From things you said you'd do later, or offers you never took up. Goes into Suggested.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "來自你說之後要做的事，或你沒接受的提議。會放進建議。"
+          }
+        }
+      }
+    },
+    "From your history": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "來自你的紀錄"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一般"
+          }
+        }
+      }
+    },
+    "Get a stamp: when a card Chompyy ran for you lands in Review, look it over and press Keep. Dates only, no card titles.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "集一個章：Chompyy 幫你執行的卡片進到審閱後，看過再按保留。只有日期，沒有卡片標題。"
+          }
+        }
+      }
+    },
+    "Get started": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始"
+          }
+        }
+      }
+    },
+    "Get to know you": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "認識你"
+          }
+        }
+      }
+    },
+    "Going to sleep (until morning, 8h)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要睡了（到早上，8 小時）"
+          }
+        }
+      }
+    },
+    "Golden: the tests pass, nothing broke.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金黃：測試通過，沒有東西壞掉。"
+          }
+        }
+      }
+    },
+    "Haiku (cheapest)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haiku（最便宜）"
+          }
+        }
+      }
+    },
+    "Has a question": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有問題"
+          }
+        }
+      }
+    },
+    "Head baker": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主廚"
+          }
+        }
+      }
+    },
+    "Heard from you": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聽你說的"
+          }
+        }
+      }
+    },
+    "Hide receipts": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏收據"
+          }
+        }
+      }
+    },
+    "Holding": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停"
+          }
+        }
+      }
+    },
+    "Holding · %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停 · %@"
+          }
+        }
+      }
+    },
+    "How close was it to the blueprint?": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和藍圖有多接近？"
+          }
+        }
+      }
+    },
+    "How you like work done": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你喜歡的做事方式"
+          }
+        }
+      }
+    },
+    "I'll try it": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我試試看"
+          }
+        }
+      }
+    },
+    "I'm away": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我離開了"
+          }
+        }
+      }
+    },
+    "I've done it": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我做好了"
+          }
+        }
+      }
+    },
+    "Idea": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點子"
+          }
+        }
+      }
+    },
+    "Ideas Chompyy prepared for you": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chompyy 為你準備的點子"
+          }
+        }
+      }
+    },
+    "Ideas from history": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從紀錄找點子"
+          }
+        }
+      }
+    },
+    "In a session in %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 %@ 的工作階段中"
+          }
+        }
+      }
+    },
+    "In the last hour before each reset, Chompyy eats what's left on its own.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次重置前的最後一小時，Chompyy 會自己吃掉剩下的額度。"
+          }
+        }
+      }
+    },
+    "In the oven": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "烤箱裡"
+          }
+        }
+      }
+    },
+    "In the shop window": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "擺在櫥窗"
+          }
+        }
+      }
+    },
+    "Ingredients": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "成分"
+          }
+        }
+      }
+    },
+    "It clashes with main in %@. %@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "It clashes with main in %1$@. %2$@: %3$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它和 main 在 %1$@ 衝突。%2$@：%3$@"
+          }
+        }
+      }
+    },
+    "It couldn't check its work": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它無法檢查自己的成果"
+          }
+        }
+      }
+    },
+    "It has a question for you": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它有個問題要問你"
+          }
+        }
+      }
+    },
+    "It reads your Claude Code history on this Mac, then suggests first tasks and how you like work done. You pick what to keep.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它會讀取這台 Mac 上的 Claude Code 紀錄，建議第一批任務和你喜歡的做事方式。你挑要留哪些。"
+          }
+        }
+      }
+    },
+    "It said: %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它說：%@"
+          }
+        }
+      }
+    },
+    "It says its checks fail": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它說檢查沒過"
+          }
+        }
+      }
+    },
+    "It says its checks pass": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它說檢查通過"
+          }
+        }
+      }
+    },
+    "It worked": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有效"
+          }
+        }
+      }
+    },
+    "It's done. Check it, then keep or undo": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成了。看一下，再決定保留或復原"
+          }
+        }
+      }
+    },
+    "Its copy": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它的副本"
+          }
+        }
+      }
+    },
+    "Jump to %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳到 %@"
+          }
+        }
+      }
+    },
+    "Keep": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留"
+          }
+        }
+      }
+    },
+    "Keep %lld%% of the window free": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留 %lld%% 的額度不用"
+          }
+        }
+      }
+    },
+    "Keep 10 cards": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留 10 張卡片"
+          }
+        }
+      }
+    },
+    "Keep English": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留英文"
+          }
+        }
+      }
+    },
+    "Keep a year of history": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留一年的紀錄"
+          }
+        }
+      }
+    },
+    "Keep lands it on %@; this folder is only changed if it has %@ open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Keep lands it on %1$@; this folder is only changed if it has %2$@ open"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留會把它放到 %1$@；只有這個資料夾開著 %2$@ 時才會改到它"
+          }
+        }
+      }
+    },
+    "Keep to land on main · since %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按保留放進 main · 自 %@ 起"
+          }
+        }
+      }
+    },
+    "Keep your first card": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留你的第一張卡片"
+          }
+        }
+      }
+    },
+    "Kept": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保留"
+          }
+        }
+      }
+    },
+    "Kept %lld, left out %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Kept %1$lld, left out %2$lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留 %1$lld 個，略過 %2$lld 個"
+          }
+        }
+      }
+    },
+    "Kept · PR #%lld": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保留 · PR #%lld"
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語言"
+          }
+        }
+      }
+    },
+    "Language, bedtime, overnight model": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語言、就寢時間、夜間模型"
+          }
+        }
+      }
+    },
+    "Last 30 days": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近 30 天"
+          }
+        }
+      }
+    },
+    "Last 30 days · tokens & API value": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近 30 天 · token 和 API 等值"
+          }
+        }
+      }
+    },
+    "Last 90 days": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近 90 天"
+          }
+        }
+      }
+    },
+    "Last run": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次執行"
+          }
+        }
+      }
+    },
+    "Later": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍後"
+          }
+        }
+      }
+    },
+    "Leave it to me tonight?": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今晚交給我？"
+          }
+        }
+      }
+    },
+    "Left out %lld more whose evidence didn't check out.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另外略過 %lld 個證據不成立的。"
+          }
+        }
+      }
+    },
+    "Less": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "較少"
+          }
+        }
+      }
+    },
+    "Let Chompyy get to know you": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓 Chompyy 認識你"
+          }
+        }
+      }
+    },
+    "Let's bake": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開烤吧"
+          }
+        }
+      }
+    },
+    "List price for your plan; set yours with `chompyy plan-price <dollars>`. You pay the plan, not the API value.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你方案的定價；用 `chompyy plan-price <金額>` 設定你的。你付的是方案費，不是 API 等值。"
+          }
+        }
+      }
+    },
+    "Live suggestions": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即時建議"
+          }
+        }
+      }
+    },
+    "Looking…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尋找中…"
+          }
+        }
+      }
+    },
+    "Lost ~%@ tokens": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "損失約 %@ token"
+          }
+        }
+      }
+    },
+    "Loyalty card · a stamp each time you keep a card Chompyy finished": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "集點卡 · 每保留一張 Chompyy 完成的卡片就集一個章"
+          }
+        }
+      }
+    },
+    "Makes exactly the change below once no session has run for 10 minutes. Backed up; Undo restores it.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 10 分鐘沒有工作階段後，做出下面這個確切的改動。已備份；按復原即可還原。"
+          }
+        }
+      }
+    },
+    "Master Baker": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "烘焙大師"
+          }
+        }
+      }
+    },
+    "Master Baker. Click for ranks and flavors.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "烘焙大師。點一下看等級和口味。"
+          }
+        }
+      }
+    },
+    "Matcha white chocolate": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抹茶白巧克力"
+          }
+        }
+      }
+    },
+    "Menu bar shows": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選單列顯示"
+          }
+        }
+      }
+    },
+    "Merge %lld PRs on GitHub, one per card": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 GitHub 合併 %lld 個 PR，每張卡片一個"
+          }
+        }
+      }
+    },
+    "Merge PR #%lld on GitHub to land it": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 GitHub 合併 PR #%lld 讓它上線"
+          }
+        }
+      }
+    },
+    "Merge it into %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合併到 %@"
+          }
+        }
+      }
+    },
+    "Merge it on GitHub to land this card on main": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 GitHub 合併，讓這張卡片進到 main"
+          }
+        }
+      }
+    },
+    "Mint chocolate": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "薄荷巧克力"
+          }
+        }
+      }
+    },
+    "Model": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型"
+          }
+        }
+      }
+    },
+    "Mon": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "週一"
+          }
+        }
+      }
+    },
+    "Month": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月"
+          }
+        }
+      }
+    },
+    "Monthly recap": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月回顧"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "較多"
+          }
+        }
+      }
+    },
+    "NEW": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新"
+          }
+        }
+      }
+    },
+    "Needs a blueprint first": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要先有藍圖"
+          }
+        }
+      }
+    },
+    "Never": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永不"
+          }
+        }
+      }
+    },
+    "New idea": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新點子"
+          }
+        }
+      }
+    },
+    "No 5-hour window is active right now. Reading your history is one model call, so it would start one.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在沒有進行中的 5 小時額度。讀取你的紀錄需要一次模型呼叫，所以會開始一段新的。"
+          }
+        }
+      }
+    },
+    "No Claude Code sessions on this Mac yet. Use Claude Code for a while, then come back.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台 Mac 上還沒有 Claude Code 工作階段。先用一陣子 Claude Code 再回來。"
+          }
+        }
+      }
+    },
+    "No card, project or file names on it.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上面沒有卡片、專案或檔案名稱。"
+          }
+        }
+      }
+    },
+    "No change": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有變化"
+          }
+        }
+      }
+    },
+    "No grounded ideas found. Park your own with + Park an idea.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒找到有根據的點子。用「+ 記下點子」加你自己的。"
+          }
+        }
+      }
+    },
+    "No limits to read for this agent. Its tokens come from its own logs.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個代理沒有額度可讀。它的 token 來自它自己的紀錄。"
+          }
+        }
+      }
+    },
+    "No pull requests opened in this period.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這段期間沒有開 pull request。"
+          }
+        }
+      }
+    },
+    "No quiet stretch of 4 hours or more yet: you use Claude around the clock.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有 4 小時以上的空檔：你幾乎全天都在用 Claude。"
+          }
+        }
+      }
+    },
+    "No reason given": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有說明原因"
+          }
+        }
+      }
+    },
+    "Not applied": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未套用"
+          }
+        }
+      }
+    },
+    "Not checked": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未檢查"
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先不要"
+          }
+        }
+      }
+    },
+    "Not tonight": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今晚不要"
+          }
+        }
+      }
+    },
+    "Nothing broke": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有東西壞掉"
+          }
+        }
+      }
+    },
+    "Nothing changes. Chompyy checks it against the numbers below.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不會改任何東西。Chompyy 會拿下面的數字來檢查。"
+          }
+        }
+      }
+    },
+    "Nothing here": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這裡沒有東西"
+          }
+        }
+      }
+    },
+    "Nothing is allowed unless you tick it. Allowed commands still run inside the sandbox.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有勾選就不允許。允許的指令仍然在沙盒裡執行。"
+          }
+        }
+      }
+    },
+    "Nothing on the menu yet: no agent used in the last 30 days.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜單上還沒有東西：最近 30 天沒用過任何代理。"
+          }
+        }
+      }
+    },
+    "Nothing showed up often enough yet. It'll learn from your ratings instead.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有出現夠多次的東西。它會改從你的評分學習。"
+          }
+        }
+      }
+    },
+    "Nothing to label yet this week.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本週還沒有東西可標示。"
+          }
+        }
+      }
+    },
+    "Nothing to recap yet this month.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本月還沒有東西可回顧。"
+          }
+        }
+      }
+    },
+    "Nothing waiting for you": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有等你處理的東西"
+          }
+        }
+      }
+    },
+    "Nothing yet": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有"
+          }
+        }
+      }
+    },
+    "Numbers only, no names.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有數字，沒有名稱。"
+          }
+        }
+      }
+    },
+    "Numbers only: no project or card names.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有數字：沒有專案或卡片名稱。"
+          }
+        }
+      }
+    },
+    "Nutrition Facts": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "營養標示"
+          }
+        }
+      }
+    },
+    "Nutrition label": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "營養標示"
+          }
+        }
+      }
+    },
+    "Oatmeal raisin": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "燕麥葡萄乾"
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開"
+          }
+        }
+      }
+    },
+    "One question from Chompyy": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chompyy 有一個問題"
+          }
+        }
+      }
+    },
+    "Only in %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只在 %@"
+          }
+        }
+      }
+    },
+    "Open": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開"
+          }
+        }
+      }
+    },
+    "Open Chompyy at login": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登入時打開 Chompyy"
+          }
+        }
+      }
+    },
+    "Open a pull request on GitHub for each of the %lld kept card%@ only on this Mac. Nothing reaches GitHub's main until you merge them there.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Open a pull request on GitHub for each of the %1$lld kept card%2$@ only on this Mac. Nothing reaches GitHub's main until you merge them there."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為只在這台 Mac 上的 %1$lld 張已保留卡片，各在 GitHub 開一個 pull request。在 GitHub 上合併之前，什麼都不會進到 GitHub 的 main。"
+          }
+        }
+      }
+    },
+    "Open board": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開看板"
+          }
+        }
+      }
+    },
+    "Open the Usage window: calendar, projects, and each conversation turn by turn": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開用量視窗：行事曆、專案，以及逐輪查看每個對話"
+          }
+        }
+      }
+    },
+    "Open the conversation turn by turn": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐輪打開這個對話"
+          }
+        }
+      }
+    },
+    "Open the picture in your browser": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在瀏覽器打開圖片"
+          }
+        }
+      }
+    },
+    "Open this conversation turn by turn": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐輪打開這個對話"
+          }
+        }
+      }
+    },
+    "Opus (strongest)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opus（最強）"
+          }
+        }
+      }
+    },
+    "Other cards were kept since this ran, and it now clashes with main in %@. Press Update & keep: Chompyy fits the two together and checks it again.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這張執行後又保留了其他卡片，現在它和 main 在 %@ 衝突。按「更新並保留」：Chompyy 會把兩者接起來，再檢查一次。"
+          }
+        }
+      }
+    },
+    "Other cards were kept since this ran. Chompyy brings it up to date, checks it again, and keeps it if nothing broke.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這張執行後又保留了其他卡片。Chompyy 會把它更新到最新、再檢查一次，沒壞就保留。"
+          }
+        }
+      }
+    },
+    "Other cards were kept since this ran. Chompyy is bringing it up to date%@…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這張執行後又保留了其他卡片。Chompyy 正在把它更新到最新%@…"
+          }
+        }
+      }
+    },
+    "Other folder…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他資料夾…"
+          }
+        }
+      }
+    },
+    "Overnight runs": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "夜間執行"
+          }
+        }
+      }
+    },
+    "Overview": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "總覽"
+          }
+        }
+      }
+    },
+    "Pale: not checked yet. Taste it before you keep it.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏白：還沒檢查。保留前先嚐嚐。"
+          }
+        }
+      }
+    },
+    "Park an idea for later": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先記下點子，之後再做"
+          }
+        }
+      }
+    },
+    "Park an idea for later; Chompyy drafts a blueprint": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先記下點子；Chompyy 會起草藍圖"
+          }
+        }
+      }
+    },
+    "Park it": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記下來"
+          }
+        }
+      }
+    },
+    "Parked ideas. Approve to run": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記下的點子。核准後執行"
+          }
+        }
+      }
+    },
+    "Pastry Chef": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "甜點師"
+          }
+        }
+      }
+    },
+    "Period": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "期間"
+          }
+        }
+      }
+    },
+    "Pick a repo: Chompyy reads its docs, issues and TODOs and suggests a few tasks to approve": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "挑一個 repo：Chompyy 讀取它的文件、issue 和 TODO，建議幾個任務讓你核准"
+          }
+        }
+      }
+    },
+    "Pick one to share: copy it, paste it anywhere.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "挑一張分享：複製後貼到任何地方。"
+          }
+        }
+      }
+    },
+    "Picture failed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圖片失敗"
+          }
+        }
+      }
+    },
+    "Pro": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro"
+          }
+        }
+      }
+    },
+    "Project": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "專案"
+          }
+        }
+      }
+    },
+    "Projects": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "專案"
+          }
+        }
+      }
+    },
+    "Projects & models": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "專案和模型"
+          }
+        }
+      }
+    },
+    "Prompts are hidden: this workspace isn't ticked for the nightly read.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提示已隱藏：這個工作區沒有勾選夜間閱讀。"
+          }
+        }
+      }
+    },
+    "Pull requests": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull request"
+          }
+        }
+      }
+    },
+    "Quit Chompyy": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束 Chompyy"
+          }
+        }
+      }
+    },
+    "Ranks and flavors…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等級和口味…"
+          }
+        }
+      }
+    },
+    "Rate a card, edit a blueprint or answer a question, and it shows up here.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "評分卡片、編輯藍圖或回答問題，就會出現在這裡。"
+          }
+        }
+      }
+    },
+    "Re-counted": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新計算"
+          }
+        }
+      }
+    },
+    "Reach Baker": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "升到烘焙師"
+          }
+        }
+      }
+    },
+    "Reach Dough": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "升到麵團"
+          }
+        }
+      }
+    },
+    "Reach Master Baker": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "升到烘焙大師"
+          }
+        }
+      }
+    },
+    "Read %@ to show how much is left. Chompyy never changes it.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取 %@ 來顯示剩多少。Chompyy 絕不會改動它。"
+          }
+        }
+      }
+    },
+    "Read %lld sessions in %lld projects. Tick what's right; the rest is left out.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Read %1$lld sessions in %2$lld projects. Tick what's right; the rest is left out."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀了 %2$lld 個專案中的 %1$lld 個工作階段。勾選正確的；其餘略過。"
+          }
+        }
+      }
+    },
+    "Read Claude Code's saved login from your Keychain, only to ask Anthropic how much quota is left": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從鑰匙圈讀取 Claude Code 儲存的登入資料，只用來問 Anthropic 還剩多少額度"
+          }
+        }
+      }
+    },
+    "Read Codex's saved login to ask OpenAI how much is left. Chompyy never changes the login.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取 Codex 儲存的登入資料來問 OpenAI 還剩多少。Chompyy 絕不會改動登入資料。"
+          }
+        }
+      }
+    },
+    "Read anyway": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仍然讀取"
+          }
+        }
+      }
+    },
+    "Read my history": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取我的紀錄"
+          }
+        }
+      }
+    },
+    "Read your Claude Code history and suggest tasks and taste lines": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取你的 Claude Code 紀錄，建議任務和偏好"
+          }
+        }
+      }
+    },
+    "Read your sessions and setup again and turn what wastes tokens into cards to approve": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新讀取你的工作階段和設定，把浪費 token 的地方變成待核准的卡片"
+          }
+        }
+      }
+    },
+    "Reading %lld sessions…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在讀取 %lld 個工作階段…"
+          }
+        }
+      }
+    },
+    "Reading the conversation…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在讀取對話…"
+          }
+        }
+      }
+    },
+    "Reading the recipe…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在讀取食譜…"
+          }
+        }
+      }
+    },
+    "Reading your conversations…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在讀取你的對話…"
+          }
+        }
+      }
+    },
+    "Reading your sessions…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在讀取你的工作階段…"
+          }
+        }
+      }
+    },
+    "Reads its README, roadmap docs, open issues, TODOs and recent commits, plus your taste. One model call (~10k tokens) while your window is active. Each task names where it came from.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取它的 README、路線圖文件、未關閉的 issue、TODO 和最近的 commit，加上你的偏好。在額度進行中時一次模型呼叫（約 10k token）。每個任務都會註明來源。"
+          }
+        }
+      }
+    },
+    "Ready": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "就緒"
+          }
+        }
+      }
+    },
+    "Ready to run": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以執行"
+          }
+        }
+      }
+    },
+    "Receipts: %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收據：%@"
+          }
+        }
+      }
+    },
+    "Recipe card": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "食譜卡"
+          }
+        }
+      }
+    },
+    "Red velvet": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紅絲絨"
+          }
+        }
+      }
+    },
+    "Redraw": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重畫"
+          }
+        }
+      }
+    },
+    "Redraw picture": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重畫圖片"
+          }
+        }
+      }
+    },
+    "Redrawing the picture…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在重畫圖片…"
+          }
+        }
+      }
+    },
+    "Refresh": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新整理"
+          }
+        }
+      }
+    },
+    "Refresh now": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即重新整理"
+          }
+        }
+      }
+    },
+    "Refresh the board and read live quota now": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新整理看板，並立即讀取即時額度"
+          }
+        }
+      }
+    },
+    "Remove it from the board (kept in the archive)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從看板移除（保留在封存中）"
+          }
+        }
+      }
+    },
+    "Removes its branch and folder. Your own branches are never touched.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除它的分支和資料夾。你自己的分支絕不會被動到。"
+          }
+        }
+      }
+    },
+    "Resets %@ · about %lld%% per hour to use it all": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Resets %1$@ · about %2$lld%% per hour to use it all"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 重置 · 每小時約用 %2$lld%% 就能用完"
+          }
+        }
+      }
+    },
+    "Resets at %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 重置"
+          }
+        }
+      }
+    },
+    "Resets at 14:40": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "14:40 重置"
+          }
+        }
+      }
+    },
+    "Restart Chompyy to switch the language.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新開啟 Chompyy 來切換語言。"
+          }
+        }
+      }
+    },
+    "Restart now": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即重新開啟"
+          }
+        }
+      }
+    },
+    "Restore the old settings (only if nothing changed them since)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原舊設定（只在之後沒被改過時）"
+          }
+        }
+      }
+    },
+    "Retire": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停用"
+          }
+        }
+      }
+    },
+    "Review": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "審閱"
+          }
+        }
+      }
+    },
+    "Review them": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "審閱"
+          }
+        }
+      }
+    },
+    "Rules: the ones you said yes to. Corrections: what the nightly read heard you correct in everyday sessions, per conversation it read that week; shown once both weeks have 5 or more.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則：你同意過的那些。修正：夜間閱讀在日常工作階段中聽到你糾正的次數，以當週讀過的每個對話計；兩週都有 5 次以上才顯示。"
+          }
+        }
+      }
+    },
+    "Run again": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再執行一次"
+          }
+        }
+      }
+    },
+    "Run approved cards at %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 %@ 執行已核准的卡片"
+          }
+        }
+      }
+    },
+    "Run approved cards at bedtime": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "就寢時執行已核准的卡片"
+          }
+        }
+      }
+    },
+    "Run approved cards one at a time while you're away": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你離開時一次執行一張已核准的卡片"
+          }
+        }
+      }
+    },
+    "Run it on your next away run": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在下次離席執行時跑"
+          }
+        }
+      }
+    },
+    "Running": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "執行中"
+          }
+        }
+      }
+    },
+    "Runs approved cards for %@, stopping 5 minutes before the reset.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "執行已核准的卡片 %@，在重置前 5 分鐘停止。"
+          }
+        }
+      }
+    },
+    "Runs on your next away run, with %@ allowed.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在下次離席執行時跑，允許 %@。"
+          }
+        }
+      }
+    },
+    "Runs on your next away run.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在下次離席執行時跑。"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存"
+          }
+        }
+      }
+    },
+    "Save rating": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存評分"
+          }
+        }
+      }
+    },
+    "Saved on this Mac. Chompyy turns what you say and do into rules; a rule only reaches your agents after your yes.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存在這台 Mac 上。Chompyy 會把你說的和做的變成規則；要你同意後，規則才會給你的代理。"
+          }
+        }
+      }
+    },
+    "Saved so far": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前省下"
+          }
+        }
+      }
+    },
+    "Saved ~%@ tokens": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "省下約 %@ token"
+          }
+        }
+      }
+    },
+    "Savings": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節省"
+          }
+        }
+      }
+    },
+    "Says checks fail": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "說檢查沒過"
+          }
+        }
+      }
+    },
+    "Says checks pass": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "說檢查通過"
+          }
+        }
+      }
+    },
+    "See exactly what's sent": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看確切送出的內容"
+          }
+        }
+      }
+    },
+    "See the change": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看改動"
+          }
+        }
+      }
+    },
+    "See which PRs are merged on GitHub. Once every card is in, your main moves to match GitHub's.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看哪些 PR 已在 GitHub 合併。所有卡片都進去後，你的 main 會跟上 GitHub 的。"
+          }
+        }
+      }
+    },
+    "Send %lld": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送出 %lld 個"
+          }
+        }
+      }
+    },
+    "Send answer": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送出回答"
+          }
+        }
+      }
+    },
+    "Send to GitHub: %lld kept card%@ only on this Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Send to GitHub: %1$lld kept card%2$@ only on this Mac"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送到 GitHub：只在這台 Mac 上的 %1$lld 張已保留卡片"
+          }
+        }
+      }
+    },
+    "Served %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 上桌"
+          }
+        }
+      }
+    },
+    "Server: Chompyy · Table: you. Every agent follows your order.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服務生：Chompyy · 桌號：你。每個代理都照你的點單做。"
+          }
+        }
+      }
+    },
+    "Serving size": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每份份量"
+          }
+        }
+      }
+    },
+    "Set: approved cards run at %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已設定：已核准的卡片在 %@ 執行"
+          }
+        }
+      }
+    },
+    "Sets your bedtime to %@ and turns triggers on. Change or turn off any time in the panel's nightcap.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把就寢時間設為 %@ 並開啟觸發。隨時可在面板的睡前執行中更改或關閉。"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定"
+          }
+        }
+      }
+    },
+    "Settings go in once no Claude Code session has run for 10 minutes (tonight, if you're working), each with Undo. Code fixes run in tonight's away run.%@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定會在 10 分鐘沒有 Claude Code 工作階段後套用（如果你在工作，就是今晚），每項都能復原。程式碼修正在今晚的離席執行中跑。%@"
+          }
+        }
+      }
+    },
+    "Settings: language, bedtime, model": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定：語言、就寢時間、模型"
+          }
+        }
+      }
+    },
+    "Settings…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定…"
+          }
+        }
+      }
+    },
+    "Share": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享"
+          }
+        }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示"
+          }
+        }
+      }
+    },
+    "Show %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示 %@"
+          }
+        }
+      }
+    },
+    "Show %lld older": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示 %lld 個較舊的"
+          }
+        }
+      }
+    },
+    "Show its copy": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示它的副本"
+          }
+        }
+      }
+    },
+    "Show only the newest %lld": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只顯示最新的 %lld 個"
+          }
+        }
+      }
+    },
+    "Show your folder": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示你的資料夾"
+          }
+        }
+      }
+    },
+    "Six pictures of your Chompyy numbers to share anywhere: receipt, chalkboard, recap, nutrition label, stamp card, certificate. Numbers only, no names": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "六張你的 Chompyy 數字圖片，可以分享到任何地方：收據、黑板、回顧、營養標示、集點卡、證書。只有數字，沒有名稱"
+          }
+        }
+      }
+    },
+    "Skip tonight": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今晚跳過"
+          }
+        }
+      }
+    },
+    "Skipping tonight": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今晚跳過"
+          }
+        }
+      }
+    },
+    "Sleep well. In review by morning.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好好睡。早上就能審閱。"
+          }
+        }
+      }
+    },
+    "Something else…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他…"
+          }
+        }
+      }
+    },
+    "Sonnet": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonnet"
+          }
+        }
+      }
+    },
+    "Stamp card": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "集點卡"
+          }
+        }
+      }
+    },
+    "Steps": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步驟"
+          }
+        }
+      }
+    },
+    "Still fixable": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還能修"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        }
+      }
+    },
+    "Stop away run": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止離席執行"
+          }
+        }
+      }
+    },
+    "Stop following it. It's kept with the reason, never silently deleted.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不再遵守它。會連同原因一起保留，絕不會悄悄刪掉。"
+          }
+        }
+      }
+    },
+    "Strawberry": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "草莓"
+          }
+        }
+      }
+    },
+    "Suggest 5 tasks": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議 5 個任務"
+          }
+        }
+      }
+    },
+    "Suggest tasks": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議任務"
+          }
+        }
+      }
+    },
+    "Suggest tasks for a repo": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為 repo 建議任務"
+          }
+        }
+      }
+    },
+    "Suggest tasks to fill it": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議任務來填滿"
+          }
+        }
+      }
+    },
+    "Suggested": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議"
+          }
+        }
+      }
+    },
+    "Suggested because: %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議原因：%@"
+          }
+        }
+      }
+    },
+    "Take this card's work back out: off your branch, or with a revert PR on GitHub once it's merged there": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把這張卡片的成果拿掉：從你的分支移除，或在 GitHub 合併後用 revert PR"
+          }
+        }
+      }
+    },
+    "Tasks you might want done": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你可能想做的任務"
+          }
+        }
+      }
+    },
+    "The advice": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議"
+          }
+        }
+      }
+    },
+    "The blueprint changed since this was drawn": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "畫這張圖之後，藍圖有改過"
+          }
+        }
+      }
+    },
+    "The card goes back to approved and continues on the next away run.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡片回到已核准，在下次離席執行時繼續。"
+          }
+        }
+      }
+    },
+    "The change": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改動"
+          }
+        }
+      }
+    },
+    "The other %@, zoomed in": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他 %@，放大"
+          }
+        }
+      }
+    },
+    "The thing that changed, counted again: the strongest check.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把改動的部分重新計算一次：最有力的檢查。"
+          }
+        }
+      }
+    },
+    "The top of the ladder.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最高等級。"
+          }
+        }
+      }
+    },
+    "Thinking of likely options…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在想可能的選項…"
+          }
+        }
+      }
+    },
+    "This kitchen has earned the rank of": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這間廚房獲得的等級是"
+          }
+        }
+      }
+    },
+    "This run may need": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這次執行可能需要"
+          }
+        }
+      }
+    },
+    "This week": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本週"
+          }
+        }
+      }
+    },
+    "This week · %@ tokens · %@ API value": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "This week · %1$@ tokens · %2$@ API value"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本週 · %1$@ token · API 等值 %2$@"
+          }
+        }
+      }
+    },
+    "Throw this attempt away and run it again from your latest code (answers are kept)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丟掉這次嘗試，從你最新的程式碼重跑（回答會保留）"
+          }
+        }
+      }
+    },
+    "Throw this run away?": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要丟掉這次執行嗎？"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天"
+          }
+        }
+      }
+    },
+    "Today's API value": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的 API 等值"
+          }
+        }
+      }
+    },
+    "Today's special: %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日特餐：%@"
+          }
+        }
+      }
+    },
+    "Today's tokens": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的 token"
+          }
+        }
+      }
+    },
+    "Tokens": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token"
+          }
+        }
+      }
+    },
+    "Tokens and API value of every conversation on this Mac: trend, calendar, week × hour, projects, conversations": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台 Mac 上每個對話的 token 和 API 等值：趨勢、行事曆、週 × 小時、專案、對話"
+          }
+        }
+      }
+    },
+    "Tonight at %@: %@ run": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Tonight at %1$@: %2$@ run"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今晚 %1$@：執行 %2$@"
+          }
+        }
+      }
+    },
+    "Total": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "總計"
+          }
+        }
+      }
+    },
+    "Trend": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "趨勢"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再試一次"
+          }
+        }
+      }
+    },
+    "Trying it": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "試用中"
+          }
+        }
+      }
+    },
+    "Turn off": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉"
+          }
+        }
+      }
+    },
+    "Turn on": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟"
+          }
+        }
+      }
+    },
+    "Turn on live suggestions to start counting": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟即時建議才會開始計算"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復原"
+          }
+        }
+      }
+    },
+    "Undo Keep": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消保留"
+          }
+        }
+      }
+    },
+    "Undo Keep for card %@?": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要取消保留卡片 %@ 嗎？"
+          }
+        }
+      }
+    },
+    "Undo the run": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復原這次執行"
+          }
+        }
+      }
+    },
+    "Undone": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已復原"
+          }
+        }
+      }
+    },
+    "Unlock cookie flavors on the way.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一路上解鎖餅乾口味。"
+          }
+        }
+      }
+    },
+    "Unsaved idea kept. Cancel clears it.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未儲存的點子已保留。按取消會清掉。"
+          }
+        }
+      }
+    },
+    "Up to date with main: %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已和 main 同步：%@"
+          }
+        }
+      }
+    },
+    "Update & keep": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新並保留"
+          }
+        }
+      }
+    },
+    "Update rating": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新評分"
+          }
+        }
+      }
+    },
+    "Updates after quota resets": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "額度重置後更新"
+          }
+        }
+      }
+    },
+    "Updating to main…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在更新到 main…"
+          }
+        }
+      }
+    },
+    "Updating, then keeping…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新後保留…"
+          }
+        }
+      }
+    },
+    "Usage": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用量"
+          }
+        }
+      }
+    },
+    "Usually 10 to 60 seconds.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通常 10 到 60 秒。"
+          }
+        }
+      }
+    },
+    "WORK DONE": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成的工作"
+          }
+        }
+      }
+    },
+    "Waiting %lld days. Keep or undo it before main moves on and it needs updating.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已等 %lld 天。趁 main 還沒往前、需要更新之前，保留或復原它。"
+          }
+        }
+      }
+    },
+    "Warm till %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 前都是熱的"
+          }
+        }
+      }
+    },
+    "Wed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "週三"
+          }
+        }
+      }
+    },
+    "Week × hour": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "週 × 小時"
+          }
+        }
+      }
+    },
+    "Week × hour needs a newer Chompyy CLI.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「週 × 小時」需要較新的 Chompyy CLI。"
+          }
+        }
+      }
+    },
+    "Weeks compared: can't separate the fix from anything else that changed.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比較週數：無法把這個修正和其他改變分開。"
+          }
+        }
+      }
+    },
+    "Went the wrong way": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "變得更糟"
+          }
+        }
+      }
+    },
+    "What Chompyy heard from you": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chompyy 從你這裡聽到的"
+          }
+        }
+      }
+    },
+    "What Chompyy heard from you, and what it learned": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chompyy 從你這裡聽到什麼，學到什麼"
+          }
+        }
+      }
+    },
+    "What Chompyy reads at night": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chompyy 晚上讀的內容"
+          }
+        }
+      }
+    },
+    "What ate the tokens (estimates)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "token 被什麼吃掉（估計）"
+          }
+        }
+      }
+    },
+    "What made it great? (optional, so Chompyy keeps doing it)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "哪裡做得好？（選填，讓 Chompyy 繼續這樣做）"
+          }
+        }
+      }
+    },
+    "What to fix, biggest first": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要修的地方，最大的在前"
+          }
+        }
+      }
+    },
+    "What today's Claude Code work would cost at API list prices. On a subscription you pay your plan, not this.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天的 Claude Code 工作以 API 定價計算的花費。訂閱制付的是方案費，不是這個。"
+          }
+        }
+      }
+    },
+    "What would have made it a 5?": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "怎樣才會是 5 分？"
+          }
+        }
+      }
+    },
+    "What you said and did": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你說的和做的"
+          }
+        }
+      }
+    },
+    "What you unlock stays yours.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖的東西永遠是你的。"
+          }
+        }
+      }
+    },
+    "When": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間"
+          }
+        }
+      }
+    },
+    "When it runs, Chompyy makes a separate copy of your repo on its own branch and works only there, in a sandbox with no internet. Nothing changes in your folder.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "執行時，Chompyy 會在自己的分支上另外複製一份你的 repo，只在那裡、在沒有網路的沙盒中工作。你的資料夾不會有任何改變。"
+          }
+        }
+      }
+    },
+    "When the cookie frosts, compact before a break.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "餅乾結霜時，休息前先壓縮。"
+          }
+        }
+      }
+    },
+    "When you come back to a big conversation after its cache expired, Chompyy stops the first message once and shows the cheaper ways. Adds a Claude Code hook; off removes it.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快取過期後回到大型對話時，Chompyy 會攔下第一則訊息一次，告訴你更省的做法。會新增一個 Claude Code hook；關閉就會移除。"
+          }
+        }
+      }
+    },
+    "Where it works": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在哪裡工作"
+          }
+        }
+      }
+    },
+    "Where your tokens went this week": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本週你的 token 去了哪裡"
+          }
+        }
+      }
+    },
+    "Where your tokens went, what's worth fixing (biggest first), Fix for me, live suggestions and your savings report": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 token 去了哪裡、值得修的地方（最大的在前）、幫我修、即時建議和你的節省報告"
+          }
+        }
+      }
+    },
+    "Window unknown": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "額度不明"
+          }
+        }
+      }
+    },
+    "Working in its own copy right now. Open the copy to watch files appear; your folder isn't touched.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在正在它自己的副本中工作。打開副本可以看到檔案出現；你的資料夾不會被動到。"
+          }
+        }
+      }
+    },
+    "Working on it…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "處理中…"
+          }
+        }
+      }
+    },
+    "Yes": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好"
+          }
+        }
+      }
+    },
+    "Yes adds it to taste.md, and every agent follows it from then on. Not now waits for more evidence. Never stops Chompyy from asking.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「好」會加到 taste.md，之後每個代理都會遵守。「先不要」會等更多證據。「永不」讓 Chompyy 不再問。"
+          }
+        }
+      }
+    },
+    "Yes adds it to taste.md. Not now waits for more evidence. Never stops Chompyy asking.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「好」會加到 taste.md。「先不要」會等更多證據。「永不」讓 Chompyy 不再問。"
+          }
+        }
+      }
+    },
+    "Yes, at %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好，在 %@"
+          }
+        }
+      }
+    },
+    "You": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你"
+          }
+        }
+      }
+    },
+    "You answered its question": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你回答了它的問題"
+          }
+        }
+      }
+    },
+    "You edited a blueprint": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你編輯了藍圖"
+          }
+        }
+      }
+    },
+    "You picked suggestions from your history": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你從紀錄中挑了建議"
+          }
+        }
+      }
+    },
+    "You rated a result": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你評分了一個結果"
+          }
+        }
+      }
+    },
+    "You said it while working": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在工作時說的"
+          }
+        }
+      }
+    },
+    "You said: “%@”": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你說：「%@」"
+          }
+        }
+      }
+    },
+    "You're rarely here %@–%@ (%lld h, outlined green). Chompyy can run approved cards then, while your quota would reset unused.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "You're rarely here %1$@–%2$@ (%3$lld h, outlined green). Chompyy can run approved cards then, while your quota would reset unused."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在 %1$@–%2$@ 很少使用（%3$lld 小時，綠框標示）。Chompyy 可以在這段時間執行已核准的卡片，不然額度會沒用完就重置。"
+          }
+        }
+      }
+    },
+    "Your %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 %@"
+          }
+        }
+      }
+    },
+    "Your answer. The card goes back to approved and continues on the next away run.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的回答。卡片回到已核准，在下次離席執行時繼續。"
+          }
+        }
+      }
+    },
+    "Your answers": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的回答"
+          }
+        }
+      }
+    },
+    "Your approved cards are running.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你核准的卡片正在執行。"
+          }
+        }
+      }
+    },
+    "Your baker rank": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的烘焙等級"
+          }
+        }
+      }
+    },
+    "Your baker rank and the cookie flavors you've earned": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的烘焙等級和獲得的餅乾口味"
+          }
+        }
+      }
+    },
+    "Your biggest one, step by step (%@)": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你最大的一個，一步一步看（%@）"
+          }
+        }
+      }
+    },
+    "Your edits are the strongest signal of your taste": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的編輯最能反映你的偏好"
+          }
+        }
+      }
+    },
+    "Your everyday Claude Code sessions don't follow these rules yet.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你日常的 Claude Code 工作階段還沒有遵守這些規則。"
+          }
+        }
+      }
+    },
+    "Your everyday Claude Code sessions follow these rules.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你日常的 Claude Code 工作階段會遵守這些規則。"
+          }
+        }
+      }
+    },
+    "Your folder": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的資料夾"
+          }
+        }
+      }
+    },
+    "Your month on one card: tokens, busiest day, cards baked": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一張卡看你的一個月：token、最忙的一天、烤好的卡片"
+          }
+        }
+      }
+    },
+    "Your order": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的點單"
+          }
+        }
+      }
+    },
+    "Your rank": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的等級"
+          }
+        }
+      }
+    },
+    "Your rank, framed: tokens saved, cards kept, flavors": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裱框的等級：省下的 token、保留的卡片、口味"
+          }
+        }
+      }
+    },
+    "Your suggestions are ready": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的建議準備好了"
+          }
+        }
+      }
+    },
+    "Your week as Nutrition Facts: cached reads, writes, tokens resent": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的一週做成營養標示：快取讀取、寫入、重送的 token"
+          }
+        }
+      }
+    },
+    "Your week as a shop receipt: cards baked, kept and burnt, tokens and their value": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的一週做成收據：烤好、保留和烤焦的卡片，token 和它們的價值"
+          }
+        }
+      }
+    },
+    "Yours from the start": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一開始就有"
+          }
+        }
+      }
+    },
+    "about to go cold": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快要變冷了"
+          }
+        }
+      }
+    },
+    "branch %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分支 %@"
+          }
+        }
+      }
+    },
+    "branchwork-hq.github.io/Chompyy": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "branchwork-hq.github.io/Chompyy"
+          }
+        }
+      }
+    },
+    "break · %@ · cache expired": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息 · %@ · 快取過期"
+          }
+        }
+      }
+    },
+    "ctx %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上下文 %@"
+          }
+        }
+      }
+    },
+    "e.g. add a CONTRIBUTING.md with 3 rules": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例如：加一個有 3 條規則的 CONTRIBUTING.md"
+          }
+        }
+      }
+    },
+    "even pace": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均進度"
+          }
+        }
+      }
+    },
+    "for saving ~%@ tokens Claude didn't have to resend": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "省下約 %@ 個 Claude 不必重送的 token"
+          }
+        }
+      }
+    },
+    "heading": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標題"
+          }
+        }
+      }
+    },
+    "in tokens · %@ of API value": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "token · API 等值 %@"
+          }
+        }
+      }
+    },
+    "just now": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剛剛"
+          }
+        }
+      }
+    },
+    "menu bar": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選單列"
+          }
+        }
+      }
+    },
+    "not sent again since %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 之後沒有再送"
+          }
+        }
+      }
+    },
+    "now": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在"
+          }
+        }
+      }
+    },
+    "re-measured, not guessed": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新量過，不是猜的"
+          }
+        }
+      }
+    },
+    "s": {},
+    "soon": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快了"
+          }
+        }
+      }
+    },
+    "token-saving-research · 212 requests · 2026-12-04": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "token-saving-research · 212 次請求 · 2026-12-04"
+          }
+        }
+      }
+    },
+    "tokens in %lld days, if every fix lands": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 天內的 token（如果每個修正都上線）"
+          }
+        }
+      }
+    },
+    "tokens not resent since %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自 %@ 起沒有重送的 token"
+          }
+        }
+      }
+    },
+    "tokens ·": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "token ·"
+          }
+        }
+      }
+    },
+    "tokens · about %@ cookies 🍪": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "token · 約 %@ 片餅乾 🍪"
+          }
+        }
+      }
+    },
+    "untouched until you press Keep": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按保留之前不會動"
+          }
+        }
+      }
+    },
+    "used": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已用"
+          }
+        }
+      }
+    },
+    "warm": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "熱的"
+          }
+        }
+      }
+    },
+    "week": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "週"
+          }
+        }
+      }
+    },
+    "with Chompyy": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和 Chompyy 一起"
+          }
+        }
+      }
+    },
+    "your %@ plan's $%lld so far · on pace for %.1f×": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "your %1$@ plan's $%2$lld so far · on pace for %3$.1f×"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前是你 %1$@ 方案 $%2$lld 的 · 照此速度約 %3$.1f×"
+          }
+        }
+      }
+    },
+    "~ ~ ~ ~ ~ ~ ~ ~ ~": {},
+    "~%@ tokens saved by Chompyy": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chompyy 省下約 %@ token"
+          }
+        }
+      }
+    },
+    "~%@ · startup context of ~%@ tokens, re-read by %lld requests": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "~%1$@ · startup context of ~%2$@ tokens, re-read by %3$lld requests"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~%1$@ · 啟動上下文約 %2$@ token，被 %3$lld 次請求重讀"
+          }
+        }
+      }
+    },
+    "~%@ · turn %lld: %@ %@ brought in ~%@ tokens, re-read by %lld later requests": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "~%1$@ · turn %2$lld: %3$@ %4$@ brought in ~%5$@ tokens, re-read by %6$lld later requests"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~%1$@ · 第 %2$lld 輪：%3$@ %4$@ 帶進約 %5$@ token，之後被 %6$lld 次請求重讀"
+          }
+        }
+      }
+    },
+    "~%lldm left": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩約 %lld 分鐘"
+          }
+        }
+      }
+    },
+    "·": {},
+    "· %@": {},
+    "· ordered %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %@ 點的"
+          }
+        }
+      }
+    },
+    "· since %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· 自 %@ 起"
+          }
+        }
+      }
+    },
+    "“%@”": {},
+    "⇡%lld%% fast": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⇡快 %lld%%"
+          }
+        }
+      }
+    },
+    "⇣%lld%% headroom": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⇣餘裕 %lld%%"
+          }
+        }
+      }
+    },
+    "≤%lldm left": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩 ≤%lld 分鐘"
+          }
+        }
+      }
+    },
+    "✓ %@": {},
+    "✗ %@": {},
+    "🌙": {},
+    "😈": {}
+  },
+  "version": "1.0"
+}

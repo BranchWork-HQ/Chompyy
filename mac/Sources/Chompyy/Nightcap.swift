@@ -8,6 +8,13 @@ struct Nightcap: Decodable {
     let cards: Int
     /// The offered bedtime is when your quiet stretch starts (Usage → Week × hour).
     var quiet: Bool? = nil
+    /// About how much of the 5-hour window tonight's cards use, and how many more would fit.
+    var room: Room? = nil
+
+    struct Room: Decodable {
+        let usesPct: Int
+        let more: Int
+    }
 }
 
 /// Bedtime's blue: the evening tile and its Yes button.
@@ -16,6 +23,7 @@ enum NightColor { static let blue = Color(red: 0.36, green: 0.47, blue: 0.80) }
 /// The panel's evening line: "Leave it to me tonight?", what runs tonight, or that tonight is skipped. Inline, no popup.
 struct NightcapRow: View {
     let cap: Nightcap
+    var findMore: (() -> Void)? = nil
     let act: ([String]) -> Void
 
     private var cards: String { "\(cap.cards) card\(cap.cards == 1 ? "" : "s")" }
@@ -29,9 +37,11 @@ struct NightcapRow: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title).font(.callout.weight(.semibold))
                         Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        roomText
                     }
                 }
                 HStack {
+                    moreButton
                     Spacer()
                     Button("Not tonight") { act(["nightcap", "skip"]) }.buttonStyle(.plain).font(.caption).foregroundStyle(.secondary)
                     Button("Yes, at \(cap.bedtime)") { act(["nightcap", "on", cap.bedtime]) }
@@ -50,6 +60,7 @@ struct NightcapRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.callout.weight(.semibold))
                 Text(detail).font(.caption).foregroundStyle(.secondary)
+                if cap.phase == "armed" { roomText; moreButton }
             }
             Spacer(minLength: 4)
             switch cap.phase {
@@ -64,21 +75,35 @@ struct NightcapRow: View {
         .panelTile(NightColor.blue)
     }
 
+    /// "About 28% of the window. Room for about 9 more." (the Dec 5 night left 60% unused).
+    @ViewBuilder private var roomText: some View {
+        if let room = cap.room {
+            Text(room.more > 0 ? "About \(room.usesPct)% of the window. Room for about \(room.more) more." : "About \(room.usesPct)% of the window. That fills tonight.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private var moreButton: some View {
+        if let room = cap.room, room.more > 0, let findMore {
+            Button("Approve more") { findMore() }.buttonStyle(.plain).font(.caption.weight(.semibold)).foregroundStyle(NightColor.blue)
+        }
+    }
+
     private var title: String {
         switch cap.phase {
-        case "offer": "Leave it to me tonight?"
-        case "armed": "Tonight at \(cap.bedtime): \(cards) run"
-        case "skipped": "Skipping tonight"
-        default: "Baking while you sleep"
+        case "offer": String(localized: "Leave it to me tonight?")
+        case "armed": String(localized: "Tonight at \(cap.bedtime): \(cards) run")
+        case "skipped": String(localized: "Skipping tonight")
+        default: String(localized: "Baking while you sleep")
         }
     }
 
     private var detail: String {
         switch cap.phase {
         case "offer": cap.quiet == true ? "\(cards) could run from \(cap.bedtime), when you're rarely on Claude." : "\(cards) could run while you sleep."
-        case "armed": "Sleep well. In review by morning."
-        case "skipped": "Back tomorrow at \(cap.bedtime)."
-        default: "Your approved cards are running."
+        case "armed": String(localized: "Sleep well. In review by morning.")
+        case "skipped": String(localized: "Back tomorrow at \(cap.bedtime).")
+        default: String(localized: "Your approved cards are running.")
         }
     }
 }
@@ -89,6 +114,8 @@ func renderNightcapSheet(to path: String) {
     func sheet(_ scheme: ColorScheme) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             NightcapRow(cap: Nightcap(phase: "offer", bedtime: "23:30", cards: 3)) { _ in }
+            NightcapRow(cap: Nightcap(phase: "offer", bedtime: "01:00", cards: 7, room: .init(usesPct: 28, more: 9)), findMore: {}) { _ in }
+            NightcapRow(cap: Nightcap(phase: "armed", bedtime: "01:00", cards: 7, room: .init(usesPct: 28, more: 9)), findMore: {}) { _ in }
             NightcapRow(cap: Nightcap(phase: "offer", bedtime: "01:00", cards: 3, quiet: true)) { _ in }
             NightcapRow(cap: Nightcap(phase: "armed", bedtime: "23:30", cards: 3)) { _ in }
             NightcapRow(cap: Nightcap(phase: "skipped", bedtime: "23:30", cards: 3)) { _ in }

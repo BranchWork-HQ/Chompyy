@@ -34,12 +34,22 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Chompyy"
 
+# Translations: the catalog becomes zh-Hant.lproj in the app, where SwiftUI's Text looks them up (English is the
+# code itself). A release must have every string translated (Scripts/strings.sh --check). Dev builds and live
+# updates skip the check: it rebuilds the app from scratch (~15 s); an untranslated string just shows in English.
+if [[ $RELEASE == 1 ]]; then
+  Scripts/strings.sh --check
+fi
+xcrun xcstringstool compile Localization/Localizable.xcstrings --output-directory "$APP/Contents/Resources"
+
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
   <key>CFBundleName</key><string>Chompyy</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hant</string></array>
   <key>CFBundleDisplayName</key><string>Chompyy</string>
   <key>CFBundleIdentifier</key><string>com.branchwork.chompyy</string>
   <key>CFBundleExecutable</key><string>Chompyy</string>

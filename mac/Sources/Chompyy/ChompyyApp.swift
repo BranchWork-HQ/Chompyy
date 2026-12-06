@@ -12,7 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let event = NSAppleEventManager.shared().currentAppleEvent
         let atLogin = event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
-        let updated = CommandLine.arguments.contains("--updated")
+        let updated = CommandLine.arguments.contains("--updated") || CommandLine.arguments.contains("--open-window")
         LoginItem.turnOnOnce()
         if !atLogin && !updated {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { AppDelegate.openBoard?() }
@@ -45,7 +45,7 @@ enum LoginItem {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
-            return "Couldn't change it: \(error.localizedDescription)"
+            return String(localized: "Couldn't change it: \(error.localizedDescription)")
         }
         if on && SMAppService.mainApp.status == .requiresApproval {
             return "macOS needs your OK: System Settings › General › Login Items, then allow Chompyy."
@@ -60,6 +60,7 @@ struct ChompyyApp: App {
     @StateObject private var store = Store()
 
     init() {
+        AppLanguage.apply()
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_COOKIES"] {
             renderCookieSheet(to: path)
             exit(0)
@@ -207,6 +208,12 @@ struct ChompyyApp: App {
         }
         .defaultSize(width: 880, height: 820)
 
+        Window("Settings", id: "settings") {
+            SettingsWindow().environmentObject(store)
+        }
+        .windowResizability(.contentSize)
+        .keyboardShortcut(",") // ⌘, like every Mac app, while a Chompyy window is in front
+
         Window("Your baker rank", id: "ranks") {
             RanksView().environmentObject(store)
         }
@@ -216,7 +223,7 @@ struct ChompyyApp: App {
 }
 
 /// The cookie in the menu bar, with the 5-hour window's percent left beside it (like a battery).
-/// With CHOMPYY_OPEN_BOARD=1 the board opens at launch (for testing).
+/// With CHOMPYY_OPEN_BOARD=1 the board opens at launch, and CHOMPYY_OPEN_WINDOW=<id> any window (for testing).
 struct MenuBarIcon: View {
     let left: Double?
     let today: UsageData.Tally?
@@ -243,6 +250,14 @@ struct MenuBarIcon: View {
                 openWindow(id: "board")
                 NSApp.activate(ignoringOtherApps: true)
             }
+            // For testing a window without clicking: CHOMPYY_OPEN_WINDOW=settings.
+            // After a language change the app restarts with `--open-window settings`.
+            let args = CommandLine.arguments
+            let asked = args.firstIndex(of: "--open-window").flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil }
+            if let id = asked ?? ProcessInfo.processInfo.environment["CHOMPYY_OPEN_WINDOW"] {
+                openWindow(id: id)
+                NSApp.activate(ignoringOtherApps: true)
+            }
         }
     }
 }
@@ -260,11 +275,10 @@ extension MenuBarIcon {
 /// The popover from the menu bar: the cookie, what needs you, and two buttons.
 struct MenuPanel: View {
     @EnvironmentObject var store: Store
-    @AppStorage("menuBarShows") private var menuBarShows = "left"
     @AppStorage("cookieFlavor") private var cookieFlavor = CookieFlavor.classic.rawValue
-    @State private var loginItem = LoginItem.isOn
     @State private var flavorHop = false
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismiss) private var dismiss
 
     /// The next earned flavor after the current one, wrapping around.
     private func nextFlavor() {
@@ -278,6 +292,7 @@ struct MenuPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            LanguageOffer()
             if store.agentTabs.count > 1 {
                 // Like CodexBar: pick whose limits the cookie and the menu bar show.
                 AgentTabs(tabs: store.agentTabs, selection: $store.provider)
@@ -372,7 +387,7 @@ struct MenuPanel: View {
                 AgentTokensTile(title: Store.shortName(a.displayName), today: a.today, week: a.week, month: a.month, quarter: a.quarter, model: a.models.first)
             } else if store.showingClaude {
                 if let cap = store.state?.nightcap {
-                    NightcapRow(cap: cap) { args in Task { await store.act("nightcap", args) } }
+                    NightcapRow(cap: cap, findMore: { openBoard() }) { args in Task { await store.act("nightcap", args) } }
                 }
                 if let demon = store.state?.demon, let offer = demon.offer {
                     DemonTile(offer: offer, auto: demon.auto, eat: { store.startAway(offer.duration) }) { on in
@@ -417,22 +432,17 @@ struct MenuPanel: View {
                     .buttonStyle(.borderedProminent).tint(Brand.chocolate)
                 Spacer()
                 AwayMenu()
+                Button { open("settings") } label: { Image(systemName: "gearshape") }
+                    .buttonStyle(.borderless)
+                    .help("Settings: language, bedtime, model")
                 Menu {
                     Button("Refresh now") { Task { await store.refresh(forceQuota: true); await store.loadUsage(force: true) } }
-                    Toggle("Open Chompyy at login", isOn: Binding(get: { loginItem }, set: { on in
-                        if let message = LoginItem.set(on) { store.show(message) }
-                        loginItem = LoginItem.isOn
-                    }))
-                    Picker("Menu bar shows", selection: $menuBarShows) {
-                        Text("% of the window left").tag("left")
-                        Text("Today's tokens").tag("tokens")
-                        Text("Today's API value").tag("value")
-                    }
                     Picker("Cookie flavor", selection: $cookieFlavor) {
                         ForEach(CookieFlavor.allCases.filter(FlavorLocker.has)) { Text($0.label).tag($0.rawValue) }
                     }
                     Button("Ranks and flavors…") { openRanks() }
                     Divider()
+                    Button("Settings…") { open("settings") }
                     Button("Quit Chompyy") { NSApp.terminate(nil) }
                 } label: { Image(systemName: "ellipsis.circle") }
                 .menuStyle(.borderlessButton)
@@ -446,17 +456,19 @@ struct MenuPanel: View {
 
     private func openUsage(_ section: UsageSection) {
         UserDefaults.standard.set(section.rawValue, forKey: "usageSection")
-        openWindow(id: "usage")
-        NSApp.activate(ignoringOtherApps: true)
+        open("usage")
     }
 
-    private func openRanks() {
-        openWindow(id: "ranks")
-        NSApp.activate(ignoringOtherApps: true)
-    }
+    private func openRanks() { open("ranks") }
 
-    private func openBoard() {
-        openWindow(id: "board")
+    private func openBoard() { open("board") }
+
+    /// Every panel button that opens a window comes through here. The panel closes first: it floats above
+    /// other windows, so left open it would sit on top of the board you just asked for. The ⋯ menu and the
+    /// in-panel toggles don't open a window, so they leave the panel open.
+    private func open(_ id: String) {
+        dismiss() // closes the `.window`-style menu bar panel
+        openWindow(id: id)
         NSApp.activate(ignoringOtherApps: true)
     }
 }

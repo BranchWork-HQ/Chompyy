@@ -166,7 +166,7 @@ struct SavingsPage: View {
         }
     }
 
-    private func tile(_ title: String, _ value: String, _ note: String) -> some View {
+    private func tile(_ title: LocalizedStringKey, _ value: String, _ note: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.caption).foregroundStyle(.secondary)
             Text(value).font(.system(size: 24, weight: .bold, design: .rounded))

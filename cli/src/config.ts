@@ -93,7 +93,13 @@ export interface Config {
   bedtimeWindowMin: number;
   /** Trigger: run approved cards on the first tick after a 5-hour reset nothing used (off by default; needs `chompyy triggers on`). */
   missedReset: boolean;
+  /** The language you read Chompyy in: the Mac app's words and the cards the models write. null = English. */
+  language: Language | null;
 }
+
+/** Languages Chompyy is translated into, as BCP 47 tags (the names macOS uses for its .lproj folders). */
+export const LANGUAGES = { en: 'English', 'zh-Hant': '繁體中文' } as const;
+export type Language = keyof typeof LANGUAGES;
 
 export const DEFAULT_CONFIG: Config = {
   claudeBin: 'claude',
@@ -174,6 +180,7 @@ export const DEFAULT_CONFIG: Config = {
   bedtime: null,
   bedtimeWindowMin: 60,
   missedReset: false,
+  language: null,
 };
 
 export function configPath(): string {
