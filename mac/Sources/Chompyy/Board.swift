@@ -767,8 +767,8 @@ struct SuggestPopover: View {
 struct ParkIdeaPopover: View {
     @EnvironmentObject var store: Store
     @Binding var open: Bool
-    // The draft lives in UserDefaults, not @State, so a stray click that closes the popover
-    // doesn't throw away what you typed. It is cleared only after "Park it" succeeds.
+    // The draft lives in UserDefaults, not @State, so a stray click or switching apps closes the popover
+    // without throwing away what you typed. It is cleared only by Cancel or after "Park it" succeeds.
     @AppStorage("parkDraft") private var savedDraft = ""
     // What's in the box. Local @State, not the @AppStorage draft: bound straight to @AppStorage, the field
     // stopped passing on keystrokes partway through a sentence, so Park it saved "wonder if the usage tab can"
@@ -777,10 +777,16 @@ struct ParkIdeaPopover: View {
     @AppStorage("lastProject") private var project = ""
     @State private var projects: [Project] = []
     @FocusState private var ideaFocused: Bool
+    // True when the box opened with text left from last time, so the user knows it wasn't lost.
+    @State private var draftKept = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Park an idea for later").font(.headline)
+            if draftKept {
+                Label("Unsaved idea kept. Cancel clears it.", systemImage: "tray.and.arrow.down")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             TextField("e.g. add a CONTRIBUTING.md with 3 rules", text: $idea, axis: .vertical)
                 .lineLimit(3...14)
                 .textFieldStyle(.roundedBorder)
@@ -829,9 +835,23 @@ struct ParkIdeaPopover: View {
         }
         .padding(16)
         .frame(width: 380)
-        .onAppear { idea = savedDraft; ideaFocused = true }
+        .onAppear {
+            idea = savedDraft
+            draftKept = !savedDraft.isEmpty
+            ideaFocused = true
+            if draftKept { moveCursorToEnd() }
+        }
         .onChange(of: idea) { _, now in savedDraft = now }
         .task { await loadProjects() }
+    }
+
+    /// macOS selects all the text when a field gets focus, so the first key typed would replace the kept draft.
+    /// Once focus lands, put the cursor after the last character instead. The field's editor is an NSTextView.
+    private func moveCursorToEnd() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView else { return }
+            editor.setSelectedRange(NSRange(location: (editor.string as NSString).length, length: 0))
+        }
     }
 
     /// Recent projects from Claude Code history, past cards and the usual code folders (`chompyy projects`).
