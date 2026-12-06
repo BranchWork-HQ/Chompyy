@@ -229,12 +229,28 @@ struct CardDetail: View {
         }
     }
 
+    /// Keep (or Update & keep when it clashes). Shown in the review title row and in the bottom row.
+    private var keepButton: some View {
+        Button {
+            Task { await store.finish("keep\(card.id)", ["keep", card.id], card: card.id, to: card.clashes ? nil : .done) }
+        } label: { Label(card.clashes ? "Update & keep" : "Keep", systemImage: "tray.and.arrow.down.fill") }
+        .buttonStyle(.borderedProminent).tint(Brand.ok)
+        .disabled(card.refreshing || card.keepWhenRefreshed == true)
+        .help(card.clashes ? "Other cards were kept since this ran. Chompyy brings it up to date, checks it again, and keeps it if nothing broke." : "Merge it into \(card.folderBranch ?? "your branch")")
+    }
+
     private var reviewSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(card.hasQuestions ? "It has a question for you" : "It's done. Check it, then keep or undo",
-                  systemImage: card.hasQuestions ? "questionmark.bubble.fill" : "eyes")
-                .font(.headline)
-                .foregroundStyle(card.hasQuestions ? Brand.warn : Brand.chocolate)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Label(card.hasQuestions ? "It has a question for you" : "It's done. Check it, then keep or undo",
+                      systemImage: card.hasQuestions ? "questionmark.bubble.fill" : "eyes")
+                    .font(.headline)
+                    .foregroundStyle(card.hasQuestions ? Brand.warn : Brand.chocolate)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                // Same Keep as the bottom row, so you can keep without scrolling down.
+                keepButton
+            }
 
             refreshNote
 
@@ -308,12 +324,7 @@ struct CardDetail: View {
                     }
                 } label: { Label("See the change", systemImage: "doc.text.magnifyingglass") }
                 Spacer()
-                Button {
-                    Task { await store.finish("keep\(card.id)", ["keep", card.id], card: card.id, to: card.clashes ? nil : .done) }
-                } label: { Label(card.clashes ? "Update & keep" : "Keep", systemImage: "tray.and.arrow.down.fill") }
-                .buttonStyle(.borderedProminent).tint(Brand.ok)
-                .disabled(card.refreshing || card.keepWhenRefreshed == true)
-                .help(card.clashes ? "Other cards were kept since this ran. Chompyy brings it up to date, checks it again, and keeps it if nothing broke." : "Merge it into \(card.folderBranch ?? "your branch")")
+                keepButton
                 Button {
                     Task { await store.finish("redo\(card.id)", ["redo", card.id], card: card.id) }
                 } label: { Label("Run again", systemImage: "arrow.clockwise") }

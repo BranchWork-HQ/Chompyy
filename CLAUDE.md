@@ -2,7 +2,7 @@
 
 ## Pull requests and commits
 
-- Do not add "🤖 Generated with [Claude Code](https://claude.com/claude-code)" (or any "Generated with" line) to pull request descriptions.
+- Do not add a "Generated with …" line (for example "🤖 Generated with Claude Code") to pull request descriptions.
 
 ## Writing
 
