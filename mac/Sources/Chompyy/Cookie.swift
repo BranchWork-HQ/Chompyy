@@ -142,13 +142,13 @@ enum CookieFlavor: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .classic: "Classic chocolate chip"
-        case .mint: "Mint chocolate"
-        case .doubleChocolate: "Double chocolate"
-        case .matcha: "Matcha white chocolate"
-        case .redVelvet: "Red velvet"
-        case .strawberry: "Strawberry"
-        case .oatmeal: "Oatmeal raisin"
+        case .classic: String(localized: "Classic chocolate chip")
+        case .mint: String(localized: "Mint chocolate")
+        case .doubleChocolate: String(localized: "Double chocolate")
+        case .matcha: String(localized: "Matcha white chocolate")
+        case .redVelvet: String(localized: "Red velvet")
+        case .strawberry: String(localized: "Strawberry")
+        case .oatmeal: String(localized: "Oatmeal raisin")
         }
     }
     private static func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }

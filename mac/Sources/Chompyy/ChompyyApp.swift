@@ -12,7 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let event = NSAppleEventManager.shared().currentAppleEvent
         let atLogin = event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
-        let updated = CommandLine.arguments.contains("--updated")
+        let updated = CommandLine.arguments.contains("--updated") || CommandLine.arguments.contains("--open-window")
         LoginItem.turnOnOnce()
         if !atLogin && !updated {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { AppDelegate.openBoard?() }
@@ -45,7 +45,7 @@ enum LoginItem {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
-            return "Couldn't change it: \(error.localizedDescription)"
+            return String(localized: "Couldn't change it: \(error.localizedDescription)")
         }
         if on && SMAppService.mainApp.status == .requiresApproval {
             return "macOS needs your OK: System Settings › General › Login Items, then allow Chompyy."
@@ -60,6 +60,7 @@ struct ChompyyApp: App {
     @StateObject private var store = Store()
 
     init() {
+        AppLanguage.apply()
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_COOKIES"] {
             renderCookieSheet(to: path)
             exit(0)
@@ -245,7 +246,10 @@ struct MenuBarIcon: View {
                 NSApp.activate(ignoringOtherApps: true)
             }
             // For testing a window without clicking: CHOMPYY_OPEN_WINDOW=settings.
-            if let id = ProcessInfo.processInfo.environment["CHOMPYY_OPEN_WINDOW"] {
+            // After a language change the app restarts with `--open-window settings`.
+            let args = CommandLine.arguments
+            let asked = args.firstIndex(of: "--open-window").flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil }
+            if let id = asked ?? ProcessInfo.processInfo.environment["CHOMPYY_OPEN_WINDOW"] {
                 openWindow(id: id)
                 NSApp.activate(ignoringOtherApps: true)
             }

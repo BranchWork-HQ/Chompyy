@@ -1,5 +1,6 @@
 // Blueprint (spec §5.4): the scope agreed before a card runs, drafted by a cheap model.
 import { writeFileSync } from 'node:fs';
+import { inYourLanguage } from './language.js';
 import { join } from 'node:path';
 import { ensureCardDir, type Card, type Cycle } from './board.js';
 import type { Runner } from './runner.js';
@@ -121,7 +122,7 @@ export async function draftBlueprint(
   opts: { model: string; cwd: string; timeoutMs?: number },
 ): Promise<string> {
   const result = await runner.run({
-    prompt: blueprintPrompt(card),
+    prompt: inYourLanguage(blueprintPrompt(card)),
     cwd: opts.cwd,
     model: opts.model,
     // Research while drafting: the plan you approve should already be checked against the docs.
@@ -172,7 +173,7 @@ export async function draftTitle(
   opts: { model: string; cwd: string; timeoutMs?: number },
 ): Promise<string> {
   try {
-    const result = await runner.run({ prompt: titlePrompt(card.idea), cwd: opts.cwd, model: opts.model, tools: '', timeoutMs: opts.timeoutMs ?? 60_000 });
+    const result = await runner.run({ prompt: inYourLanguage(titlePrompt(card.idea)), cwd: opts.cwd, model: opts.model, tools: '', timeoutMs: opts.timeoutMs ?? 60_000 });
     if (result.exitCode !== 0 || result.timedOut) return card.title;
     return cleanTitle(result.output) || card.title;
   } catch {
@@ -214,7 +215,7 @@ export async function draftFiveStarOptions(
   runner: Runner,
   opts: { model: string; cwd: string },
 ): Promise<string[]> {
-  const result = await runner.run({ prompt: fiveStarPrompt(card), cwd: opts.cwd, model: opts.model, tools: '', timeoutMs: 60_000 });
+  const result = await runner.run({ prompt: inYourLanguage(fiveStarPrompt(card)), cwd: opts.cwd, model: opts.model, tools: '', timeoutMs: 60_000 });
   if (result.exitCode !== 0 || result.timedOut) throw new Error('could not draft options');
   const lines = result.output
     .split('\n')

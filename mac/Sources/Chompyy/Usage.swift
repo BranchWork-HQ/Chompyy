@@ -17,11 +17,11 @@ enum UsageTab: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .trend: "Trend"
-        case .calendar: "Calendar"
-        case .hours: "Week × hour"
-        case .projects: "Projects"
-        case .conversations: "Conversations"
+        case .trend: String(localized: "Trend")
+        case .calendar: String(localized: "Calendar")
+        case .hours: String(localized: "Week × hour")
+        case .projects: String(localized: "Projects")
+        case .conversations: String(localized: "Conversations")
         }
     }
 }

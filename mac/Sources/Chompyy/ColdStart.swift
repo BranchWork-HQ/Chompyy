@@ -301,7 +301,7 @@ struct ColdStartView: View {
         }
     }
 
-    private func section(_ title: String, _ hint: String) -> some View {
+    private func section(_ title: LocalizedStringKey, _ hint: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.headline)
             Text(hint).font(.caption).foregroundStyle(.secondary)
