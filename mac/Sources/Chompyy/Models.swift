@@ -199,9 +199,9 @@ struct Quota: Decodable {
     func age(now: Date = Date()) -> String? {
         guard let d = capturedDate else { return nil }
         let s = max(0, now.timeIntervalSince(d))
-        if s < 90 { return "just now" }
-        if s < 3600 { return "\(Int(s / 60)) min ago" }
-        return "\(Int(s / 3600)) h ago"
+        if s < 90 { return String(localized: "just now") }
+        if s < 3600 { return String(localized: "\(Int(s / 60)) min ago") }
+        return String(localized: "\(Int(s / 3600)) h ago")
     }
 }
 
@@ -418,12 +418,12 @@ enum Column: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .suggested: "Suggested"
-        case .later: "Later"
-        case .approved: "Approved"
-        case .running: "Running"
-        case .review: "Review"
-        case .done: "Done"
+        case .suggested: String(localized: "Suggested")
+        case .later: String(localized: "Later")
+        case .approved: String(localized: "Approved")
+        case .running: String(localized: "Running")
+        case .review: String(localized: "Review")
+        case .done: String(localized: "Done")
         }
     }
 
@@ -440,12 +440,12 @@ enum Column: String, CaseIterable, Identifiable {
 
     var hint: String {
         switch self {
-        case .suggested: "Ideas Chompyy prepared for you"
-        case .later: "Parked ideas. Approve to run"
-        case .approved: "Dough's ready. Bakes when you're away"
-        case .running: "In the oven"
-        case .review: "Cooling rack. Taste, then keep"
-        case .done: "In the shop window"
+        case .suggested: String(localized: "Ideas Chompyy prepared for you")
+        case .later: String(localized: "Parked ideas. Approve to run")
+        case .approved: String(localized: "Dough's ready. Bakes when you're away")
+        case .running: String(localized: "In the oven")
+        case .review: String(localized: "Cooling rack. Taste, then keep")
+        case .done: String(localized: "In the shop window")
         }
     }
 }

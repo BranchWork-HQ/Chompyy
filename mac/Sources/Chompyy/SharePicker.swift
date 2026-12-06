@@ -12,12 +12,12 @@ struct SharePicker: View {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .receipt: "Bake-sale receipt"
-            case .menu: "Chalkboard menu"
-            case .recap: "Monthly recap"
-            case .label: "Nutrition label"
-            case .stamps: "Stamp card"
-            case .certificate: "Baker's certificate"
+            case .receipt: String(localized: "Bake-sale receipt")
+            case .menu: String(localized: "Chalkboard menu")
+            case .recap: String(localized: "Monthly recap")
+            case .label: String(localized: "Nutrition label")
+            case .stamps: String(localized: "Stamp card")
+            case .certificate: String(localized: "Baker's certificate")
             }
         }
         var symbol: String {
@@ -32,12 +32,12 @@ struct SharePicker: View {
         }
         var what: String {
             switch self {
-            case .receipt: "Your week as a shop receipt: cards baked, kept and burnt, tokens and their value"
-            case .menu: "Every agent you used in 30 days as a café chalkboard"
-            case .recap: "Your month on one card: tokens, busiest day, cards baked"
-            case .label: "Your week as Nutrition Facts: cached reads, writes, tokens resent"
+            case .receipt: String(localized: "Your week as a shop receipt: cards baked, kept and burnt, tokens and their value")
+            case .menu: String(localized: "Every agent you used in 30 days as a café chalkboard")
+            case .recap: String(localized: "Your month on one card: tokens, busiest day, cards baked")
+            case .label: String(localized: "Your week as Nutrition Facts: cached reads, writes, tokens resent")
             case .stamps: "A stamp each time you keep a card Chompyy finished"
-            case .certificate: "Your rank, framed: tokens saved, cards kept, flavors"
+            case .certificate: String(localized: "Your rank, framed: tokens saved, cards kept, flavors")
             }
         }
     }

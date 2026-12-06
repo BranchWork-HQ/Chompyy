@@ -8,10 +8,10 @@ enum UsageSection: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .overview: "Overview"
-        case .conversations: "Conversations"
-        case .prs: "Pull requests"
-        case .projects: "Projects & models"
+        case .overview: String(localized: "Overview")
+        case .conversations: String(localized: "Conversations")
+        case .prs: String(localized: "Pull requests")
+        case .projects: String(localized: "Projects & models")
         }
     }
     var icon: String {

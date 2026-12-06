@@ -319,7 +319,7 @@ struct AgentTokensTile: View {
         .panelTile()
     }
 
-    private func row(_ label: String, _ t: AgentTally) -> some View {
+    private func row(_ label: LocalizedStringKey, _ t: AgentTally) -> some View {
         HStack {
             Text(label).foregroundStyle(.secondary)
             Spacer()

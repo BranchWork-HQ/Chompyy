@@ -64,6 +64,13 @@ struct SettingsForm: View {
                 Picker("Language", selection: Binding(get: { settings.language ?? "en" }, set: { change("language", $0) })) {
                     ForEach(settings.languages.sorted { $0.key < $1.key }, id: \.key) { Text(verbatim: $0.value).tag($0.key) }
                 }
+                if (settings.language ?? "en") != AppLanguage.showing {
+                    HStack {
+                        Text("Restart Chompyy to switch the language.").font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Restart now") { AppLanguage.restart() }.controlSize(.small)
+                    }
+                }
                 Toggle("Open Chompyy at login", isOn: Binding(get: { loginItem }, set: { on in
                     if let message = LoginItem.set(on) { show(message) }
                     loginItem = LoginItem.isOn

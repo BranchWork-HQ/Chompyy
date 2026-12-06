@@ -16,3 +16,20 @@ mac/Scripts/build-app.sh --open     # build mac/build/Chompyy.app and start it
 Testing switches: `CHOMPYY_HOME=<dir>` uses another state folder, `CHOMPYY_OPEN_BOARD=1` opens the board at launch, `CHOMPYY_SELECT=<id>` opens a card.
 
 Structure follows codeburn's `mac/` (SwiftPM, no Xcode project), macOS 14+.
+
+## Languages
+
+The app shows English or Traditional Chinese (繁體中文), picked in Settings. Every word lives in
+`Localization/Localizable.xcstrings`, and translations are in `Localization/zh-Hant.py`.
+
+After adding or changing words in the app:
+
+```
+mac/Scripts/strings.sh                # add the new words to the catalog
+# add their Chinese to Localization/zh-Hant.py, then:
+python3 mac/Localization/zh-Hant.py   # fill the catalog
+mac/Scripts/strings.sh --check        # every word translated, with the right %@ / %lld slots
+```
+
+`build-app.sh --release` runs the check and stops if a word is missing. Words built from plain Swift `String`s
+(not `Text("…")`, `Button("…")` or `String(localized: "…")`) are never listed, so they stay English.

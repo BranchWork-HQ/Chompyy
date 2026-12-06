@@ -85,9 +85,9 @@ struct RecapCard: View {
         .environment(\.colorScheme, .light)
     }
 
-    private func tile(_ title: String, _ big: String, _ small: String) -> some View {
+    private func tile(_ title: LocalizedStringKey, _ big: String, _ small: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title.uppercased()).font(.system(size: 9, weight: .bold, design: .rounded)).opacity(0.7)
+            Text(title).textCase(.uppercase).font(.system(size: 9, weight: .bold, design: .rounded)).opacity(0.7)
             Text(big).font(.system(.title3, design: .rounded).weight(.heavy)).fixedSize()
             Text(small).font(.system(.caption, design: .rounded)).opacity(0.8)
         }

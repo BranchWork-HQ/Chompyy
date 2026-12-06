@@ -70,7 +70,7 @@ struct BakerCertificateView: View {
         }
     }
 
-    private func signature(_ text: String, _ label: String, script: Bool = false) -> some View {
+    private func signature(_ text: String, _ label: LocalizedStringKey, script: Bool = false) -> some View {
         VStack(spacing: 2) {
             Text(text).font(script ? .custom("Snell Roundhand", size: 20).weight(.bold) : .system(size: 12, design: .serif))
             Rectangle().fill(ink.opacity(0.5)).frame(width: 100, height: 0.8)

@@ -129,9 +129,9 @@ struct QuotaHeader: View {
     }
 
     private func relative(_ date: Date?) -> String {
-        guard let date else { return "soon" }
+        guard let date else { return String(localized: "soon") }
         let f = RelativeDateTimeFormatter()
-        f.locale = Locale(identifier: "en_US") // UI text is English for now; localization comes later
+        f.locale = Locale(identifier: AppLanguage.showing) // "in 4 hours" in the app's language
         f.unitsStyle = .full
         return f.localizedString(for: date, relativeTo: .now)
     }
@@ -196,9 +196,9 @@ struct GateBadge: View {
     }
 
     private func title(_ gate: Gate) -> String {
-        if gate.ok { return "Ready to run" }
-        guard let first = gate.reasons.first else { return "Holding" }
-        return "Holding · \(gateShortLabel(first))"
+        if gate.ok { return String(localized: "Ready to run") }
+        guard let first = gate.reasons.first else { return String(localized: "Holding") }
+        return String(localized: "Holding · \(gateShortLabel(first))")
     }
 }
 
@@ -370,7 +370,7 @@ struct ColumnView: View {
             return ISO8601DateFormatter.withFractions.date(from: at) ?? ISO8601DateFormatter().date(from: at)
         }
         guard let oldest = dates.min() else { return "Keep to land on main" }
-        return "Keep to land on main · since \(Self.day.string(from: oldest))"
+        return String(localized: "Keep to land on main · since \(Self.day.string(from: oldest))")
     }
 
     private static let day: DateFormatter = {
@@ -588,7 +588,7 @@ struct CardTile: View {
         }
     }
 
-    private func pill(_ text: String, _ symbol: String, _ tint: Color) -> some View {
+    private func pill(_ text: LocalizedStringKey, _ symbol: String, _ tint: Color) -> some View {
         Label(text, systemImage: symbol)
             .font(.caption2.weight(.medium))
             .lineLimit(1)
@@ -662,16 +662,16 @@ struct BoardSidebar: View {
         .background(Brand.columnBackground.opacity(0.6))
     }
 
-    private func group<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
+    private func group<C: View>(_ title: LocalizedStringKey, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             if compact { Divider().padding(.horizontal, 4) } else {
-                Text(title.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(.tertiary).padding(.leading, 8)
+                Text(title).textCase(.uppercase).font(.caption2.weight(.semibold)).foregroundStyle(.tertiary).padding(.leading, 8)
             }
             content()
         }
     }
 
-    private func item(_ title: String, _ symbol: String, busy: Bool = false, badge: Int = 0, help: String, _ action: @escaping () -> Void) -> some View {
+    private func item(_ title: LocalizedStringKey, _ symbol: String, busy: Bool = false, badge: Int = 0, help: LocalizedStringKey, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 if busy { ProgressView().controlSize(.small).frame(width: 18) } else {

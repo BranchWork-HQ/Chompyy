@@ -2,6 +2,7 @@
 // the diagram-design skill (vendored in cli/vendor/diagram-design, MIT). One HTML + SVG file per card,
 // in Chompyy's skin; the dark copy is made by swapping tokens (the skill's inversion rule), no second call.
 import { createHash } from 'node:crypto';
+import { inYourLanguage } from './language.js';
 import { spawnSync } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -131,7 +132,7 @@ export async function drawPicture(
   if (!card.blueprint) throw new Error(`Card #${card.id} has no blueprint to draw yet.`);
   if (!existsSync(join(skillDir(), 'SKILL.md'))) throw new Error('The diagram-design skill is missing from this install.');
   const suggested = suggestTypes(card);
-  const result = await runner.run({ prompt: picturePrompt(card, suggested), cwd: skillDir(), model: opts.model, tools: 'Read,Glob,Grep', timeoutMs: opts.timeoutMs ?? 300_000 });
+  const result = await runner.run({ prompt: inYourLanguage(picturePrompt(card, suggested)), cwd: skillDir(), model: opts.model, tools: 'Read,Glob,Grep', timeoutMs: opts.timeoutMs ?? 300_000 });
   if (result.timedOut) throw new Error('Drawing the picture timed out.');
   if (result.exitCode !== 0) throw new Error(`claude exited with ${result.exitCode}: ${result.stderr.trim().slice(0, 300)}`);
   const html = cleanPicture(extractHtml(result.output));

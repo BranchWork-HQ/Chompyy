@@ -7,12 +7,12 @@ enum BakerRank: Int, CaseIterable, Identifiable {
 
     var name: String {
         switch self {
-        case .crumb: "Crumb"
-        case .dough: "Dough"
-        case .cookie: "Cookie"
-        case .baker: "Baker"
-        case .pastryChef: "Pastry Chef"
-        case .masterBaker: "Master Baker"
+        case .crumb: String(localized: "Crumb")
+        case .dough: String(localized: "Dough")
+        case .cookie: String(localized: "Cookie")
+        case .baker: String(localized: "Baker")
+        case .pastryChef: String(localized: "Pastry Chef")
+        case .masterBaker: String(localized: "Master Baker")
         }
     }
     /// Tokens saved to reach it.
@@ -55,13 +55,13 @@ enum BakerRank: Int, CaseIterable, Identifiable {
 extension CookieFlavor {
     var unlock: String {
         switch self {
-        case .classic: "Yours from the start"
-        case .oatmeal: "Keep your first card"
-        case .mint: "Come back to fewer cold caches than the week before"
-        case .strawberry: "Reach Dough"
-        case .matcha: "Keep 10 cards"
-        case .doubleChocolate: "Reach Baker"
-        case .redVelvet: "Reach Master Baker"
+        case .classic: String(localized: "Yours from the start")
+        case .oatmeal: String(localized: "Keep your first card")
+        case .mint: String(localized: "Come back to fewer cold caches than the week before")
+        case .strawberry: String(localized: "Reach Dough")
+        case .matcha: String(localized: "Keep 10 cards")
+        case .doubleChocolate: String(localized: "Reach Baker")
+        case .redVelvet: String(localized: "Reach Master Baker")
         }
     }
 }

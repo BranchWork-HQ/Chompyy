@@ -5,6 +5,7 @@
 // Every task must name its source, and the source is checked against the digest, so the model can't invent one
 // (the same rule as the history cold start). Nothing runs: the cards land in Suggested for you to approve.
 import { spawnSync } from 'node:child_process';
+import { inYourLanguage } from './language.js';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { addCard, type BoardData, type Card } from './board.js';
@@ -160,7 +161,7 @@ export async function suggestTasks(repo: string, runner: Runner, opts: { model: 
   const count = opts.count ?? 5;
   const digest = repoDigest(repo, { existing: opts.existing, issues: opts.issues ?? openIssues(repo) });
   const text = opts.approvals ? `${digest.text}\n\n${opts.approvals}` : digest.text;
-  const result = await runner.run({ prompt: suggestPrompt(text, count), cwd: opts.cwd, model: opts.model, tools: '', timeoutMs: 240_000 });
+  const result = await runner.run({ prompt: inYourLanguage(suggestPrompt(text, count)), cwd: opts.cwd, model: opts.model, tools: '', timeoutMs: 240_000 });
   if (result.timedOut) throw new Error('Suggesting tasks timed out. Try again.');
   if (result.exitCode !== 0) throw new Error(`claude exited with ${result.exitCode}: ${result.stderr.trim().slice(0, 300)}`);
   return validateTasks(parseJson(result.output), digest.sources, opts.existing, count);

@@ -2,6 +2,7 @@
 // taste.md and a few suggested cards. Nothing is added until you accept it. Every proposal must cite your
 // sessions, and the citations are checked against the digest, so the model can't invent evidence.
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { inYourLanguage } from './language.js';
 import { addCard, updateBoard, type BoardData, type Card } from './board.js';
 import { appendJsonl, homePath, readJson, writeJson } from './home.js';
 import { buildDigest, pickPrompts, type HistoryScan, type Session } from './history.js';
@@ -155,7 +156,7 @@ export async function runColdStart(
 ): Promise<ColdStart> {
   if (!scan.sessions.length) throw new Error('No Claude Code sessions found to learn from yet. Use Claude Code for a while, then try again.');
   const { text, included } = buildDigest(scan.sessions, opts.maxChars);
-  const result = await runner.run({ prompt: coldStartPrompt(text, opts.existing), cwd: opts.cwd, model: opts.model, tools: '', timeoutMs: 240_000 });
+  const result = await runner.run({ prompt: inYourLanguage(coldStartPrompt(text, opts.existing)), cwd: opts.cwd, model: opts.model, tools: '', timeoutMs: 240_000 });
   if (result.timedOut) throw new Error('Reading your history timed out. Try again.');
   if (result.exitCode !== 0) throw new Error(`claude exited with ${result.exitCode}: ${result.stderr.trim().slice(0, 300)}`);
   const { taste, cards: proposed, dropped } = validateProposals(parseJson(result.output), included);

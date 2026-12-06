@@ -91,19 +91,19 @@ struct NightcapRow: View {
 
     private var title: String {
         switch cap.phase {
-        case "offer": "Leave it to me tonight?"
-        case "armed": "Tonight at \(cap.bedtime): \(cards) run"
-        case "skipped": "Skipping tonight"
-        default: "Baking while you sleep"
+        case "offer": String(localized: "Leave it to me tonight?")
+        case "armed": String(localized: "Tonight at \(cap.bedtime): \(cards) run")
+        case "skipped": String(localized: "Skipping tonight")
+        default: String(localized: "Baking while you sleep")
         }
     }
 
     private var detail: String {
         switch cap.phase {
         case "offer": cap.quiet == true ? "\(cards) could run from \(cap.bedtime), when you're rarely on Claude." : "\(cards) could run while you sleep."
-        case "armed": "Sleep well. In review by morning."
-        case "skipped": "Back tomorrow at \(cap.bedtime)."
-        default: "Your approved cards are running."
+        case "armed": String(localized: "Sleep well. In review by morning.")
+        case "skipped": String(localized: "Back tomorrow at \(cap.bedtime).")
+        default: String(localized: "Your approved cards are running.")
         }
     }
 }
