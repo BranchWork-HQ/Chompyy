@@ -11,7 +11,7 @@ import type { Config } from './config.js';
 import { budgetGate } from './gate.js';
 import { appendJsonl, homePath, readJson, writeJson } from './home.js';
 import { keychainAsk, loadLiveState } from './livequota.js';
-import { windowView, type Snapshot } from './quota.js';
+import { loadSnapshot, windowView, type Snapshot } from './quota.js';
 import { loadSamples, pacing } from './pacing.js';
 import { changedFiles } from './review.js';
 import { loadColdStart } from './coldstart.js';
@@ -21,7 +21,7 @@ import { cachedWorkspaces, loadDream, type Workspace } from './dream.js';
 import { learning, type Learning } from './learning.js';
 import { describeSignal, loadStore, nextQuestion, readSignals, receipts, type Preference, type Signal } from './taste.js';
 import { agentInstalled, awayRunning, loadTriggerState } from './triggers.js';
-import { nightcap } from './nightcap.js';
+import { nextBedtime, nightcap, roomTonight, typicalCardPct } from './nightcap.js';
 import { punchcard } from './punchcard.js';
 import { loadLedger } from './usage.js';
 import { demonOffer } from './demon.js';
@@ -157,6 +157,21 @@ export function providersState(config: Pick<Config, 'codexQuota' | 'agentLimits'
 }
 
 export function nightcapNow(board: BoardData, config: Config, now: Date) {
+  const cap = nightcapPhase(board, config, now);
+  if (!cap || (cap.phase !== 'offer' && cap.phase !== 'armed')) return cap;
+  try {
+    // The 5-hour window as it will be at bedtime: what's left then, or a fresh 100% once it has reset.
+    const at = new Date(now.getTime() + nextBedtime(now, cap.bedtime, config.bedtimeWindowMin).inMin * 60_000);
+    const five = windowView(loadSnapshot()?.fiveHour, at);
+    const left = five.known ? five.leftPct : five.reason === 'stale' ? 100 : null;
+    const room = roomTonight(cap.cards, typicalCardPct(readRuns()), left, config.min5hLeftPct);
+    return room ? { ...cap, room } : cap;
+  } catch {
+    return cap;
+  }
+}
+
+function nightcapPhase(board: BoardData, config: Config, now: Date) {
   return nightcap({
     now,
     bedtime: config.bedtime,

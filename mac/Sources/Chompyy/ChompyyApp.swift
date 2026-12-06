@@ -369,7 +369,7 @@ struct MenuPanel: View {
                 AgentTokensTile(title: Store.shortName(a.displayName), today: a.today, week: a.week, month: a.month, quarter: a.quarter, model: a.models.first)
             } else if store.showingClaude {
                 if let cap = store.state?.nightcap {
-                    NightcapRow(cap: cap) { args in Task { await store.act("nightcap", args) } }
+                    NightcapRow(cap: cap, findMore: { openBoard() }) { args in Task { await store.act("nightcap", args) } }
                 }
                 if let demon = store.state?.demon, let offer = demon.offer {
                     DemonTile(offer: offer, auto: demon.auto, eat: { store.startAway(offer.duration) }) { on in

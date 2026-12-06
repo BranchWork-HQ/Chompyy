@@ -25,6 +25,7 @@ import { recipeOf } from './recipe.js';
 import { CappedText, ClaudeRunner, claudeAvailable } from './runner.js';
 import { branchOf, commitLeftovers, gitRoot, planWorkspace, prepareWorkspace } from './workspace.js';
 import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea, nightcapNow, providersState, recordCliLocation, tasteState } from './appstate.js';
+import { roomLine } from './nightcap.js';
 import { codexInstalled, refreshCodexQuota } from './codexquota.js';
 import { refreshAgents } from './agentusage.js';
 import { stampCard } from './stamps.js';
@@ -1154,7 +1155,9 @@ async function main(argv: string[]): Promise<void> {
       const line = { offer: `Leave it to me tonight? ${cap.cards} card(s) could run at ${cap.bedtime}: chompyy nightcap on ${cap.bedtime}`,
         armed: `Tonight at ${cap.bedtime}: ${cap.cards} card(s) run while you sleep. Skip: chompyy nightcap skip`,
         skipped: `Skipping tonight. Back on: chompyy nightcap unskip`, running: 'Running your cards. Sleep well.' }[cap.phase];
-      return console.log(`🌙 ${line}`);
+      console.log(`🌙 ${line}`);
+      if (cap.room) console.log(`   ${roomLine(cap.cards, cap.room)}`);
+      return;
     }
     case 'demon': {
       // Demon mode: run approved cards in the last hour of a window that would otherwise reset unused.

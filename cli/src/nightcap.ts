@@ -17,6 +17,34 @@ export interface Nightcap {
   cards: number;
   /** The trigger key for tonight's bedtime ("bedtime:2026-12-05"): Skip tonight marks it as already run. */
   key: string;
+  /** About how much of the 5-hour window tonight's cards use, and how many more would fit (roomTonight). */
+  room?: Room;
+}
+
+export interface Room {
+  /** % of the 5-hour window tonight's cards use, at a typical card's cost. */
+  usesPct: number;
+  /** Cards that would still fit above the gate's minimum. */
+  more: number;
+}
+
+/**
+ * Room left tonight. The Dec 5 night ran 7 cards on about 15% of the window and 60% reset unused: this says so
+ * before bed, while you can still approve more. `perCardPct` is a typical card's share (typicalCardPct),
+ * `leftPct` what the window has at bedtime (100 when it will have reset). The budget gate still decides each card.
+ */
+export function roomTonight(cards: number, perCardPct: number | null, leftPct: number | null, minLeftPct: number): Room | null {
+  if (perCardPct === null || leftPct === null || perCardPct <= 0) return null;
+  const spare = leftPct - minLeftPct - cards * perCardPct;
+  return { usesPct: Math.max(1, Math.round(cards * perCardPct)), more: Math.max(0, Math.floor(spare / perCardPct)) };
+}
+
+/** A typical card's share of the 5-hour window: the median of the last 30 measured runs, once there are 3. */
+export function typicalCardPct(runs: { fiveHourPct: number | null; status: string }[]): number | null {
+  const known = runs.filter((r) => r.fiveHourPct !== null && r.status !== 'error').slice(-30).map((r) => r.fiveHourPct!).sort((a, b) => a - b);
+  if (known.length < 3) return null;
+  const mid = Math.floor(known.length / 2);
+  return known.length % 2 ? known[mid]! : (known[mid - 1]! + known[mid]!) / 2;
 }
 
 /** The nightcap goes on this long before bedtime. */
@@ -93,4 +121,10 @@ export function nightcap(i: NightcapInput): Nightcap | null {
   const quiet = i.quietFrom?.() ?? null;
   const bedtime = offeredBedtime(i.now, quiet);
   return { phase: 'offer', bedtime, cards: i.approved, key, ...(quiet !== null && bedtime === `${pad(quiet)}:00` ? { quiet: true } : {}) };
+}
+
+/** "7 cards use about 28% of the 5-hour window. Room for about 9 more: approve some in Suggested." */
+export function roomLine(cards: number, room: Room): string {
+  const uses = `${cards} card${cards === 1 ? '' : 's'} use${cards === 1 ? 's' : ''} about ${room.usesPct}% of the 5-hour window.`;
+  return room.more > 0 ? `${uses} Room for about ${room.more} more: approve some in Suggested.` : `${uses} That fills tonight.`;
 }
