@@ -18,6 +18,8 @@ export interface Workspace {
   setup?: DepsStep[];
   /** The repo's shared .git folder. Read-only to the agent; Chompyy commits for it. */
   gitDir?: string;
+  /** When an old copy was picked back up: what bringing it up to date did, or why it was left alone. */
+  caughtUp?: string;
 }
 
 function git(cwd: string, args: string[]): string {
@@ -104,8 +106,13 @@ export function prepareWorkspace(card: Card, opts: { fetch?: boolean } = {}): Wo
   const root = gitRoot(card.cwd)!;
   const branch = plan.branch!;
   const gitDir = git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
-  // A rerun keeps working in the same worktree, from the same base as before.
-  if (existsSync(plan.dir)) return { ...plan, gitDir, ...(card.run?.base ? { base: card.run.base } : {}) };
+  // A rerun keeps working in the same worktree. It may be days old (a card that waited on your answer), so it
+  // first catches up with the latest main when that merges cleanly (#49 resumed on a 4-day-old start, Dec 5).
+  if (existsSync(plan.dir)) {
+    const caught = catchUp(root, plan.dir, gitDir, card, opts.fetch ?? true);
+    const base = caught.base ?? card.run?.base;
+    return { ...plan, gitDir, ...(base ? { base } : {}), caughtUp: caught.note };
+  }
   // Same code as prompting Claude directly: a new card starts from the latest main (fetched), not from whatever
   // this folder has checked out. On a rerun after the folder was removed, it reuses its branch.
   const base = latestMain(root, opts.fetch ?? true);
@@ -115,6 +122,26 @@ export function prepareWorkspace(card: Card, opts: { fetch?: boolean } = {}): Wo
   const repoKey = `${basename(root)}-${createHash('sha256').update(root).digest('hex').slice(0, 8)}`;
   const setup = setupDependencies(root, plan.dir, repoKey, { env: { npm_config_cache: homePath('cache', 'tools', 'npm') } });
   return { ...plan, gitDir, base: { ref: base.ref, commit: base.commit, branch: local === 'HEAD' ? '' : local }, setup };
+}
+
+/**
+ * Merge the latest main into an existing copy, so a resumed card works on today's code. Only when the copy has no
+ * uncommitted work and the merge is clean; otherwise the copy stays as it was (Keep's refresh handles clashes later).
+ */
+function catchUp(root: string, dir: string, gitDir: string, card: Card, fetch: boolean): { base?: Workspace['base']; note: string } {
+  restoreGitLink(dir, gitDir); // never run git through a link the agent could have changed (#24)
+  if (uncommittedWork(dir).length) return { note: 'left as it was: it has uncommitted work' };
+  const latest = latestMain(root, fetch);
+  const branch = latest.ref.replace(/^origin\//, '');
+  const base = { ref: latest.ref, commit: latest.commit, branch: branch === 'HEAD' ? '' : branch };
+  const short = latest.commit.slice(0, 7);
+  if (tryGit(dir, ['merge-base', '--is-ancestor', latest.commit, 'HEAD']) !== null) return { base, note: `already has ${branch} @ ${short}` };
+  const ident = ['-c', 'user.name=Chompyy', '-c', 'user.email=chompyy@localhost'];
+  if (tryGit(dir, [...ident, 'merge', '--no-edit', '-m', `Bring Chompyy card #${card.id} up to date with ${branch}`, latest.commit]) !== null) {
+    return { base, note: `brought up to date with ${branch} @ ${short}` };
+  }
+  tryGit(dir, ['merge', '--abort']);
+  return { note: `left on its old start: the latest ${branch} clashes with it` };
 }
 
 /** Files a run may leave that never belong in the user's repo. */
