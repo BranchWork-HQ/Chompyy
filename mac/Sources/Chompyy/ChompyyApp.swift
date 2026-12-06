@@ -203,6 +203,11 @@ struct ChompyyApp: App {
         }
         .defaultSize(width: 880, height: 820)
 
+        Window("Settings", id: "settings") {
+            SettingsWindow().environmentObject(store)
+        }
+        .windowResizability(.contentSize)
+
         Window("Your baker rank", id: "ranks") {
             RanksView().environmentObject(store)
         }
@@ -212,7 +217,7 @@ struct ChompyyApp: App {
 }
 
 /// The cookie in the menu bar, with the 5-hour window's percent left beside it (like a battery).
-/// With CHOMPYY_OPEN_BOARD=1 the board opens at launch (for testing).
+/// With CHOMPYY_OPEN_BOARD=1 the board opens at launch, and CHOMPYY_OPEN_WINDOW=<id> any window (for testing).
 struct MenuBarIcon: View {
     let left: Double?
     let today: UsageData.Tally?
@@ -239,6 +244,11 @@ struct MenuBarIcon: View {
                 openWindow(id: "board")
                 NSApp.activate(ignoringOtherApps: true)
             }
+            // For testing a window without clicking: CHOMPYY_OPEN_WINDOW=settings.
+            if let id = ProcessInfo.processInfo.environment["CHOMPYY_OPEN_WINDOW"] {
+                openWindow(id: id)
+                NSApp.activate(ignoringOtherApps: true)
+            }
         }
     }
 }
@@ -256,9 +266,7 @@ extension MenuBarIcon {
 /// The popover from the menu bar: the cookie, what needs you, and two buttons.
 struct MenuPanel: View {
     @EnvironmentObject var store: Store
-    @AppStorage("menuBarShows") private var menuBarShows = "left"
     @AppStorage("cookieFlavor") private var cookieFlavor = CookieFlavor.classic.rawValue
-    @State private var loginItem = LoginItem.isOn
     @State private var flavorHop = false
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
@@ -416,20 +424,12 @@ struct MenuPanel: View {
                 AwayMenu()
                 Menu {
                     Button("Refresh now") { Task { await store.refresh(forceQuota: true); await store.loadUsage(force: true) } }
-                    Toggle("Open Chompyy at login", isOn: Binding(get: { loginItem }, set: { on in
-                        if let message = LoginItem.set(on) { store.show(message) }
-                        loginItem = LoginItem.isOn
-                    }))
-                    Picker("Menu bar shows", selection: $menuBarShows) {
-                        Text("% of the window left").tag("left")
-                        Text("Today's tokens").tag("tokens")
-                        Text("Today's API value").tag("value")
-                    }
                     Picker("Cookie flavor", selection: $cookieFlavor) {
                         ForEach(CookieFlavor.allCases.filter(FlavorLocker.has)) { Text($0.label).tag($0.rawValue) }
                     }
                     Button("Ranks and flavors…") { openRanks() }
                     Divider()
+                    Button("Settings…") { open("settings") }
                     Button("Quit Chompyy") { NSApp.terminate(nil) }
                 } label: { Image(systemName: "ellipsis.circle") }
                 .menuStyle(.borderlessButton)

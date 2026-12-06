@@ -26,6 +26,7 @@ import { CappedText, ClaudeRunner, claudeAvailable } from './runner.js';
 import { branchOf, commitLeftovers, gitRoot, planWorkspace, prepareWorkspace } from './workspace.js';
 import { answerCard, appState, cardView, currentBranch, editBlueprint, editIdea, nightcapNow, providersState, recordCliLocation, tasteState } from './appstate.js';
 import { roomLine } from './nightcap.js';
+import { changeSetting, settingsText, settingsView } from './settings.js';
 import { codexInstalled, refreshCodexQuota } from './codexquota.js';
 import { refreshAgents } from './agentusage.js';
 import { stampCard } from './stamps.js';
@@ -164,6 +165,7 @@ Triggers (start away runs on their own; the budget gate still decides every card
   chompyy demon [on|off]        eat what's left of a window before it resets: run approved cards (on = every window)
   chompyy receipt [--json]      your week as a bake-sale receipt: cards baked, kept, burnt, tokens; safe to share
   chompyy bedtime <23:30|off>   run approved cards at bedtime (with the window that is left)
+  chompyy settings [<key> <value>] [--json]   language, bedtime, overnight model, how much of the window to keep free
   chompyy last-hour <on|off>    run approved cards in the last hour before a 5-hour reset
   chompyy missed-reset <on|off> run approved cards on the first tick after a reset nothing used (default off)
   chompyy tick                  check the triggers once (what the LaunchAgent runs)
@@ -1186,6 +1188,12 @@ async function main(argv: string[]): Promise<void> {
         : 'Nothing to eat right now: Chompyy offers in the last 90 minutes when 20% or more would go unused and a card is approved.');
       console.log(`Every window: ${auto ? 'on' : 'off (chompyy demon on)'}`);
       return;
+    }
+    case 'settings': {
+      if (args[0]) return console.log(changeSetting(args[0], args[1]));
+      const view = settingsView(loadConfig());
+      if (values.json) return json(view);
+      return console.log(settingsText(view));
     }
     case 'bedtime': {
       const v = need(args[0], 'chompyy bedtime <23:30|off>');
