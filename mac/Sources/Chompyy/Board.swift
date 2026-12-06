@@ -18,13 +18,14 @@ struct BoardView: View {
     @State private var showFeedback = false
     @State private var showColdStart = false
     @State private var showUsage = false
+    @State private var showRanks = false
     @State private var compact = false
     /// Below this window width the board goes compact (BoardCompactKey).
     static let compactBelow: CGFloat = 1360
 
     var body: some View {
         HStack(spacing: 0) {
-            BoardSidebar(showFeedback: $showFeedback, showColdStart: $showColdStart, showUsage: $showUsage)
+            BoardSidebar(showFeedback: $showFeedback, showColdStart: $showColdStart, showUsage: $showUsage, showRanks: $showRanks)
             Divider()
             boardBody
         }
@@ -35,16 +36,19 @@ struct BoardView: View {
         .dismissOnOutsideClick(isPresented: $showFeedback, width: 680, height: 680) { FeedbackView().environmentObject(store) }
         .dismissOnOutsideClick(isPresented: $showColdStart, width: 720, height: 700) { ColdStartView().environmentObject(store) }
         .dismissOnOutsideClick(isPresented: $showUsage, width: 1100, height: 760) { UsageWindow(popup: true).environmentObject(store) }
+        .dismissOnOutsideClick(isPresented: $showRanks, width: 600, height: 820) { RanksView(popup: true).environmentObject(store) }
         // The sidebar stays clickable over a pop-up, so opening one closes the others: one panel at a time.
         .onChange(of: showFeedback) { _, on in if on { only(feedback: true) } }
         .onChange(of: showColdStart) { _, on in if on { only(coldStart: true) } }
         .onChange(of: showUsage) { _, on in if on { only(usage: true) } }
+        .onChange(of: showRanks) { _, on in if on { only(ranks: true) } }
         .onChange(of: store.selectedCardID) { _, id in if id != nil { only() } }
         .onAppear {
             // For testing: open a sheet straight away.
             if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_COLDSTART"] != nil { showColdStart = true }
             if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_FEEDBACK"] != nil { showFeedback = true }
             if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_USAGE"] != nil { showUsage = true }
+            if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_RANKS"] != nil { showRanks = true }
             if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_SAVINGS"] != nil { openWindow(id: "savings") }
         }
         .frame(minWidth: 1000, minHeight: 560)
@@ -83,11 +87,12 @@ struct BoardView: View {
     }
 
     /// Keep the named pop-up open and close the rest, the open card included.
-    private func only(feedback: Bool = false, coldStart: Bool = false, usage: Bool = false) {
+    private func only(feedback: Bool = false, coldStart: Bool = false, usage: Bool = false, ranks: Bool = false) {
         if !feedback { showFeedback = false }
         if !coldStart { showColdStart = false }
         if !usage { showUsage = false }
-        if feedback || coldStart || usage { store.selectedCardID = nil }
+        if !ranks { showRanks = false }
+        if feedback || coldStart || usage || ranks { store.selectedCardID = nil }
     }
 }
 
@@ -610,6 +615,7 @@ struct BoardSidebar: View {
     @Binding var showFeedback: Bool
     @Binding var showColdStart: Bool
     @Binding var showUsage: Bool
+    @Binding var showRanks: Bool
     @State private var parking = false
     @State private var showShare = false
     @State private var sharePicked: SharePicker.Picture?
@@ -646,7 +652,7 @@ struct BoardSidebar: View {
             group("You") {
                 item("Heard from you", "bubble.left.and.text.bubble.right", badge: store.state?.taste?.waiting.count ?? 0,
                      help: "What Chompyy heard from you, and what it learned") { showFeedback = true }
-                item("Your rank", "medal", help: "Your baker rank and the cookie flavors you've earned") { openWindow(id: "ranks") }
+                item("Your rank", "medal", help: "Your baker rank and the cookie flavors you've earned") { showRanks = true }
             }
             // Pictures to share, each with Copy picture: counts, tokens and dollars, never project or card names.
             group("Share") {

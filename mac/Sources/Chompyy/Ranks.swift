@@ -229,9 +229,33 @@ struct RankCrest: View {
 /// The ranks window: your crest, the ladder, and the flavors you've earned and how to earn the rest.
 struct RanksView: View {
     @EnvironmentObject var store: Store
+    /// In the board's pop-up: a title row with Done on top, and no minimum size (the panel sets it).
+    var popup = false
     var body: some View {
-        RanksPage(stats: store.bakerStats)
-            .task { await store.refresh() }
+        Group {
+            if popup { RanksPopup(stats: store.bakerStats) } else { RanksPage(stats: store.bakerStats) }
+        }
+        .task { await store.refresh() }
+    }
+}
+
+/// The ranks page as the board's pop-up: "Your baker rank" and Done, then the page scrolling under it.
+struct RanksPopup: View {
+    let stats: BakerStats
+    var showIntro: Bool? = nil
+    @Environment(\.closePopup) private var closePopup
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Your baker rank").font(.title3.weight(.semibold))
+                Spacer()
+                Button("Done") { closePopup() }
+            }
+            .padding(.horizontal, 20).padding(.vertical, 10)
+            Divider()
+            RanksPage(stats: stats, showIntro: showIntro, minSize: false)
+        }
     }
 }
 
@@ -243,12 +267,14 @@ struct RanksPage: View {
     var showIntro: Bool? = nil
     /// Snapshots draw without the scroll view (ImageRenderer leaves it blank).
     var scrolls = true
+    /// The window needs a minimum size; a pop-up gets its size from the panel and scrolls instead.
+    var minSize = true
 
     var body: some View {
         Group {
             if scrolls { ScrollView { content } } else { content }
         }
-        .frame(minWidth: 560, minHeight: 640)
+        .frame(minWidth: minSize ? 560 : nil, minHeight: minSize ? 640 : nil)
         .background(Brand.boardBackground)
         .overlay { if showIntro ?? !introSeen { intro } }
         .onAppear {
@@ -397,4 +423,31 @@ func renderRanksSheet(to path: String) {
     if let tiff = renderer.nsImage?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
         try? png.write(to: URL(fileURLWithPath: path))
     }
+}
+
+/// `CHOMPYY_RENDER_RANKS_POPUP=/path/popup.png Chompyy`: draws the "Your rank" pop-up as it sits over the board
+/// (600 × 820, the same panel look), dark then light, and quits. Drawn through a real window so the scroll view shows.
+@MainActor
+func renderRanksPopup(to path: String) {
+    let stats = BakerStats(saved: 648_019, kept: 3, coldThisWeek: 11, coldLastWeek: 13)
+    func panel(_ scheme: ColorScheme) -> some View {
+        RanksPopup(stats: stats, showIntro: false)
+            .frame(width: 600, height: 820)
+            .padding(.top, 8)
+            .background(Brand.boardBackground)
+            .overlay(alignment: .top) { Awning(height: 9) }
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .padding(32)
+            .background(Color.black.opacity(0.35))
+            .environment(\.colorScheme, scheme)
+    }
+    let host = NSHostingView(rootView: HStack(spacing: 0) { panel(.dark); panel(.light) })
+    host.frame = NSRect(x: 0, y: 0, width: 2 * 664, height: 892)
+    let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+    window.contentView = host
+    host.layoutSubtreeIfNeeded()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+    guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+    host.cacheDisplay(in: host.bounds, to: rep)
+    if let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: URL(fileURLWithPath: path)) }
 }

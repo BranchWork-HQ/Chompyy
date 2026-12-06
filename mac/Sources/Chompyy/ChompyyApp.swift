@@ -153,6 +153,10 @@ struct ChompyyApp: App {
             renderJarSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_RANKS_POPUP"] {
+            renderRanksPopup(to: path)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_RANKS"] {
             renderRanksSheet(to: path)
             exit(0)
