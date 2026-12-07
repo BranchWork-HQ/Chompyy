@@ -143,17 +143,17 @@ enum CookieFlavor: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .classic: String(localized: "Classic chocolate chip")
-        case .mint: String(localized: "Mint chocolate")
-        case .doubleChocolate: String(localized: "Double chocolate")
-        case .matcha: String(localized: "Matcha white chocolate")
-        case .redVelvet: String(localized: "Red velvet")
-        case .strawberry: String(localized: "Strawberry")
-        case .oatmeal: String(localized: "Oatmeal raisin")
-        case .whiteMacadamia: String(localized: "White chocolate macadamia")
-        case .lemon: String(localized: "Lemon chocolate chip")
-        case .cookiesAndCream: String(localized: "Cookies and cream")
-        case .blueberry: String(localized: "Blueberry white chocolate")
+        case .classic: String(localized: "Classic chocolate chip", bundle: .picked)
+        case .mint: String(localized: "Mint chocolate", bundle: .picked)
+        case .doubleChocolate: String(localized: "Double chocolate", bundle: .picked)
+        case .matcha: String(localized: "Matcha white chocolate", bundle: .picked)
+        case .redVelvet: String(localized: "Red velvet", bundle: .picked)
+        case .strawberry: String(localized: "Strawberry", bundle: .picked)
+        case .oatmeal: String(localized: "Oatmeal raisin", bundle: .picked)
+        case .whiteMacadamia: String(localized: "White chocolate macadamia", bundle: .picked)
+        case .lemon: String(localized: "Lemon chocolate chip", bundle: .picked)
+        case .cookiesAndCream: String(localized: "Cookies and cream", bundle: .picked)
+        case .blueberry: String(localized: "Blueberry white chocolate", bundle: .picked)
         }
     }
     private static func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
