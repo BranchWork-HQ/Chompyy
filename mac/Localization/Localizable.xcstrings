@@ -1059,6 +1059,16 @@
         }
       }
     },
+    "Back": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回"
+          }
+        }
+      }
+    },
     "Back tomorrow at %@.": {
       "localizations": {
         "zh-Hant": {
