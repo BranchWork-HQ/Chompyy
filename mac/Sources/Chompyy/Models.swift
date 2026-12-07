@@ -329,6 +329,8 @@ struct Card: Decodable, Identifiable, Hashable {
     let id: String
     let title: String
     let idea: String
+    /// The picture you attached when parking it (a png or jpg in the card's folder).
+    let image: String?
     let cwd: String
     /// The branch your folder is on now, which Keep merges into (cards waiting for review only).
     let folderBranch: String?

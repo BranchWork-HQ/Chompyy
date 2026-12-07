@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
 
 /// A narrow board window (under `BoardView.compactBelow`): the sidebar shows icons only, Done folds to its strip and
 /// the columns share what's left, so every column stays on screen instead of scrolling off the sides.
@@ -771,6 +772,8 @@ struct ParkIdeaPopover: View {
     // stopped passing on keystrokes partway through a sentence, so Park it saved "wonder if the usage tab can"
     // while the box showed the whole idea (Dec 5). The draft is copied to @AppStorage on every change.
     @State private var idea = ""
+    // The picture to attach, kept with the draft so the file panel closing the popover can't lose it.
+    @AppStorage("parkImage") private var imagePath = ""
     @AppStorage("lastProject") private var project = ""
     @State private var projects: [Project] = []
     @FocusState private var ideaFocused: Bool
@@ -785,6 +788,7 @@ struct ParkIdeaPopover: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             ideaBox
+            imageRow
             HStack(spacing: 8) {
                 Text("Project").font(.caption.weight(.semibold))
                 Menu {
@@ -811,14 +815,18 @@ struct ParkIdeaPopover: View {
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
                 Spacer()
-                Button("Cancel") { idea = ""; savedDraft = ""; open = false }
+                Button("Cancel") { idea = ""; savedDraft = ""; imagePath = ""; open = false }
                     .keyboardShortcut(.cancelAction)
                 Button("Park it") {
                     let text = idea
+                    let picture = imagePath
                     open = false
                     Task {
                         // Keep the draft if parking failed, or if a new one was typed meanwhile.
-                        if await store.act("later", ["later", text], cwd: project), savedDraft == text { savedDraft = ""; idea = "" }
+                        let args = ["later", text] + (picture.isEmpty ? [] : ["--image", picture])
+                        guard await store.act("later", args, cwd: project) else { return }
+                        if imagePath == picture { imagePath = "" }
+                        if savedDraft == text { savedDraft = ""; idea = "" }
                     }
                 }
                 // ⌘↩, not plain Return: Return mid-sentence parked "wonder if the", "after" and "i don'"
@@ -832,6 +840,7 @@ struct ParkIdeaPopover: View {
         .onAppear {
             idea = savedDraft
             draftKept = !savedDraft.isEmpty
+            if !imagePath.isEmpty && !FileManager.default.fileExists(atPath: imagePath) { imagePath = "" }
             ideaFocused = true
             if draftKept { moveCursorToEnd() }
         }
@@ -869,6 +878,25 @@ struct ParkIdeaPopover: View {
             .padding(6)
             .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
+    }
+
+    /// "Add picture", or the picked picture's thumbnail with a way to take it off.
+    @ViewBuilder private var imageRow: some View {
+        if imagePath.isEmpty {
+            Button { chooseImage() } label: { Label("Add picture…", systemImage: "photo") }
+        } else {
+            HStack(alignment: .top, spacing: 8) {
+                ImageThumbnail(path: imagePath, maxWidth: 160, maxHeight: 100)
+                Button("Remove picture") { imagePath = "" }
+                Spacer()
+            }
+        }
+    }
+
+    private func chooseImage() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.png, .jpeg]
+        if panel.runModal() == .OK, let url = panel.url { imagePath = url.path }
     }
 
     static let minIdeaLines = 3

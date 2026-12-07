@@ -1,6 +1,24 @@
 import AppKit
 import SwiftUI
 
+/// A small look at a picture file, never wider or taller than the limits. Nothing if the file can't be read.
+struct ImageThumbnail: View {
+    let path: String
+    let maxWidth: CGFloat
+    let maxHeight: CGFloat
+
+    var body: some View {
+        if let image = NSImage(contentsOfFile: path) {
+            Image(nsImage: image)
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: maxWidth, maxHeight: maxHeight, alignment: .leading)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .accessibilityLabel("Attached picture")
+        }
+    }
+}
+
 /// One card: the picture first (blueprint map), then the details, then the one thing to do.
 struct CardDetail: View {
     @State private var allowed: Set<String> = []
@@ -73,6 +91,7 @@ struct CardDetail: View {
             if card.idea != card.title {
                 Text(card.idea).foregroundStyle(.secondary).textSelection(.enabled)
             }
+            if let path = card.image { ImageThumbnail(path: path, maxWidth: 320, maxHeight: 200) }
             if let why = card.why {
                 Label("Suggested because: \(why)", systemImage: "clock.arrow.circlepath")
                     .font(.callout).foregroundStyle(Brand.doughEdge)

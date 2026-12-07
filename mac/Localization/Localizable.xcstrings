@@ -779,6 +779,16 @@
         }
       }
     },
+    "Add picture…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入圖片…"
+          }
+        }
+      }
+    },
     "Advice · a habit": {
       "localizations": {
         "zh-Hant": {
@@ -965,6 +975,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "請 Chompyy 重新起草藍圖"
+          }
+        }
+      }
+    },
+    "Attached picture": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附加的圖片"
           }
         }
       }
@@ -4019,6 +4039,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "從看板移除（保留在封存中）"
+          }
+        }
+      }
+    },
+    "Remove picture": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除圖片"
           }
         }
       }

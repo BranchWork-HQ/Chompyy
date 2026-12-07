@@ -1,6 +1,6 @@
 // The board (spec §5.3): cards in columns, stored in ~/.chompyy/board.json.
 import type { Advice } from './advice.js';
-import { mkdirSync } from 'node:fs';
+import { closeSync, copyFileSync, mkdirSync, openSync, readSync, statSync } from 'node:fs';
 import { formatTokens, type RunTokens } from './tokens.js';
 import { join } from 'node:path';
 import { appendJsonl, chompyyHome, homePath, readJson, writeJson } from './home.js';
@@ -128,6 +128,8 @@ export interface Card {
   id: string;
   title: string;
   idea: string;
+  /** A picture you attached: the path of its copy in the card's folder. Only stored and shown. */
+  image?: string;
   cwd: string;
   /** The branch or workspace the card belongs to (the git branch it was created on); missing = `unsorted`. */
   workspace?: string;
@@ -256,6 +258,37 @@ export function addCard(board: BoardData, idea: string, cwd: string, now: Date, 
   };
   board.cards.push(card);
   return card;
+}
+
+/** The first bytes of the two kinds of picture a card takes. */
+const IMAGE_SIGNATURES = { png: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], jpg: [0xff, 0xd8, 0xff] };
+
+/** "png" or "jpg" for a file that really is one (by name and by its first bytes); throws for anything else. */
+export function imageKind(path: string): keyof typeof IMAGE_SIGNATURES {
+  if (!statSync(path, { throwIfNoEntry: false })?.isFile()) {
+    throw new Error(`Pick a picture that exists: no file at ${path}. Nothing was parked.`);
+  }
+  const wrong = `Pick a png or jpg picture: ${path} isn't one. Nothing was parked.`;
+  const ext = /\.(png|jpe?g)$/i.exec(path)?.[1]?.toLowerCase();
+  if (!ext) throw new Error(wrong);
+  const kind = ext === 'png' ? 'png' : 'jpg';
+  const head = Buffer.alloc(8);
+  const file = openSync(path, 'r');
+  try {
+    readSync(file, head, 0, head.length, 0);
+  } finally {
+    closeSync(file);
+  }
+  if (!IMAGE_SIGNATURES[kind].every((byte, i) => head[i] === byte)) throw new Error(wrong);
+  return kind;
+}
+
+/** Copy a picture into the card's folder and note it on the card, so moving the original loses nothing. */
+export function attachImage(card: Card, path: string): void {
+  const kind = imageKind(path);
+  const copy = join(ensureCardDir(card), `image.${kind}`);
+  copyFileSync(path, copy);
+  card.image = copy;
 }
 
 export function getCard(board: BoardData, id: string): Card {
@@ -507,6 +540,7 @@ export function formatCard(c: Card): string {
     `column: ${c.column} · workspace: ${workspaceOf(c)} · cwd: ${shortPath(c.cwd)} · created ${c.createdAt}`,
   ];
   if (c.idea !== c.title) lines.push('', c.idea);
+  if (c.image) lines.push('', `picture: ${shortPath(c.image)}`);
   lines.push('', c.blueprint ?? (c.blueprintError ? `(blueprint failed: ${c.blueprintError})` : c.blueprintWaiting ? `(no blueprint yet: ${c.blueprintWaiting})` : '(no blueprint yet)'));
   if (c.cycles?.length) {
     lines.push('', `cycle ${cycleOf(c)}: continues ${c.cycles.length} earlier cycle${c.cycles.length === 1 ? '' : 's'}`);
