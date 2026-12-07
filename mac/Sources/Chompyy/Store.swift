@@ -13,6 +13,8 @@ final class Store: ObservableObject {
     @Published var selectedCardID: String?
     /// The sidebar's "Suggest tasks" popover, also opened from the menu panel's weekly forecast.
     @Published var showSuggest = false
+    /// The Settings pop-up over the board. Here so ⌘, and a language restart can open it.
+    @Published var showSettings = false
     /// Tokens and API value from the usage ledger; loaded when a usage view shows (and kept fresh for the menu bar).
     @Published var usage: UsageData?
     private var usageLoadedAt: Date?

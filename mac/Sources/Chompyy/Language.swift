@@ -19,7 +19,7 @@ enum AppLanguage {
         UserDefaults.standard.set([picked ?? "en"], forKey: "AppleLanguages")
     }
 
-    /// Quit and open again in the picked language, back on the Settings window.
+    /// Quit and open again in the picked language, back on Settings (over the board).
     static func restart() {
         apply()
         let p = Process()

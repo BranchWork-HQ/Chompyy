@@ -33,16 +33,18 @@ struct BoardView: View {
         .onGeometryChange(for: Bool.self) { $0.size.width < Self.compactBelow } action: { compact = $0 }
         .environment(\.boardCompact, compact)
         .overlay { CardOverlay() }
-        .overlay(alignment: .bottom) { Toast() }
         .dismissOnOutsideClick(isPresented: $showFeedback, width: 680, height: 680) { FeedbackView().environmentObject(store) }
         .dismissOnOutsideClick(isPresented: $showColdStart, width: 720, height: 700) { ColdStartView().environmentObject(store) }
         .dismissOnOutsideClick(isPresented: $showUsage, width: 1100, height: 760) { UsageWindow(popup: true).environmentObject(store) }
         .dismissOnOutsideClick(isPresented: $showRanks, width: 600, height: 820) { RanksView(popup: true).environmentObject(store) }
+        .dismissOnOutsideClick(isPresented: $store.showSettings, width: 460, height: 500) { SettingsView().environmentObject(store) }
+        .overlay(alignment: .bottom) { Toast() } // above the pop-ups, so what a setting changed is readable
         // The sidebar stays clickable over a pop-up, so opening one closes the others: one panel at a time.
         .onChange(of: showFeedback) { _, on in if on { only(feedback: true) } }
         .onChange(of: showColdStart) { _, on in if on { only(coldStart: true) } }
         .onChange(of: showUsage) { _, on in if on { only(usage: true) } }
         .onChange(of: showRanks) { _, on in if on { only(ranks: true) } }
+        .onChange(of: store.showSettings) { _, on in if on { only(settings: true) } }
         .onChange(of: store.selectedCardID) { _, id in if id != nil { only() } }
         .onAppear {
             // For testing: open a sheet straight away.
@@ -52,6 +54,7 @@ struct BoardView: View {
             if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_RANKS"] != nil { showRanks = true }
             if ProcessInfo.processInfo.environment["CHOMPYY_OPEN_SAVINGS"] != nil { openWindow(id: "savings") }
         }
+        .onDisappear { store.showSettings = false }
         .frame(minWidth: 1000, minHeight: 560)
     }
 
@@ -88,12 +91,13 @@ struct BoardView: View {
     }
 
     /// Keep the named pop-up open and close the rest, the open card included.
-    private func only(feedback: Bool = false, coldStart: Bool = false, usage: Bool = false, ranks: Bool = false) {
+    private func only(feedback: Bool = false, coldStart: Bool = false, usage: Bool = false, ranks: Bool = false, settings: Bool = false) {
         if !feedback { showFeedback = false }
         if !coldStart { showColdStart = false }
         if !usage { showUsage = false }
         if !ranks { showRanks = false }
-        if feedback || coldStart || usage || ranks { store.selectedCardID = nil }
+        if !settings { store.showSettings = false }
+        if feedback || coldStart || usage || ranks || settings { store.selectedCardID = nil }
     }
 }
 
@@ -689,7 +693,7 @@ struct BoardSidebar: View {
                 AwayMenu().menuStyle(.borderlessButton).labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon)).fixedSize()
             }
             Spacer()
-            item("Settings", "gearshape", help: "Language, bedtime, overnight model") { openWindow(id: "settings") }
+            item("Settings", "gearshape", help: "Language, bedtime, overnight model") { store.showSettings = true }
             item("Refresh", "arrow.clockwise", busy: store.busy.contains("refresh"), help: "Refresh the board and read live quota now") {
                 Task { await store.refresh(forceQuota: true) }
             }

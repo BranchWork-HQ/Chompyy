@@ -201,6 +201,16 @@ struct ChompyyApp: App {
         }
         .defaultSize(width: 1440, height: 800)
         .windowResizability(.contentMinSize) // never smaller than the board can show
+        .commands {
+            // ⌘, like every Mac app, while a Chompyy window is in front: Settings pops up over the board.
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") {
+                    store.showSettings = true
+                    AppDelegate.openBoard?()
+                }
+                .keyboardShortcut(",")
+            }
+        }
 
         Window("Usage", id: "usage") {
             UsageWindow().environmentObject(store)
@@ -211,12 +221,6 @@ struct ChompyyApp: App {
             SavingsWindow().environmentObject(store)
         }
         .defaultSize(width: 880, height: 820)
-
-        Window("Settings", id: "settings") {
-            SettingsWindow().environmentObject(store)
-        }
-        .windowResizability(.contentSize)
-        .keyboardShortcut(",") // ⌘, like every Mac app, while a Chompyy window is in front
 
         Window("Your baker rank", id: "ranks") {
             RanksView().environmentObject(store)
@@ -259,7 +263,9 @@ struct MenuBarIcon: View {
             let args = CommandLine.arguments
             let asked = args.firstIndex(of: "--open-window").flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil }
             if let id = asked ?? ProcessInfo.processInfo.environment["CHOMPYY_OPEN_WINDOW"] {
-                openWindow(id: id)
+                // Settings isn't a window: it pops up over the board.
+                if id == "settings" { store.showSettings = true }
+                openWindow(id: id == "settings" ? "board" : id)
                 NSApp.activate(ignoringOtherApps: true)
             }
         }
@@ -276,11 +282,12 @@ extension MenuBarIcon {
     }
 }
 
-/// The popover from the menu bar: the cookie, what needs you, and two buttons.
+/// The popover from the menu bar: the cookie, what needs you, and two buttons. The gear swaps it for Settings.
 struct MenuPanel: View {
     @EnvironmentObject var store: Store
     @AppStorage("cookieFlavor") private var cookieFlavor = CookieFlavor.classic.rawValue
     @State private var flavorHop = false
+    @State private var showingSettings = false
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
 
@@ -295,6 +302,19 @@ struct MenuPanel: View {
     }
 
     var body: some View {
+        Group {
+            if showingSettings {
+                SettingsView(back: { showingSettings = false }).frame(height: 470)
+            } else {
+                panel
+            }
+        }
+        .frame(width: 340)
+        .overlay(alignment: .bottom) { Toast() }
+        .onDisappear { showingSettings = false } // the next open starts on the panel
+    }
+
+    private var panel: some View {
         VStack(alignment: .leading, spacing: 12) {
             LanguageOffer()
             if store.agentTabs.count > 1 {
@@ -436,7 +456,7 @@ struct MenuPanel: View {
                     .buttonStyle(.borderedProminent).tint(Brand.chocolate)
                 Spacer()
                 AwayMenu()
-                Button { open("settings") } label: { Image(systemName: "gearshape") }
+                Button { showingSettings = true } label: { Image(systemName: "gearshape") }
                     .buttonStyle(.borderless)
                     .help("Settings: language, bedtime, model")
                 Menu {
@@ -446,7 +466,7 @@ struct MenuPanel: View {
                     }
                     Button("Ranks and flavors…") { openRanks() }
                     Divider()
-                    Button("Settings…") { open("settings") }
+                    Button("Settings…") { showingSettings = true }
                     Button("Quit Chompyy") { NSApp.terminate(nil) }
                 } label: { Image(systemName: "ellipsis.circle") }
                 .menuStyle(.borderlessButton)
@@ -454,8 +474,6 @@ struct MenuPanel: View {
             }
         }
         .padding(16)
-        .frame(width: 340)
-        .overlay(alignment: .bottom) { Toast() }
     }
 
     private func openUsage(_ section: UsageSection) {
