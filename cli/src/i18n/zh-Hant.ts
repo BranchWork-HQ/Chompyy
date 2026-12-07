@@ -47,4 +47,7 @@ export const ZH_HANT: Record<string, string> = {
   "{0}. Time left for {1} full 5-hour windows: flat out, you'd use ~{2}% of the week.": '{0}。時間只夠再跑 {1} 個 5 小時額度：全速開吃也只吃得到本週的 ~{2}%。',
   "{0}. Time left for 1 full 5-hour window: flat out, you'd use ~{1}% of the week.": '{0}。時間只夠再跑 1 個 5 小時額度：全速開吃也只吃得到本週的 ~{1}%。',
   '{0}. Less than one 5-hour window left before then.': '{0}。在那之前連一個 5 小時額度都不到了。',
+  // Update PR (updatepr.ts): the app's button.
+  'Updating PR #{0}: Chompyy fits it together with main, runs the checks, then pushes.': '正在更新 PR #{0}：Chompyy 把它跟 main 揉在一起，跑過檢查再推上去。',
+  'Updating the PRs that clash with main: Chompyy fits them together, runs the checks, then pushes.': '正在更新跟 main 打架的 PR：Chompyy 把它們揉在一起，跑過檢查再推上去。',
 };
