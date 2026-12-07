@@ -105,8 +105,17 @@ export function denyReadRules(paths: string[]): string[] {
   return paths.flatMap((p) => [`Read(${p})`, `Read(${p}/**)`]);
 }
 
+/**
+ * The language the user reads this card's questions and summary in: the one they picked, or Traditional Chinese
+ * when the setting is English but the card itself is written in Chinese (the setting can change mid-batch).
+ */
+export function cardLanguage(card: Pick<Card, 'title' | 'idea'>, picked: Language | null = currentLanguage()): Language | null {
+  if (picked && picked !== 'en') return picked;
+  return /\p{Script=Han}/u.test(`${card.title} ${card.idea ?? ''}`) ? 'zh-Hant' : picked;
+}
+
 export function taskPrompt(card: Card, workdir: string, taste = '', checks: { dir: string; label: string }[] = []): string {
-  return `${safetyRules(workdir)}
+  return `${safetyRules(workdir, cardLanguage(card))}
 ${checks.length ? `
 # How to check this repo (Chompyy ran these on main in this same sandbox: they pass here)
 

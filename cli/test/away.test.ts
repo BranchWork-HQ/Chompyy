@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { away, awayTools, safetyRules, sandboxSettings, type AwayDeps } from '../src/away.js';
+import { away, awayTools, cardLanguage, safetyRules, sandboxSettings, type AwayDeps } from '../src/away.js';
 import { boxTempDirs, sandboxProfile } from '../src/verify.js';
 import { addCard, loadBoard, moveCard, updateBoard } from '../src/board.js';
 import { DEFAULT_CONFIG } from '../src/config.js';
@@ -432,5 +432,12 @@ describe('what an unattended run may touch (#24)', () => {
     expect(zh).toMatch(/^7\. The user reads Traditional Chinese/m);
     expect(zh).toContain('"Options:", "(Recommended)", "RECIPE:"');
     expect(zh).toContain("Rule 5 still decides the code's language");
+  });
+
+  it('a card written in Chinese gets Chinese questions even while the setting says English', () => {
+    expect(cardLanguage({ title: '將設定改為彈出視窗', idea: '' }, 'en')).toBe('zh-Hant');
+    expect(cardLanguage({ title: 'Make Settings a popup', idea: '設定' }, null)).toBe('zh-Hant');
+    expect(cardLanguage({ title: 'Make Settings a popup', idea: 'no window' }, 'en')).toBe('en');
+    expect(cardLanguage({ title: 'Make Settings a popup', idea: '' }, 'zh-Hant')).toBe('zh-Hant');
   });
 });
