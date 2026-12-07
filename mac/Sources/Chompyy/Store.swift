@@ -239,6 +239,11 @@ final class Store: ObservableObject {
 
     /// Send kept cards: one PR on GitHub per kept card only on this Mac, then the PR (or the list of them) opens to merge.
     /// Pressed again, it checks GitHub: once every card is merged there, your main moves to match GitHub's.
+    /// A sent card's PR clashes with GitHub's main: Chompyy fits it together in the background (updatepr.ts).
+    func updatePR(_ id: String) async {
+        _ = await act("update-pr-\(id)", ["update-pr", id, "--start"])
+    }
+
     func sendKept() async {
         busy.insert("send")
         defer { busy.remove("send") }

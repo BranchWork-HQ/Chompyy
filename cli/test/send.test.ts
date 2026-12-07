@@ -20,7 +20,7 @@ describe('Send kept cards, one PR per card', () => {
     g(work, 'add', '-A');
     g(work, 'commit', '-q', '-m', 'my own fix');
     const o = outbox(work, 'main')!;
-    expect(o.cards).toEqual([{ id: '31', title: 'Card 31', tip: t31, pr: null }, { id: '36', title: 'Card 36', tip: t36, pr: null }]);
+    expect(o.cards).toEqual([{ id: '31', title: 'Card 31', tip: t31, pr: null, head: t31, clash: [] }, { id: '36', title: 'Card 36', tip: t36, pr: null, head: t36, clash: [] }]);
     expect(o.fresh).toEqual(o.cards);
     expect(o.own).toBe(1);
     // The app's view: one entry per repo and branch, even with several cards from it.
@@ -99,8 +99,9 @@ describe('Send kept cards, one PR per card', () => {
     g(other, 'push', '-q', 'origin', 'main');
     const fake = fakeGh();
     const sent = sendKept([card('39', work)], { gh: fake.gh, now: () => NOW });
-    expect(sent.message).toBe('Merge PR #87 on GitHub to land kept card 39 on main. 1 clashes with main: resolve on GitHub.\nhttps://github.com/acme/app/pull/87');
-    expect(fake.created()[0]!.input).toContain('It clashes with main in a.txt: resolve that here before merging.');
+    expect(sent.message).toBe('Merge PR #87 on GitHub to land kept card 39 on main. 1 clashes with main: Chompyy fits it together and updates the PR.\nhttps://github.com/acme/app/pull/87');
+    expect(fake.created()[0]!.input).toContain('It clashes with main in a.txt. Chompyy fits the two together');
+    expect(sent.clashing).toBe(1);
   });
 
   it("leaves your own commits for you to push, and says so once every card is in", () => {

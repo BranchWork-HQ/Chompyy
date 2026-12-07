@@ -63,7 +63,8 @@ import { checkWorked, isNewCheck, measurable, newCheckDays, nudgeProofText, save
 import { addSuggested, suggestTasks, suggestText } from './suggest.js';
 import { coldWarningText, hookCommand, impact, loadNudges, nudgeInstalled, nudgeText, outcomes, runHook, setNudge, setProjectMode, takeGoingCold } from './nudge.js';
 import { withKeepLock } from './keeplock.js';
-import { sendKept } from './send.js';
+import { outboxes, sendKept } from './send.js';
+import { clashingPrs, updateClashingPrs, updatePr } from './updatepr.js';
 import { planUnkeep, unkeep } from './unkeep.js';
 import { cacheText, composeLine, setStatusline, statuslineInstalled, statusLineOutput, wrappedCommand } from './statusline.js';
 import { formatLive, keepAffectsLive, liveOff, liveSet, liveUpdateLocked, loadLive, startLiveUpdate } from './live.js';
@@ -521,6 +522,7 @@ async function main(argv: string[]): Promise<void> {
       'no-blueprint': { type: 'boolean' },
       image: { type: 'string' },
       clashing: { type: 'boolean' },
+      start: { type: 'boolean' },
       wait: { type: 'boolean' },
       'dry-run': { type: 'boolean' },
       force: { type: 'boolean' },
@@ -1099,6 +1101,16 @@ async function main(argv: string[]): Promise<void> {
       if (board.cards.some((c) => c.column === 'review' && c.refresh?.state === 'waiting') && !refreshGate(loadSnapshot(), now)) {
         await withRefreshLock(() => refreshClashing(refreshDeps(config, freshQuota)));
       }
+      // Sent cards' PRs (updatepr.ts): every 30 minutes, fetch GitHub's main and fit any PR that now clashes; a PR that
+      // waited for quota goes as soon as there is some.
+      const prWaiting = board.cards.some((c) => c.prUpdate?.state === 'waiting');
+      if ((prWaiting || now.getMinutes() % 30 < 5) && !awayRunning() && !refreshGate(loadSnapshot(), now) && outboxes(board.cards).some((o) => o.cards.some((c) => c.pr))) {
+        try {
+          await withRefreshLock(() => updateClashingPrs(refreshDeps(config, freshQuota)));
+        } catch (e) {
+          console.log(`${now.toISOString().slice(0, 16)} update PR: ${e instanceof Error ? e.message : e}`);
+        }
+      }
       const d = decideTrigger(now, loadSnapshot(), config, loadTriggerState().fired, awayQueue(board).length, Boolean(awayRunning()));
       const stamp = now.toISOString().slice(0, 16);
       if (!d.fire) {
@@ -1479,7 +1491,30 @@ async function main(argv: string[]): Promise<void> {
     case 'send': {
       // Kept cards live on your local main only; this opens (or updates) one PR per card. Main itself is never pushed.
       const sent = sendKept(loadBoard().cards);
+      // A PR that clashes with GitHub's main goes to Update PR (updatepr.ts) instead of to you.
+      if (sent.clashing) startBackground(['update-pr'], 'refresh.log');
       console.log(values.json ? JSON.stringify(sent) : sent.message);
+      return;
+    }
+    case 'update-pr': {
+      // A sent card's PR clashes with GitHub's main: merge it in, fit the clash together, check, push the PR branch.
+      const id = args[0];
+      if (values.start) {
+        // The app's button: the agent can take minutes, so it runs on its own and the card shows how it went.
+        const clashes = clashingPrs(loadBoard().cards).filter((c) => !id || c.card.id === id);
+        startBackground(['update-pr', ...(id ? [id] : [])], 'refresh.log');
+        const pr = clashes.length === 1 ? clashes[0]!.card.pr!.number : null;
+        console.log(pr !== null ? t`Updating PR #${pr}: Chompyy fits it together with main, runs the checks, then pushes.` : t`Updating the PRs that clash with main: Chompyy fits them together, runs the checks, then pushes.`);
+        return;
+      }
+      const config = loadConfig();
+      const deps = refreshDeps(config, freshQuota);
+      await freshQuota();
+      const ran = await withRefreshLock(async () => {
+        if (id) await updatePr(id, deps, { asked: true });
+        else await updateClashingPrs(deps);
+      });
+      if (!ran) console.log('A refresh is already running; it will go round again to include this.');
       return;
     }
     case 'refresh': {

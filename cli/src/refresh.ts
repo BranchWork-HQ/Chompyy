@@ -123,6 +123,95 @@ function setRefresh(id: string, refresh: Refresh, extra: (c: Card) => void = () 
 /** Markers git leaves in a conflicted file. */
 const MARKERS = /^(<{7}|>{7})( |$)/m;
 
+export type Fit = { ok: true; by: 'git' | 'agent'; tokens?: RunTokens } | { ok: false; why: string };
+
+/**
+ * Merge `onto` into the branch checked out in `dir`. When git can't, a short agent session in the folder's sandbox
+ * fits both changes together, and Chompyy finishes the merge only once no conflict markers are left. On any failure
+ * the folder goes back to where it was. Shared by refresh (cards in review) and Update PR (cards already sent).
+ */
+export async function mergeAndFit(o: {
+  id: string;
+  dir: string;
+  branch: string;
+  onto: string;
+  files: string[];
+  message: string;
+  prompt: string;
+  /** The stream log's name, under runs/<id>/. */
+  log: string;
+  /** What `onto` is called in messages, like "main". */
+  ontoLabel: string;
+  deps: RefreshDeps;
+}): Promise<Fit> {
+  const { id, dir, deps } = o;
+  const before = git(dir, ['rev-parse', 'HEAD']);
+  let agentGitDir: string | undefined;
+  const undo = () => {
+    if (agentGitDir) restoreGitLink(dir, agentGitDir); // the agent may have repointed it; never run git through its link
+    if (ok(dir, ['rev-parse', '-q', '--verify', 'MERGE_HEAD'])) ok(dir, ['merge', '--abort']);
+    ok(dir, ['reset', '-q', '--hard', before]);
+  };
+  const fail = (why: string): Fit => ({ ok: false, why });
+  let tokens: RunTokens | undefined;
+  const ident = ['-c', 'user.name=Chompyy', '-c', 'user.email=chompyy@localhost'];
+  if (ok(dir, [...ident, 'merge', '--no-edit', '-m', o.message, o.onto])) return { ok: true, by: 'git' };
+  const config = deps.config;
+  const gitDir = resolve(dir, git(dir, ['rev-parse', '--git-common-dir']));
+  const ws: Workspace = { kind: 'worktree', dir, branch: o.branch, gitDir };
+  agentGitDir = gitDir;
+  const cacheDir = homePath('cache', 'tools');
+  try {
+    const result = await deps.runner.run({
+      prompt: o.prompt,
+      cwd: dir,
+      timeoutMs: deps.timeoutMs ?? 15 * 60_000,
+      model: config.runModel,
+      maxTurns: config.maxTurns,
+      permissionMode: config.permissionMode,
+      permissionPrompts: config.permissionPrompts,
+      allowedTools: awayTools(config),
+      disallowedTools: [...config.disallowedTools, ...denyReadRules(config.denyReadPaths)],
+      ...(config.sandbox ? { settings: sandboxSettings(ws, config.sandboxAllowedDomains, cacheDir, config.denyReadPaths) } : {}),
+      env: cacheEnv(cacheDir),
+      extraArgs: config.extraArgs,
+      ...(config.idleTimeoutMin > 0 ? { idleTimeoutMs: config.idleTimeoutMin * 60_000 } : {}),
+      rawLogPath: homePath('runs', id, `${o.log}.stream.jsonl`),
+    });
+    tokens = result.tokens;
+    if (result.timedOut || result.stuck || result.stalled) {
+      undo();
+      return fail(`the agent couldn't finish fitting the changes together (${result.timedOut ? 'ran out of time' : result.stuck ?? result.stalled}); nothing was changed`);
+    }
+  } catch (err) {
+    undo();
+    return fail(`the agent didn't run (${err instanceof Error ? err.message : err}); nothing was changed`);
+  }
+  // The agent can't write .git, so Chompyy finishes the merge: only once no conflict markers are left.
+  restoreGitLink(dir, gitDir);
+  const resolved = o.files.every((f) => !existsSync(join(dir, f)) || !MARKERS.test(readFileSync(join(dir, f), 'utf8')));
+  if (resolved && ok(dir, ['rev-parse', '-q', '--verify', 'MERGE_HEAD'])) {
+    ok(dir, ['add', '-A', '--', ...o.files]);
+    ok(dir, ['add', '-u']);
+    ok(dir, [...ident, 'commit', '--no-verify', '--no-edit']);
+  }
+  // Chompyy checks the merge itself, never on the agent's word.
+  const stillMerging = ok(dir, ['rev-parse', '-q', '--verify', 'MERGE_HEAD']);
+  const leftMarkers = o.files.filter((f) => existsSync(join(dir, f)) && MARKERS.test(readFileSync(join(dir, f), 'utf8')));
+  const hasOnto = ok(dir, ['merge-base', '--is-ancestor', o.onto, 'HEAD']);
+  if (stillMerging || leftMarkers.length || !hasOnto) {
+    undo();
+    return fail(
+      leftMarkers.length
+        ? `conflict markers were left in ${leftMarkers.join(', ')}; nothing was changed`
+        : stillMerging
+        ? "the merge wasn't finished; nothing was changed"
+        : `the result doesn't contain ${o.ontoLabel}; nothing was changed`,
+    );
+  }
+  return { ok: true, by: 'agent', ...(tokens ? { tokens } : {}) };
+}
+
 /** Bring one card in review onto its landing branch. Returns what happened (also saved on the card). */
 export async function refreshCard(id: string, deps: RefreshDeps): Promise<Refresh> {
   const card = getCard(loadBoard(), id);
@@ -160,72 +249,20 @@ export async function refreshCard(id: string, deps: RefreshDeps): Promise<Refres
   deps.out(`▶ refreshing #${id} onto ${clash.branch} @ ${short} (clashes in ${clash.files.join(', ')})`);
 
   commitLeftovers({ kind: 'worktree', dir }, card);
-  const before = git(dir, ['rev-parse', 'HEAD']);
-  let agentGitDir: string | undefined;
-  const undo = () => {
-    if (agentGitDir) restoreGitLink(dir, agentGitDir); // the agent may have repointed it; never run git through its link
-    if (ok(dir, ['rev-parse', '-q', '--verify', 'MERGE_HEAD'])) ok(dir, ['merge', '--abort']);
-    ok(dir, ['reset', '-q', '--hard', before]);
-  };
-  let by: 'git' | 'agent' = 'git';
-  let tokens: RunTokens | undefined;
-  const ident = ['-c', 'user.name=Chompyy', '-c', 'user.email=chompyy@localhost'];
-  if (!ok(dir, [...ident, 'merge', '--no-edit', '-m', `Bring Chompyy card #${id} up to date with ${clash.branch}`, clash.onto])) {
-    by = 'agent';
-    const config = deps.config;
-    const gitDir = resolve(dir, git(dir, ['rev-parse', '--git-common-dir']));
-    const ws: Workspace = { kind: 'worktree', dir, branch: run.branch!, gitDir };
-    agentGitDir = gitDir;
-    const cacheDir = homePath('cache', 'tools');
-    try {
-      const result = await deps.runner.run({
-        prompt: refreshPrompt(card, dir, clash.branch, clash.files, deps.repoChecks?.(card) ?? []),
-        cwd: dir,
-        timeoutMs: deps.timeoutMs ?? 15 * 60_000,
-        model: config.runModel,
-        maxTurns: config.maxTurns,
-        permissionMode: config.permissionMode,
-        permissionPrompts: config.permissionPrompts,
-        allowedTools: awayTools(config),
-        disallowedTools: [...config.disallowedTools, ...denyReadRules(config.denyReadPaths)],
-        ...(config.sandbox ? { settings: sandboxSettings(ws, config.sandboxAllowedDomains, cacheDir, config.denyReadPaths) } : {}),
-        env: cacheEnv(cacheDir),
-        extraArgs: config.extraArgs,
-        ...(config.idleTimeoutMin > 0 ? { idleTimeoutMs: config.idleTimeoutMin * 60_000 } : {}),
-        rawLogPath: homePath('runs', id, `refresh-${at().replace(/[:.]/g, '-')}.stream.jsonl`),
-      });
-      tokens = result.tokens;
-      if (result.timedOut || result.stuck || result.stalled) {
-        undo();
-        return fail(`the agent couldn't finish fitting the changes together (${result.timedOut ? 'ran out of time' : result.stuck ?? result.stalled}); nothing was changed`);
-      }
-    } catch (err) {
-      undo();
-      return fail(`the agent didn't run (${err instanceof Error ? err.message : err}); nothing was changed`);
-    }
-    // The agent can't write .git, so Chompyy finishes the merge: only once no conflict markers are left.
-    restoreGitLink(dir, gitDir);
-    const resolved = clash.files.every((f) => !existsSync(join(dir, f)) || !MARKERS.test(readFileSync(join(dir, f), 'utf8')));
-    if (resolved && ok(dir, ['rev-parse', '-q', '--verify', 'MERGE_HEAD'])) {
-      ok(dir, ['add', '-A', '--', ...clash.files]);
-      ok(dir, ['add', '-u']);
-      ok(dir, [...ident, 'commit', '--no-verify', '--no-edit']);
-    }
-    // Chompyy checks the merge itself, never on the agent's word.
-    const stillMerging = ok(dir, ['rev-parse', '-q', '--verify', 'MERGE_HEAD']);
-    const leftMarkers = clash.files.filter((f) => existsSync(join(dir, f)) && MARKERS.test(readFileSync(join(dir, f), 'utf8')));
-    const hasMain = ok(dir, ['merge-base', '--is-ancestor', clash.onto, 'HEAD']);
-    if (stillMerging || leftMarkers.length || !hasMain) {
-      undo();
-      return fail(
-        leftMarkers.length
-          ? `conflict markers were left in ${leftMarkers.join(', ')}; nothing was changed`
-          : stillMerging
-          ? "the merge wasn't finished; nothing was changed"
-          : `the result doesn't contain ${clash.branch}; nothing was changed`,
-      );
-    }
-  }
+  const fit = await mergeAndFit({
+    id,
+    dir,
+    branch: run.branch!,
+    onto: clash.onto,
+    files: clash.files,
+    message: `Bring Chompyy card #${id} up to date with ${clash.branch}`,
+    prompt: refreshPrompt(card, dir, clash.branch, clash.files, deps.repoChecks?.(card) ?? []),
+    log: `refresh-${at().replace(/[:.]/g, '-')}`,
+    ontoLabel: clash.branch,
+    deps,
+  });
+  if (!fit.ok) return fail(fit.why);
+  const { by, tokens } = fit;
 
   const base = { ref: run.base?.ref ?? clash.branch, branch: clash.branch, commit: clash.onto };
   let verified: Verified | undefined;

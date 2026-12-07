@@ -95,7 +95,13 @@ struct AgentUsage: Decodable {
 /// Kept cards GitHub's main doesn't have yet, each with its own PR once sent.
 struct Outbox: Decodable {
     struct PR: Decodable { let number: Int; let url: String }
-    struct Kept: Decodable { let id: String; let title: String; let pr: PR? }
+    struct Kept: Decodable {
+        let id: String
+        let title: String
+        let pr: PR?
+        /// Files where its PR clashes with GitHub's main (updatepr.ts); empty when it merges cleanly.
+        let clash: [String]?
+    }
     let repo: String
     let branch: String
     let base: String
@@ -379,6 +385,8 @@ struct Card: Decodable, Identifiable, Hashable {
     /// Files that would clash with main if kept now; Chompyy brings the card up to date by itself.
     let clashFiles: [String]?
     let refresh: Refresh?
+    /// Chompyy bringing its sent PR up to date with GitHub's main (updatepr.ts).
+    let prUpdate: Refresh?
     /// You pressed Keep while it clashed: it keeps itself once it's up to date and its checks pass.
     let keepWhenRefreshed: Bool?
     /// An Advice card from `chompyy advise` (detect's findings): its lane decides what approving does.

@@ -304,7 +304,8 @@ struct ColumnView: View {
             ScrollView {
                 LazyVStack(spacing: 10) {
                     ForEach(shown) { card in
-                        CardTile(card: card, selected: store.selectedCardID == card.id, picturesOn: store.state?.pictures ?? true, pr: prByCard[card.id])
+                        CardTile(card: card, selected: store.selectedCardID == card.id, picturesOn: store.state?.pictures ?? true, pr: prByCard[card.id], prClashes: clashingPRs.contains(card.id),
+                                 updatePR: { Task { await store.updatePR(card.id) } })
                             .onTapGesture { store.selectedCardID = card.id }
                     }
                     if older > 0 || (showOlder && recentLimit != nil && sorted.count > recentLimit!) {
@@ -341,6 +342,8 @@ struct ColumnView: View {
     private var prByCard: [String: Outbox.PR] {
         Dictionary(outbox.flatMap { o in o.cards.compactMap { k in k.pr.map { (k.id, $0) } } }, uniquingKeysWith: { a, _ in a })
     }
+    /// Sent cards whose PR clashes with GitHub's main: Update PR fits them together (updatepr.ts).
+    private var clashingPRs: Set<String> { Set(outbox.flatMap { $0.cards.filter { $0.pr != nil && !($0.clash ?? []).isEmpty }.map(\.id) }) }
     private var openPRs: [Outbox.PR] { outbox.flatMap { $0.cards.compactMap(\.pr) } }
 
     /// The line under the title. Done: what Send would do, or the PRs to merge once they're sent.
@@ -482,6 +485,10 @@ struct CardTile: View {
     var picturesOn = true
     /// A kept card's own PR on GitHub, while GitHub's main doesn't have it yet.
     var pr: Outbox.PR? = nil
+    /// Its PR clashes with GitHub's main.
+    var prClashes = false
+    /// Update PR: Chompyy fits the clash together now (updatepr.ts). Nil hides the button.
+    var updatePR: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -572,6 +579,24 @@ struct CardTile: View {
             pill("Check it", "eyes", Brand.doughEdge)
         } else if let rating = card.rating {
             Text(String(repeating: "★", count: rating.score)).font(.caption).foregroundStyle(Brand.doughEdge)
+        } else if card.outcome == "kept", let pr, card.prUpdate?.state == "running" {
+            pill("Updating PR #\(pr.number)…", "arrow.triangle.2.circlepath", Brand.doughEdge)
+        } else if card.outcome == "kept", let pr, prClashes, card.prUpdate?.state == "waiting" {
+            pill("PR #\(pr.number) updates after quota resets", "hourglass", .secondary)
+        } else if card.outcome == "kept", let pr, prClashes {
+            HStack(spacing: 6) {
+                if card.prUpdate?.state == "failed" {
+                    pill("Couldn't update PR #\(pr.number)", "exclamationmark.triangle", Brand.warn).help(card.prUpdate?.why ?? "")
+                } else {
+                    pill("PR #\(pr.number) clashes with main", "arrow.triangle.branch", Brand.warn)
+                        .help("GitHub's main changed the same lines. Chompyy fits the two together on its next round, or now with Update PR.")
+                }
+                if let updatePR {
+                    Button("Update PR", action: updatePR)
+                        .buttonStyle(.borderless).font(.caption)
+                        .help("Merge GitHub's main into this PR, fit the clash together, run the checks, then push the PR branch. Main itself is never pushed.")
+                }
+            }
         } else if card.outcome == "kept", let pr, let url = URL(string: pr.url) {
             Link(destination: url) { pill("Kept · PR #\(pr.number)", "arrow.triangle.pull", Brand.doughEdge) }
                 .buttonStyle(.plain)
