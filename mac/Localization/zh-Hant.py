@@ -617,6 +617,7 @@ ZH = {
     "tokens not resent since %@": "自 %@ 起沒有重送的 token",
     "untouched until you press Keep": "按保留之前不會動",
     "Keep English": "保留英文",
+    "Back": "返回",
     "Settings: language, bedtime, model": "設定：語言、就寢時間、模型",
     "Language, bedtime, overnight model": "語言、就寢時間、夜間模型",
 }
