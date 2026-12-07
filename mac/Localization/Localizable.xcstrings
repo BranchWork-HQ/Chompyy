@@ -585,7 +585,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這段額度剩 %lld%%"
+            "value": "這輪還剩 %lld%%"
           }
         }
       }
@@ -964,7 +964,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已核准"
+            "value": "准了"
           }
         }
       }
@@ -1069,12 +1069,22 @@
         }
       }
     },
+    "Bake a brag": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "烤張圖炫耀"
+          }
+        }
+      }
+    },
     "Bake a picture": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "烤一張圖"
+            "value": "烤張圖炫耀"
           }
         }
       }
@@ -1095,6 +1105,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "烘焙師"
+          }
+        }
+      }
+    },
+    "Baker rank": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的段位"
           }
         }
       }
@@ -1175,6 +1195,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "藍圖失敗"
+          }
+        }
+      }
+    },
+    "Bright idea": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "靈光一閃"
           }
         }
       }
@@ -1525,7 +1555,18 @@
         }
       }
     },
+    "Click to drop one in": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "來點什麼吧，點一下記下點子"
+          }
+        }
+      }
+    },
     "Click to park an idea": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -1672,6 +1713,7 @@
       }
     },
     "Cooling rack. Taste, then keep": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -1686,7 +1728,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已複製"
+            "value": "複製好了"
           }
         }
       }
@@ -1766,7 +1808,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法讀取你的節省紀錄。一分鐘後再試。"
+            "value": "讀不到你的節省紀錄，等一分鐘再試試。"
           }
         }
       }
@@ -1776,7 +1818,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法讀取你的集點卡。一分鐘後再試。"
+            "value": "讀不到你的集點卡，等一分鐘再試試。"
           }
         }
       }
@@ -1851,6 +1893,16 @@
         }
       }
     },
+    "Dig up ideas": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻舊帳找點子"
+          }
+        }
+      }
+    },
     "Do": {
       "localizations": {
         "zh-Hant": {
@@ -1902,11 +1954,22 @@
       }
     },
     "Dough's ready. Bakes when you're away": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "麵團好了。你離開時烘烤"
+          }
+        }
+      }
+    },
+    "Dough's ready. Bakes while you're off": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麵團揉好囉，你不在我就偷偷烤"
           }
         }
       }
@@ -2047,6 +2110,16 @@
         }
       }
     },
+    "Empty plate": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空空如也"
+          }
+        }
+      }
+    },
     "Every agent you used in 30 days as a café chalkboard": {
       "localizations": {
         "zh-Hant": {
@@ -2093,6 +2166,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "沒達到"
+          }
+        }
+      }
+    },
+    "Find me tasks": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "幫我想點事做"
           }
         }
       }
@@ -2179,6 +2262,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "剛出爐：%1$@ 的快取在那之前都是熱的，所以在那裡的下一則訊息很便宜。之後會整個重新寫入（%2$@ token）。%3$@"
+          }
+        }
+      }
+    },
+    "Fresh ideas, whipped up for you": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剛幫你想好的點子"
+          }
+        }
+      }
+    },
+    "Fresh out. Taste, then keep": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放涼中，先嚐再說"
           }
         }
       }
@@ -2314,6 +2417,7 @@
       }
     },
     "Heard from you": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -2373,6 +2477,16 @@
         }
       }
     },
+    "I get you": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "就是懂你"
+          }
+        }
+      }
+    },
     "I'll try it": {
       "localizations": {
         "zh-Hant": {
@@ -2384,11 +2498,22 @@
       }
     },
     "I'm away": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "我離開了"
+          }
+        }
+      }
+    },
+    "I'm off": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我先閃了"
           }
         }
       }
@@ -2414,6 +2539,7 @@
       }
     },
     "Ideas Chompyy prepared for you": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -2424,6 +2550,7 @@
       }
     },
     "Ideas from history": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -2458,7 +2585,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "烤箱裡"
+            "value": "烤啊烤"
           }
         }
       }
@@ -2468,7 +2595,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "擺在櫥窗"
+            "value": "擺上櫥窗囉"
           }
         }
       }
@@ -2690,7 +2817,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已保留"
+            "value": "留下了"
           }
         }
       }
@@ -2786,7 +2913,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "稍後"
+            "value": "晚點再說"
           }
         }
       }
@@ -3041,6 +3168,16 @@
         }
       }
     },
+    "Munch meter": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "吃了多少"
+          }
+        }
+      }
+    },
     "NEW": {
       "localizations": {
         "zh-Hant": {
@@ -3072,6 +3209,7 @@
       }
     },
     "New idea": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -3096,7 +3234,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這台 Mac 上還沒有 Claude Code 工作階段。先用一陣子 Claude Code 再回來。"
+            "value": "這台 Mac 上還沒有 Claude Code 紀錄。先去用一陣子，再回來找我。"
           }
         }
       }
@@ -3126,7 +3264,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "沒找到有根據的點子。用「+ 記下點子」加你自己的。"
+            "value": "沒挖到靠譜的點子。用「+ 記下點子」自己來一個。"
           }
         }
       }
@@ -3216,7 +3354,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "沒有東西壞掉"
+            "value": "什麼都沒壞"
           }
         }
       }
@@ -3232,6 +3370,7 @@
       }
     },
     "Nothing here": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -3256,7 +3395,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "菜單上還沒有東西：最近 30 天沒用過任何代理。"
+            "value": "菜單還空空的：最近 30 天沒用過任何代理。"
           }
         }
       }
@@ -3276,7 +3415,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "本週還沒有東西可標示。"
+            "value": "本週還沒東西可以貼標籤。"
           }
         }
       }
@@ -3286,7 +3425,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "本月還沒有東西可回顧。"
+            "value": "本月還沒東西可以回顧。"
           }
         }
       }
@@ -3296,7 +3435,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "沒有等你處理的東西"
+            "value": "沒事等你，放輕鬆"
           }
         }
       }
@@ -3306,7 +3445,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "還沒有"
+            "value": "還沒有喔"
           }
         }
       }
@@ -3562,7 +3701,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "先記下點子，之後再做"
+            "value": "先記下點子，晚點再做"
           }
         }
       }
@@ -3582,12 +3721,23 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "記下來"
+            "value": "先放著"
+          }
+        }
+      }
+    },
+    "Parked ideas. Approve to bake": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先放著的點子，准了就開烤"
           }
         }
       }
     },
     "Parked ideas. Approve to run": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -3843,6 +3993,16 @@
         }
       }
     },
+    "Read the usage again": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新讀一次用量"
+          }
+        }
+      }
+    },
     "Read your Claude Code history and suggest tasks and taste lines": {
       "localizations": {
         "zh-Hant": {
@@ -3888,7 +4048,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在讀取食譜…"
+            "value": "翻食譜中…"
           }
         }
       }
@@ -3898,7 +4058,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在讀取你的對話…"
+            "value": "正在翻你的對話…"
           }
         }
       }
@@ -3933,7 +4093,18 @@
         }
       }
     },
+    "Ready to bake": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以開跑"
+          }
+        }
+      }
+    },
     "Ready to run": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -4144,7 +4315,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "審閱"
+            "value": "驗收"
           }
         }
       }
@@ -4224,7 +4395,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "執行中"
+            "value": "開烤中"
           }
         }
       }
@@ -4294,7 +4465,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "目前省下"
+            "value": "到現在省了"
           }
         }
       }
@@ -4314,7 +4485,17 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "節省"
+            "value": "省了多少"
+          }
+        }
+      }
+    },
+    "Savings jar": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "省了多少"
           }
         }
       }
@@ -4595,7 +4776,18 @@
         }
       }
     },
+    "Sleep tight. Fresh out of the oven by morning.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安心睡吧，醒來就烤好了"
+          }
+        }
+      }
+    },
     "Sleep well. In review by morning.": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -4706,6 +4898,7 @@
       }
     },
     "Suggest tasks": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -4740,7 +4933,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "建議"
+            "value": "點子"
           }
         }
       }
@@ -5754,6 +5947,7 @@
       }
     },
     "Your rank": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {

@@ -7,6 +7,7 @@ import type { Card } from './board.js';
 import { homePath } from './home.js';
 import { commitLeftovers, gitRoot, uncommittedWork } from './workspace.js';
 import { exe } from './exe.js';
+import { t } from './t.js';
 
 /**
  * What a card's changes are measured from: the commit it started from (the latest main at the time), so the
@@ -114,14 +115,14 @@ export function overlaps(card: Card, others: Card[], changed: (c: Card) => strin
  * need nothing from you now, because when a Keep makes another card clash, refresh fits it onto the new main.
  */
 export function approvedText(id: string, overlapping: { files: string[] }[]): string {
-  const lines = [`✅ #${id} approved. Runs when you're away.`];
+  const lines = [t`✅ #${id} approved. Runs when you're away.`];
   if (overlapping.length) {
     const count = new Map<string, number>();
     for (const o of overlapping) for (const f of new Set(o.files)) count.set(f, (count.get(f) ?? 0) + 1);
     const top = [...count.entries()].sort((a, b) => b[1] - a[1]).map(([f]) => basename(f));
     const files = top.length > 2 ? `${top.slice(0, 2).join(', ')} and more` : top.join(' and ');
     const n = overlapping.length;
-    lines.push(`Shares ${files} with ${n} waiting card${n === 1 ? '' : 's'}. If they clash at Keep, Chompyy fits them together.`);
+    lines.push(n === 1 ? t`Shares ${files} with 1 waiting card. If they clash at Keep, Chompyy fits them together.` : t`Shares ${files} with ${n} waiting cards. If they clash at Keep, Chompyy fits them together.`);
   }
   return lines.join('\n');
 }
