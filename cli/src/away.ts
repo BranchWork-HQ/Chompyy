@@ -3,7 +3,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { awayQueue, ensureCardDir, loadBoard, recoverRunning, updateBoard, getCard, type Card, type Checks, type RunStatus } from './board.js';
 import { continuationPrompt } from './blueprint.js';
-import type { Config } from './config.js';
+import type { Config, Language } from './config.js';
+import { awayLanguageRule } from './language.js';
+import { currentLanguage } from './t.js';
 import { formatDuration } from './duration.js';
 import { budgetGate } from './gate.js';
 import { homePath } from './home.js';
@@ -21,7 +23,7 @@ export const MIN_CARD_MS = 2 * 60_000;
 /** After a 5-hour reset, wait this much longer before carrying on (the new window needs a moment to show up). */
 export const RESET_WAIT_MARGIN_MS = 2 * 60_000;
 
-export function safetyRules(workdir: string): string {
+export function safetyRules(workdir: string, language: Language | null = currentLanguage()): string {
   return `You are running unattended while the user is away. Nobody can answer questions. Rules:
 1. Work only inside this directory: ${workdir}. Don't read or change files outside it.
 2. Nothing outward: no git push, merge, rebase or pull request; no sending email or messages, no posting,
@@ -44,7 +46,7 @@ export function safetyRules(workdir: string): string {
    no file paths, line numbers or code. The very last line must be exactly one of:
    CHECKS: passed — <what you ran>
    CHECKS: failed — <what fails, and whether it failed before your change>
-   CHECKS: not run — <why you couldn't check>`;
+   CHECKS: not run — <why you couldn't check>${awayLanguageRule(language)}`;
 }
 
 /**
