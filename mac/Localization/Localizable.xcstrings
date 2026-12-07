@@ -1425,6 +1425,16 @@
         }
       }
     },
+    "Chocolate hazelnut": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "榛果巧克力"
+          }
+        }
+      }
+    },
     "Chompyy": {
       "localizations": {
         "zh-Hant": {
@@ -1708,6 +1718,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "餅乾口味"
+          }
+        }
+      }
+    },
+    "Cookies and cream": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "巧克力餅乾奶油"
           }
         }
       }
@@ -2776,6 +2796,36 @@
         }
       }
     },
+    "Keep 25 cards": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留 25 張卡片"
+          }
+        }
+      }
+    },
+    "Keep 5 cards": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留 5 張卡片"
+          }
+        }
+      }
+    },
+    "Keep 50 cards": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留 50 張卡片"
+          }
+        }
+      }
+    },
     "Keep English": {
       "localizations": {
         "zh-Hant": {
@@ -3656,6 +3706,16 @@
         }
       }
     },
+    "Orange dark chocolate": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "香橙黑巧克力"
+          }
+        }
+      }
+    },
     "Other cards were kept since this ran, and it now clashes with main in %@. Press Update & keep: Chompyy fits the two together and checks it again.": {
       "localizations": {
         "zh-Hant": {
@@ -3957,6 +4017,16 @@
         }
       }
     },
+    "Reach Cookie": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "升到餅乾"
+          }
+        }
+      }
+    },
     "Reach Dough": {
       "localizations": {
         "zh-Hant": {
@@ -3973,6 +4043,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "升到烘焙大師"
+          }
+        }
+      }
+    },
+    "Reach Pastry Chef": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "升到甜點師"
           }
         }
       }
@@ -4476,6 +4556,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "在下次離席執行時跑。"
+          }
+        }
+      }
+    },
+    "Salted caramel chocolate": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "海鹽焦糖巧克力"
           }
         }
       }
@@ -5742,6 +5832,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的 token 去了哪裡、值得修的地方（最大的在前）、幫我修、即時建議和你的節省報告"
+          }
+        }
+      }
+    },
+    "White chocolate macadamia": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "白巧克力夏威夷豆"
           }
         }
       }
