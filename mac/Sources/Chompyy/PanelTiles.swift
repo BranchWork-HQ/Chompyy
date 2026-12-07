@@ -192,24 +192,25 @@ struct TodayTile: View {
     let days: [UsageData.Day]
     var openConversations: () -> Void
     var openUsage: () -> Void
-    /// The bar under the pointer: its day shows top right in place of "14 days" (tooltips don't show in the panel).
+    /// The bar under the pointer: its day takes the Today line (tooltips don't show in the menu bar panel).
     @State private var hovered: UsageData.Day?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("Today").font(.headline)
-                if let t = today {
-                    Text("\(UsageFormat.tokens(t.tokens)) tokens · \(UsageFormat.usd(t.costUsd))").font(.callout).foregroundStyle(.secondary)
-                        .help("What today's Claude Code work would cost at API list prices. On a subscription you pay your plan, not this.")
+                if let d = hovered {
+                    // The bar under the pointer takes Today's line, so its numbers have the room.
+                    Text(verbatim: DayBars.label(d)).font(.headline).foregroundStyle(Brand.doughEdge)
+                    Text("\(UsageFormat.tokens(d.total.tokens)) tokens · \(UsageFormat.usd(d.total.costUsd))").font(.callout).foregroundStyle(.secondary)
+                } else {
+                    Text("Today").font(.headline)
+                    if let t = today {
+                        Text("\(UsageFormat.tokens(t.tokens)) tokens · \(UsageFormat.usd(t.costUsd))").font(.callout).foregroundStyle(.secondary)
+                            .help("What today's Claude Code work would cost at API list prices. On a subscription you pay your plan, not this.")
+                    }
                 }
                 Spacer()
-                if let d = hovered {
-                    Text(verbatim: "\(DayBars.label(d)) · \(UsageFormat.tokens(d.total.tokens)) · \(UsageFormat.usd(d.total.costUsd))")
-                        .font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(Brand.doughEdge)
-                } else {
-                    Text("14 days").font(.caption).foregroundStyle(.secondary)
-                }
+                Text("14 days").font(.caption).foregroundStyle(.secondary)
             }
             if days.isEmpty {
                 HStack { ProgressView().controlSize(.small); Text("Reading your sessions…").font(.caption).foregroundStyle(.secondary) }
@@ -253,7 +254,6 @@ struct DayBars: View {
                     .onHover { inside in
                         if inside { hovered.wrappedValue = d } else if lit { hovered.wrappedValue = nil }
                     }
-                    .help("\(d.day): \(UsageFormat.tokens(d.total.tokens)) tokens · \(UsageFormat.usd(d.total.costUsd))")
             }
         }
         .frame(height: 46, alignment: .bottom)
