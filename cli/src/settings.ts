@@ -1,4 +1,4 @@
-// `chompyy settings`: the few settings people change, in one place (the Mac app's Settings window reads and writes
+// `chompyy settings`: the few settings people change, in one place (the Mac app's Settings pop-up reads and writes
 // these). Everything else stays in ~/.chompyy/config.json.
 import { LANGUAGES, setConfig, type Config, type Language } from './config.js';
 import { agentInstalled, installAgent, parseClock } from './triggers.js';

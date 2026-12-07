@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// `chompyy settings --json` (cli/src/settings.ts): the settings the Settings window changes.
+/// `chompyy settings --json` (cli/src/settings.ts): the settings the Settings pop-up changes.
 struct ChompyySettings: Decodable, Equatable {
     var language: String?
     var languages: [String: String]
@@ -9,22 +9,37 @@ struct ChompyySettings: Decodable, Equatable {
     var keepFreePct: Int
 }
 
-/// The Settings window (⋯ › Settings…): the few things people change, in one place. Language, login and the menu
+/// Settings (the gear, ⋯ › Settings…, ⌘,), a pop-up in the menu bar panel and over the board: the few things people change, in one place. Language, login and the menu
 /// bar live in the app; bedtime, model and keep-free go through `chompyy settings` into ~/.chompyy/config.json.
-struct SettingsWindow: View {
+struct SettingsView: View {
+    /// Set in the menu bar panel, where a Back button returns to the panel. Over the board it's a pop-up with Done.
+    var back: (() -> Void)?
     @EnvironmentObject var store: Store
+    @Environment(\.closePopup) private var closePopup
     @State private var settings: ChompyySettings?
     @State private var problem: String?
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                if let back {
+                    Button(action: back) { Label("Back", systemImage: "chevron.left") }
+                        .buttonStyle(.borderless)
+                        .keyboardShortcut(.cancelAction)
+                }
+                Text("Settings").font(.headline)
+                Spacer()
+                if back == nil { Button("Done") { closePopup() } }
+            }
+            .padding(.horizontal, 16).padding(.top, 12)
             if let settings {
                 SettingsForm(settings: settings, change: change, show: { store.show($0) })
+                    .scrollContentBackground(.hidden) // the pop-up's or panel's own background shows through
             } else {
                 Text(problem ?? "Reading settings…").foregroundStyle(.secondary).padding(40)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .frame(width: 460, height: 450)
         .task { await load() }
     }
 

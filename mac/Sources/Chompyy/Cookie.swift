@@ -139,6 +139,7 @@ struct Frost: View {
 /// Pick a flavor in the panel's ⋯ menu. Only the colors change: the bite, the face and the numbers stay.
 enum CookieFlavor: String, CaseIterable, Identifiable {
     case classic, mint, doubleChocolate, matcha, redVelvet, strawberry, oatmeal
+    case whiteMacadamia, lemon, ube, cookiesAndCream, blueberry
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -149,6 +150,11 @@ enum CookieFlavor: String, CaseIterable, Identifiable {
         case .redVelvet: String(localized: "Red velvet", bundle: .picked)
         case .strawberry: String(localized: "Strawberry", bundle: .picked)
         case .oatmeal: String(localized: "Oatmeal raisin", bundle: .picked)
+        case .whiteMacadamia: String(localized: "White chocolate macadamia", bundle: .picked)
+        case .lemon: String(localized: "Lemon chocolate chip", bundle: .picked)
+        case .ube: String(localized: "Ube white chocolate", bundle: .picked)
+        case .cookiesAndCream: String(localized: "Cookies and cream", bundle: .picked)
+        case .blueberry: String(localized: "Blueberry white chocolate", bundle: .picked)
         }
     }
     private static func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
@@ -162,6 +168,11 @@ enum CookieFlavor: String, CaseIterable, Identifiable {
         case .redVelvet: Self.rgb(0.72, 0.22, 0.24)
         case .strawberry: Self.rgb(0.97, 0.72, 0.76)
         case .oatmeal: Self.rgb(0.88, 0.75, 0.55)
+        case .whiteMacadamia: Self.rgb(0.96, 0.87, 0.66)
+        case .lemon: Self.rgb(0.98, 0.86, 0.36)
+        case .ube: Self.rgb(0.62, 0.45, 0.78)
+        case .cookiesAndCream: Self.rgb(0.95, 0.93, 0.88)
+        case .blueberry: Self.rgb(0.45, 0.58, 0.86)
         }
     }
     var edge: Color {
@@ -173,12 +184,19 @@ enum CookieFlavor: String, CaseIterable, Identifiable {
         case .redVelvet: Self.rgb(0.50, 0.11, 0.14)
         case .strawberry: Self.rgb(0.86, 0.50, 0.58)
         case .oatmeal: Self.rgb(0.72, 0.57, 0.37)
+        case .whiteMacadamia: Self.rgb(0.80, 0.66, 0.42)
+        case .lemon: Self.rgb(0.82, 0.66, 0.18)
+        case .ube: Self.rgb(0.44, 0.29, 0.60)
+        case .cookiesAndCream: Self.rgb(0.74, 0.71, 0.65)
+        case .blueberry: Self.rgb(0.28, 0.38, 0.66)
         }
     }
     var chip: Color {
         switch self {
         case .classic, .mint: Brand.chip
-        case .doubleChocolate, .matcha, .redVelvet: Self.white
+        case .doubleChocolate, .matcha, .redVelvet, .whiteMacadamia, .ube, .blueberry: Self.white
+        case .lemon: Self.rgb(0.28, 0.15, 0.09)
+        case .cookiesAndCream: Self.rgb(0.14, 0.12, 0.11)
         case .strawberry: Self.rgb(0.36, 0.20, 0.14)
         case .oatmeal: Self.rgb(0.36, 0.17, 0.20)
         }

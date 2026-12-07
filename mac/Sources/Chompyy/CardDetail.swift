@@ -147,7 +147,8 @@ struct CardDetail: View {
                 switch (column, a.state ?? "") {
                 case (.suggested, _), (.later, _):
                     Button {
-                        Task { await store.act("approve\(card.id)", ["approve", card.id]) }
+                        // A settings change waits in Approved; a habit or a step of yours is closed at once.
+                        Task { await store.finish("approve\(card.id)", ["approve", card.id], card: card.id, to: a.lane == "settings" ? .approved : .done) }
                     } label: {
                         Label(a.lane == "settings" ? "Approve: apply it" : a.lane == "habit" ? "I'll try it" : "I've done it", systemImage: "checkmark")
                     }
@@ -182,7 +183,7 @@ struct CardDetail: View {
             case .later, .suggested:
                 Button {
                     let allow = (card.permissionPlan ?? []).filter { allowed.contains($0.id) }.flatMap { ["--allow", $0.id] }
-                    Task { await store.act("approve\(card.id)", ["approve", card.id] + allow) }
+                    Task { await store.finish("approve\(card.id)", ["approve", card.id] + allow, card: card.id, to: .approved) }
                 } label: { Label(allowed.isEmpty ? "Approve" : "Approve with \(allowed.count) allowed", systemImage: "checkmark") }
                 .buttonStyle(.borderedProminent).tint(Brand.ok)
                 .disabled(card.blueprint == nil)

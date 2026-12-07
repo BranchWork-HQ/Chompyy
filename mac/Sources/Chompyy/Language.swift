@@ -12,6 +12,9 @@ enum AppLanguage {
         return json["language"] as? String
     }
 
+    /// True for a moment while the windows rebuild in a new language, so a pop-up isn't closed by it.
+    nonisolated(unsafe) static var switching = false
+
     /// What the app shows now, like "en" or "zh-Hant".
     nonisolated(unsafe) private(set) static var showing = "en"
 
@@ -35,7 +38,10 @@ enum AppLanguage {
     /// Show the app in `code` from now on: every window redraws in it.
     @MainActor static func switchTo(_ code: String) {
         UserDefaults.standard.set([code], forKey: "AppleLanguages")
+        // Every window is rebuilt in the new language; Settings stays open through it (see `switching`).
+        switching = true
         show(code)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { switching = false }
     }
 
     private static func show(_ code: String) {
