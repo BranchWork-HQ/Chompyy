@@ -2818,6 +2818,7 @@
       }
     },
     "Keep 25 cards": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -5436,6 +5437,7 @@
       }
     },
     "Ube white chocolate": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {

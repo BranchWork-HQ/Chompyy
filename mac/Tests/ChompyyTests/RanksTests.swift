@@ -21,7 +21,7 @@ final class RanksTests: XCTestCase {
     func testChocolateFlavorsUnlockLater() {
         let s = BakerStats(saved: 2_600_000, kept: 30, coldThisWeek: nil, coldLastWeek: nil)
         let earned = Set(CookieFlavor.allCases.filter(s.earned))
-        XCTAssertTrue(earned.isSuperset(of: [.lemon, .ube, .cookiesAndCream, .whiteMacadamia]))
+        XCTAssertTrue(earned.isSuperset(of: [.lemon, .cookiesAndCream, .whiteMacadamia]))
         XCTAssertFalse(earned.contains(.blueberry)) // 50 kept cards
         XCTAssertFalse(earned.contains(.redVelvet))  // Master Baker
     }

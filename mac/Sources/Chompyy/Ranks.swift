@@ -64,7 +64,6 @@ extension CookieFlavor {
         case .redVelvet: String(localized: "Reach Master Baker", bundle: .picked)
         case .whiteMacadamia: String(localized: "Reach Cookie", bundle: .picked)
         case .lemon: String(localized: "Keep 5 cards", bundle: .picked)
-        case .ube: String(localized: "Keep 25 cards", bundle: .picked)
         case .cookiesAndCream: String(localized: "Reach Pastry Chef", bundle: .picked)
         case .blueberry: String(localized: "Keep 50 cards", bundle: .picked)
         }
@@ -91,7 +90,6 @@ struct BakerStats {
         case .redVelvet: rank >= .masterBaker
         case .whiteMacadamia: rank >= .cookie
         case .lemon: kept >= 5
-        case .ube: kept >= 25
         case .cookiesAndCream: rank >= .pastryChef
         case .blueberry: kept >= 50
         }
