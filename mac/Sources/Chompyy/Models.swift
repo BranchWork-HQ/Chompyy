@@ -440,11 +440,11 @@ enum Column: String, CaseIterable, Identifiable {
 
     var hint: String {
         switch self {
-        case .suggested: String(localized: "Ideas Chompyy prepared for you")
-        case .later: String(localized: "Parked ideas. Approve to run")
-        case .approved: String(localized: "Dough's ready. Bakes when you're away")
+        case .suggested: String(localized: "Fresh ideas, whipped up for you")
+        case .later: String(localized: "Parked ideas. Approve to bake")
+        case .approved: String(localized: "Dough's ready. Bakes while you're off")
         case .running: String(localized: "In the oven")
-        case .review: String(localized: "Cooling rack. Taste, then keep")
+        case .review: String(localized: "Fresh out. Taste, then keep")
         case .done: String(localized: "In the shop window")
         }
     }

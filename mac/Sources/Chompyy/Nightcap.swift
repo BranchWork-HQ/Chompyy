@@ -101,7 +101,7 @@ struct NightcapRow: View {
     private var detail: String {
         switch cap.phase {
         case "offer": cap.quiet == true ? "\(cards) could run from \(cap.bedtime), when you're rarely on Claude." : "\(cards) could run while you sleep."
-        case "armed": String(localized: "Sleep well. In review by morning.")
+        case "armed": String(localized: "Sleep tight. Fresh out of the oven by morning.")
         case "skipped": String(localized: "Back tomorrow at \(cap.bedtime).")
         default: String(localized: "Your approved cards are running.")
         }

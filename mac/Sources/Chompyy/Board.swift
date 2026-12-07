@@ -204,7 +204,7 @@ struct GateBadge: View {
     }
 
     private func title(_ gate: Gate) -> String {
-        if gate.ok { return String(localized: "Ready to run") }
+        if gate.ok { return String(localized: "Ready to bake") }
         guard let first = gate.reasons.first else { return String(localized: "Holding") }
         return String(localized: "Holding · \(gateShortLabel(first))")
     }
@@ -411,8 +411,8 @@ struct ColumnView: View {
             box
                 .overlay(
                     VStack(spacing: 2) {
-                        Text("Nothing here").font(.caption).foregroundStyle(.tertiary)
-                        Text("Click to park an idea").font(.caption2).foregroundStyle(.secondary)
+                        Text("Empty plate").font(.caption).foregroundStyle(.tertiary)
+                        Text("Click to drop one in").font(.caption2).foregroundStyle(.secondary)
                     }
                 )
                 .contentShape(RoundedRectangle(cornerRadius: 12))
@@ -422,7 +422,7 @@ struct ColumnView: View {
                     ParkIdeaPopover(open: $parkingFromPlaceholder).environmentObject(store)
                 }
         } else {
-            box.overlay(Text("Nothing here").font(.caption).foregroundStyle(.tertiary))
+            box.overlay(Text("Empty plate").font(.caption).foregroundStyle(.tertiary))
         }
     }
 
@@ -635,28 +635,28 @@ struct BoardSidebar: View {
         VStack(alignment: .leading, spacing: 18) {
             if !compact { LanguageOffer() }
             group("Do") {
-                item("New idea", "plus", help: "Park an idea for later; Chompyy drafts a blueprint") { parking = true }
+                item("Bright idea", "plus", help: "Park an idea for later; Chompyy drafts a blueprint") { parking = true }
                     .popover(isPresented: $parking, arrowEdge: .trailing) { ParkIdeaPopover(open: $parking).environmentObject(store) }
-                item("Suggest tasks", "sparkles", busy: store.busy.contains("suggest"),
+                item("Find me tasks", "sparkles", busy: store.busy.contains("suggest"),
                      help: "Pick a repo: Chompyy reads its docs, issues and TODOs and suggests a few tasks to approve") { store.showSuggest = true }
                     .popover(isPresented: $store.showSuggest, arrowEdge: .trailing) { SuggestPopover().environmentObject(store) }
-                item("Ideas from history", "clock.arrow.circlepath", help: "Read your Claude Code history and suggest tasks and taste lines") { showColdStart = true }
+                item("Dig up ideas", "clock.arrow.circlepath", help: "Read your Claude Code history and suggest tasks and taste lines") { showColdStart = true }
             }
             // Grouped by the question each answers (2026-12-05): save tokens, see usage, what Chompyy knows about you, share.
             group("Save") {
-                item("Savings", "leaf", help: "Where your tokens went, what's worth fixing (biggest first), Fix for me, live suggestions and your savings report") { openWindow(id: "savings") }
+                item("Savings jar", "leaf", help: "Where your tokens went, what's worth fixing (biggest first), Fix for me, live suggestions and your savings report") { openWindow(id: "savings") }
             }
             group("Usage") {
-                item("Usage", "chart.bar.xaxis", help: "Tokens and API value of every conversation on this Mac: trend, calendar, week × hour, projects, conversations") { showUsage = true }
+                item("Munch meter", "chart.bar.xaxis", help: "Tokens and API value of every conversation on this Mac: trend, calendar, week × hour, projects, conversations") { showUsage = true }
             }
             group("You") {
-                item("Heard from you", "bubble.left.and.text.bubble.right", badge: store.state?.taste?.waiting.count ?? 0,
+                item("I get you", "bubble.left.and.text.bubble.right", badge: store.state?.taste?.waiting.count ?? 0,
                      help: "What Chompyy heard from you, and what it learned") { showFeedback = true }
-                item("Your rank", "medal", help: "Your baker rank and the cookie flavors you've earned") { showRanks = true }
+                item("Baker rank", "medal", help: "Your baker rank and the cookie flavors you've earned") { showRanks = true }
             }
             // Pictures to share, each with Copy picture: counts, tokens and dollars, never project or card names.
             group("Share") {
-                item("Bake a picture", "photo.on.rectangle", help: "Six pictures of your Chompyy numbers to share anywhere: receipt, chalkboard, recap, nutrition label, stamp card, certificate. Numbers only, no names") { showShare = true }
+                item("Bake a brag", "photo.on.rectangle", help: "Six pictures of your Chompyy numbers to share anywhere: receipt, chalkboard, recap, nutrition label, stamp card, certificate. Numbers only, no names") { showShare = true }
                     .popover(isPresented: sharePopover, arrowEdge: .trailing) { SharePicker(picked: $sharePicked).environmentObject(store) }
             }
             group("Away") {
@@ -924,7 +924,7 @@ struct AwayMenu: View {
                 }
                 Divider()
                 Button("Going to sleep (until morning, 8h)") { store.startAway("8h") }
-            } label: { Label("I'm away", systemImage: "moon.zzz") }
+            } label: { Label("I'm off", systemImage: "moon.zzz") }
             .help("Run approved cards one at a time while you're away")
         }
     }
