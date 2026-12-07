@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { addCard, awayQueue, canMove, cardDir, claimDrafts, dropCard, formatBoard, formatCard, loadBoard, moveCard, noteDraftFailure, quotaWaitReason, recoverRunning, updateBoard, workspaceFolder, workspaceOf, type BoardData } from '../src/board.js';
+import { addCard, awayQueue, canMove, cardDir, cardsIn, claimDrafts, dropCard, formatBoard, formatCard, loadBoard, moveCard, noteDraftFailure, quotaWaitReason, recoverRunning, updateBoard, workspaceFolder, workspaceOf, type BoardData } from '../src/board.js';
 import { windowView } from '../src/quota.js';
 import { writeBlueprintFile } from '../src/blueprint.js';
 import { writeFileSync } from 'node:fs';
@@ -57,6 +57,22 @@ describe('board', () => {
     expect(moveCard(b, '#1', 'approved', NOW)).toMatchObject({ column: 'approved', approvedAt: NOW.toISOString() });
     expect(() => moveCard(b, '1', 'done', NOW)).toThrow(/can't move/);
     expect(() => moveCard(b, '9', 'approved', NOW)).toThrow(/No card #9/);
+  });
+
+  it.each(['suggested', 'later'] as const)('approving from %s moves the card to approved and out of that column', (from) => {
+    const added = updateBoard((b) => {
+      const card = addCard(b, 'idea', '/r', new Date('2026-11-13T09:00:00Z'), from);
+      card.blueprint = '## Goal\nx';
+      return card;
+    });
+    expect(cardsIn(loadBoard(), from).map((c) => c.id)).toEqual([added.id]);
+
+    updateBoard((b) => moveCard(b, added.id, 'approved', NOW));
+
+    const saved = loadBoard();
+    expect(saved.cards).toHaveLength(1);
+    expect(saved.cards[0]).toMatchObject({ id: added.id, column: 'approved', approvedAt: NOW.toISOString() });
+    expect(cardsIn(saved, from)).toEqual([]);
   });
 
   it('queues approved cards in approval order', () => {
