@@ -282,6 +282,7 @@ ZH = {
     "Read Claude Code's saved login from your Keychain, only to ask Anthropic how much quota is left": "從鑰匙圈讀取 Claude Code 儲存的登入資料，只用來問 Anthropic 還剩多少額度",
     "Read Codex's saved login to ask OpenAI how much is left. Chompyy never changes the login.": "讀取 Codex 儲存的登入資料來問 OpenAI 還剩多少。Chompyy 絕不會改動登入資料。",
     "Read anyway": "仍然讀取",
+    "Read the usage again": "重新讀一次用量",
     "Read my history": "讀取我的紀錄",
     "Read your sessions and setup again and turn what wastes tokens into cards to approve": "重新讀取你的工作階段和設定，把浪費 token 的地方變成待核准的卡片",
     "Reading %lld sessions…": "正在讀取 %lld 個工作階段…",

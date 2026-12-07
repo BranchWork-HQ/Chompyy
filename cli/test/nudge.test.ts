@@ -282,6 +282,31 @@ describe('learning per project', () => {
     expect(decide({ session_id: 'new', transcript_path: now, prompt: 'carry on' }, T0 + 75 * MIN, events, { strict: ['/work/app'] }).block).toBe(true);
   });
 
+  it("two projects learn apart: one project's stops never change the other's verdict", () => {
+    const at = (i: number) => T0 - (7 - i) * 86_400_000;
+    // /work/app: 3 stops, you sent anyway each time. /work/other: 3 stops that helped (you did not send).
+    const app = [0, 2, 4].map((i) => stopped('/work/app', inProject('/work/app', true, at(i)), at(i)));
+    const other = [1, 3, 5].map((i) => stopped('/work/other', inProject('/work/other', false, at(i)), at(i)));
+    const verdict = (cwd: string, events: NudgeEvent[]) => {
+      const d = decide({ session_id: cwd, transcript_path: inProject(cwd, false, T0), prompt: 'go' }, T0 + 75 * MIN, events, {});
+      return d.block ? '會攔住' : '只提示';
+    };
+    const mixed = [...app, ...other].sort((a, b) => a.at.localeCompare(b.at));
+    // Each project alone, both mixed together, and the mixed list backwards: same verdicts every time.
+    for (const events of [mixed, [...mixed].reverse(), [...other, ...app]]) {
+      expect(learnedQuiet('/work/app', events, {})).toMatchObject({ quiet: true, why: 'learned', sentInARow: 3 });
+      expect(learnedQuiet('/work/other', events, {})).toMatchObject({ quiet: false, sentInARow: 0 });
+      expect(verdict('/work/app', events)).toBe('只提示');
+      expect(verdict('/work/other', events)).toBe('會攔住');
+    }
+    expect(verdict('/work/app', app)).toBe('只提示');
+    expect(verdict('/work/other', other)).toBe('會攔住');
+    // Without /work/app's history, /work/other is still stopped; without /work/other's, /work/app still learned.
+    expect(verdict('/work/other', [])).toBe('會攔住');
+    console.log(`/work/app: ${verdict('/work/app', mixed)}`);
+    console.log(`/work/other: ${verdict('/work/other', mixed)}`);
+  });
+
   it('one stop that helped breaks the streak', () => {
     const at = (i: number) => T0 - (5 - i) * 86_400_000;
     const events = [stopped('/w', inProject('/w', true, at(0)), at(0)), stopped('/w', inProject('/w', false, at(1)), at(1)), stopped('/w', inProject('/w', true, at(2)), at(2)), stopped('/w', inProject('/w', true, at(3)), at(3))];

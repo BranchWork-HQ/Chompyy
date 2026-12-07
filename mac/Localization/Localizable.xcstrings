@@ -3973,6 +3973,16 @@
         }
       }
     },
+    "Read the usage again": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新讀一次用量"
+          }
+        }
+      }
+    },
     "Read your Claude Code history and suggest tasks and taste lines": {
       "localizations": {
         "zh-Hant": {

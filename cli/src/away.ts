@@ -37,6 +37,8 @@ export function safetyRules(workdir: string): string {
    sandbox, so local commands like tests and scripts are fine. The sandbox has no network: don't install or
    download anything (no npm install/ci, pip install, brew, curl). Dependencies the repo already has installed
    are in place. If a check can't run without a download, don't retry it: say so in the CHECKS line.
+   Write code, comments, file contents and program output in the language the repo already uses, even when
+   the blueprint is written in another language.
 6. End with a short summary: what you made, where it is, and how to check it. Then a line "RECIPE:" and under
    it 2-3 lines starting with "- ", each saying what changed for the user in plain words: 12 words or fewer,
    no file paths, line numbers or code. The very last line must be exactly one of:

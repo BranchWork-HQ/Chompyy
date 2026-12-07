@@ -32,24 +32,24 @@ All of these live in `budgetGate` in `cli/src/gate.ts`. Defaults come from `cli/
 
 | # | Text shown (from `gate.ts`) | Plain meaning | Source |
 |---|---|---|---|
-| 1 | `5h window unknown: no quota snapshot (set up \`chompyy statusline\`)` | Chompyy has never read your quota, so it can't tell how much is left. | `cli/src/gate.ts:51` |
-| 2 | `5h window has reset and weekly usage is unknown, so the budget can't be checked` | The 5h window has reset, and there's also no weekly number to check against. | `cli/src/gate.ts:50` |
-| 3 | `5h window is used up: running now would spill into paid extra usage` | 100% of the 5h window is used. This applies whatever your settings say. | `cli/src/gate.ts:56` |
-| 4 | `5h window has N% left, under the 10% minimum` | Less than `min5hLeftPct` is left in the 5h window. | `cli/src/gate.ts:58` |
-| 5 | `weekly limit is used up: running now would spill into paid extra usage` | 100% of the week is used. | `cli/src/gate.ts:65` |
-| 6 | `weekly usage is N%, over the 90% hard stop` | You're over `100 - weeklyReservePct` for the week, whatever the pace. | `cli/src/gate.ts:67` |
-| 7 | `ahead of pace this week: N% used, an even pace is M% by now` | Even pace means using the week evenly. For example, 2.5 days into a 7-day week, even pace is about 36%. If you've used more than that, Chompyy won't borrow from the days ahead. | `cli/src/gate.ts:72` |
-| 8 | `weekly <Model> limit is used up: running now would spill into paid extra usage` | A model with its own weekly limit (for example Opus) is at 100%. | `cli/src/gate.ts:82` |
-| 9 | `weekly <Model> usage is N%, over the 90% hard stop` | Same as #6, for one model's own weekly limit. It only closes the gate if away runs are set to that model (`runModel`). | `cli/src/gate.ts:84` |
+| 1 | `5h window unknown: no quota snapshot (set up \`chompyy statusline\`)` | Chompyy has never read your quota, so it can't tell how much is left. | `cli/src/gate.ts:55` |
+| 2 | `5h window has reset and weekly usage is unknown, so the budget can't be checked` | The 5h window has reset, and there's also no weekly number to check against. | `cli/src/gate.ts:54` |
+| 3 | `5h window is used up: running now would spill into paid extra usage` | 100% of the 5h window is used. This applies whatever your settings say. | `cli/src/gate.ts:60` |
+| 4 | `5h window has N% left, under the 10% minimum` | Less than `min5hLeftPct` is left in the 5h window. | `cli/src/gate.ts:62` |
+| 5 | `weekly limit is used up: running now would spill into paid extra usage` | 100% of the week is used. | `cli/src/gate.ts:69` |
+| 6 | `weekly usage is N%, over the 90% hard stop` | You're over `100 - weeklyReservePct` for the week, whatever the pace. | `cli/src/gate.ts:71` |
+| 7 | `ahead of pace this week: N% used, an even pace is M% by now` | Even pace means using the week evenly. For example, 2.5 days into a 7-day week, even pace is about 36%. If you've used more than that, Chompyy won't borrow from the days ahead. | `cli/src/gate.ts:76` |
+| 8 | `weekly <Model> limit is used up: running now would spill into paid extra usage` | A model with its own weekly limit (for example Opus) is at 100%. | `cli/src/gate.ts:88` |
+| 9 | `weekly <Model> usage is N%, over the 90% hard stop` | Same as #6, for one model's own weekly limit. It only closes the gate if away runs are set to that model (`runModel`). | `cli/src/gate.ts:90` |
 
 ### Notes (tooltip only, the gate stays open)
 
 | Text shown | Source |
 |---|---|
-| `the 5-hour window has reset: this run starts a fresh one (100% left)` | `cli/src/gate.ts:46` |
-| `weekly usage unknown; reserve not checked` | `cli/src/gate.ts:63` |
-| `N% of the week unspent so far (N% used, even pace M%)` | `cli/src/gate.ts:74` |
-| `weekly <Model> usage is N%; away runs use Claude Code's default model, which may be <Model>` | `cli/src/gate.ts:85` |
+| `the 5-hour window has reset: this run starts a fresh one (100% left)` | `cli/src/gate.ts:50` |
+| `weekly usage unknown; reserve not checked` | `cli/src/gate.ts:67` |
+| `N% of the week unspent so far (N% used, even pace M%)` | `cli/src/gate.ts:80` |
+| `weekly <Model> usage is N%; away runs use Claude Code's default model, which may be <Model>` | `cli/src/gate.ts:91` |
 
 To check any row, search `cli/src/gate.ts` for the quoted text. The tests that pin these strings are in `cli/test/gate.test.ts`, `cli/test/safety.test.ts:19-21` and `cli/test/pacing.test.ts:138-144`. Each row above has a word-for-word assertion.
 

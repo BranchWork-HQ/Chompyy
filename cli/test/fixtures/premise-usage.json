@@ -1,0 +1,50 @@
+{
+  "about": "Made-up quota readings for premise-fixture.test.ts. Times are minutes after baseSec. Each reading is [usedPct, resetsAtMin]. Expected numbers were worked out by hand (see notes); premise.ts did not produce them.",
+  "baseSec": 1795000000,
+  "nowMin": 1320,
+  "readings": [
+    { "atMin": 0, "five": [60, 60], "week": [30, 1200] },
+    { "atMin": 66, "five": [75, 60], "week": [35, 1200] },
+    { "atMin": 240, "five": [40, 360], "week": [45, 1200] },
+    { "atMin": 354, "five": [65, 360], "week": [50, 1200] },
+    { "atMin": 480, "five": [92, 660], "week": [60, 1200] },
+    { "atMin": 663, "five": [92, 660], "week": [62, 1200] },
+    { "atMin": 780, "five": [20, 960], "week": [70, 1200] },
+    { "atMin": 1020, "five": [30, 1260], "week": [75, 1200] },
+    { "atMin": 1248, "five": [50, 1260], "week": [85, 1200] },
+    { "atMin": 1272, "five": [3, 1560], "week": [2, 11280] }
+  ],
+  "notes": {
+    "A (resets 60)": "reading at 66 is after the reset, so exact; used max(60, 75) = 75, left 25",
+    "B (resets 360)": "last reading at 354 is 6 min before (<= 15), so exact; used 65, left 35",
+    "C (resets 660)": "reading at 663 is after, so exact; used 92, left 8",
+    "D (resets 960)": "last reading at 780 is 3 h before and none after: inexact; kept because newer windows started; used 20",
+    "E (resets 1260)": "last reading at 1248 is 12 min before, so exact; used 50, left 50",
+    "F (resets 1560)": "not reset yet at nowMin 1320, so not counted",
+    "week (resets 1200)": "reading at 1248 is after, so exact; used max = 85, left 15 (>= 10 spare)",
+    "next week (resets 11280)": "not reset yet, not counted",
+    "five-hour summary": "5 ended (A-E), 4 exact (A, B, C, E); lefts 8, 25, 35, 50 -> median (25 + 35) / 2 = 30; 3 of 4 have 20+ left",
+    "premise": "all 4 exact windows sit in the finished week; hits = 20+ left and week 10+ spare = A, B, E = 3; 3 / 4 = 75%",
+    "if LEFT_PCT were 50": "only E counts: withLeft 1, hits 1, 25% -- so the test fails"
+  },
+  "expected": {
+    "ends": [
+      { "kind": "5h", "resetsAtMin": 60, "usedPct": 75, "exact": true, "weekUsedPct": 35, "weekResetsAtMin": 1200 },
+      { "kind": "5h", "resetsAtMin": 360, "usedPct": 65, "exact": true, "weekUsedPct": 50, "weekResetsAtMin": 1200 },
+      { "kind": "5h", "resetsAtMin": 660, "usedPct": 92, "exact": true, "weekUsedPct": 62, "weekResetsAtMin": 1200 },
+      { "kind": "5h", "resetsAtMin": 960, "usedPct": 20, "exact": false, "weekUsedPct": 70, "weekResetsAtMin": 1200 },
+      { "kind": "week", "resetsAtMin": 1200, "usedPct": 85, "exact": true },
+      { "kind": "5h", "resetsAtMin": 1260, "usedPct": 50, "exact": true, "weekUsedPct": 85, "weekResetsAtMin": 1200 }
+    ],
+    "fiveHour": { "ended": 5, "exact": 4, "medianLeftPct": 30, "withLeft": 3 },
+    "weeks": [{ "resetsAtMin": 1200, "leftPct": 15, "exact": true }],
+    "premise": { "windows": 4, "hits": 3, "sharePct": 75 },
+    "text": [
+      "5-hour windows: 5 ended, 4 with a reading close enough to the reset to know the final number.",
+      "  Left at reset: median 30%; 3 of 4 had 20% or more left.",
+      "Weeks:",
+      "  week to <day>: 15% of the weekly allowance reset unused",
+      "The premise: 3 of 4 measured windows (75%) reset with 20%+ left in a week that still had 10%+ spare. That is capacity an away run could have used."
+    ]
+  }
+}
