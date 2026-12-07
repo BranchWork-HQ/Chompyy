@@ -2,6 +2,7 @@
 // these). Everything else stays in ~/.chompyy/config.json.
 import { LANGUAGES, setConfig, type Config, type Language } from './config.js';
 import { agentInstalled, installAgent, parseClock } from './triggers.js';
+import { t } from './t.js';
 
 /** Models an overnight run can use; "default" = Claude Code's own default. */
 export const RUN_MODELS = ['default', 'haiku', 'sonnet', 'opus'] as const;
@@ -33,33 +34,33 @@ export function changeSetting(key: string, value: string | undefined): string {
     case 'language': {
       if (value === 'system') {
         setConfig('language', null);
-        return 'Language: English.';
+        return t`Language: English.`;
       }
       if (!(value in LANGUAGES)) throw new Error(`Pick one of: ${Object.keys(LANGUAGES).join(', ')}, system`);
       setConfig('language', value as Language);
-      return `Language: ${LANGUAGES[value as Language]}.`;
+      return t`Language: ${LANGUAGES[value as Language]}.`;
     }
     case 'bedtime': {
       if (value === 'off') {
         setConfig('bedtime', null);
-        return 'Bedtime off: nothing runs at night.';
+        return t`Bedtime off: nothing runs at night.`;
       }
       parseClock(value);
       setConfig('bedtime', value);
       // A bedtime does nothing without the 5-minute check that starts the run.
       if (!agentInstalled()) installAgent();
-      return `Bedtime ${value}: approved cards run then.`;
+      return t`Bedtime ${value}: approved cards run then.`;
     }
     case 'run-model': {
       if (!(RUN_MODELS as readonly string[]).includes(value)) throw new Error(`Pick one of: ${RUN_MODELS.join(', ')}`);
       setConfig('runModel', value === 'default' ? null : value);
-      return value === 'default' ? "Overnight runs use Claude Code's default model." : `Overnight runs use ${value}.`;
+      return value === 'default' ? t`Overnight runs use Claude Code's default model.` : t`Overnight runs use ${value}.`;
     }
     case 'keep-free': {
       const n = Number(value);
       if (!Number.isInteger(n) || n < 0 || n > 50) throw new Error('Pick a whole number from 0 to 50.');
       setConfig('min5hLeftPct', n);
-      return `A card won't start with less than ${n}% of the 5-hour window left.`;
+      return t`A card won't start with less than ${n}% of the 5-hour window left.`;
     }
     default:
       throw new Error(`Usage: ${SETTINGS_USAGE}`);
