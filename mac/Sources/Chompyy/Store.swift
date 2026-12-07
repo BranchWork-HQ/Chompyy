@@ -51,7 +51,7 @@ final class Store: ObservableObject {
 
     init() {
         selectedCardID = ProcessInfo.processInfo.environment["CHOMPYY_SELECT"] // for testing
-        Task { await refresh(); await loadAgents() }
+        Task { await refresh(); await loadAgents(); await loadUpdate() }
         // Board changes come from away runs and background blueprints: look again every 15 s.
         // The CLI itself limits live quota requests to one per 5 minutes.
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
@@ -75,6 +75,7 @@ final class Store: ObservableObject {
                 if (self?.ticks ?? 0) % 40 == 1 {
                     await self?.loadImpact()
                     await self?.loadAgents()
+                    await self?.loadUpdate()
                     // Did it work? Re-measure applied or tried advice every 10 minutes (a transcript scan).
                     if self?.cards.contains(where: { ["applied", "trying", "done"].contains($0.advice?.state ?? "") }) == true {
                         _ = try? await Task.detached(operation: { try CLI.run(["worked", "--json"]) }).value
@@ -129,6 +130,15 @@ final class Store: ObservableObject {
         let drop: Set<String> = ["GitHub", "CLI", "Code", "Agent"]
         let words = name.split(separator: " ").map(String.init).filter { !drop.contains($0) }
         return words.first ?? name
+    }
+
+    /// `chompyy update --json`: is a newer Chompyy on npm? The CLI asks npm at most once a day.
+    @Published var update: UpdateInfo?
+
+    func loadUpdate() async {
+        guard let r = try? await Task.detached(operation: { try CLI.run(["update", "--json"]) }).value, r.ok,
+              let u = try? JSONDecoder().decode(UpdateInfo.self, from: Data(r.out.utf8)) else { return }
+        update = u
     }
 
     func loadAgents() async {
