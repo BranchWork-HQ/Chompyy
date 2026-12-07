@@ -68,6 +68,8 @@ struct SettingsForm: View {
     var change: (String, String) -> Void
     var show: (String) -> Void = { _ in }
     @AppStorage("menuBarShows") private var menuBarShows = "left"
+    /// The bedtime before you turned it off, for turning it back on.
+    @AppStorage("lastBedtime") private var lastBedtime = "23:30"
     @State private var loginItem = LoginItem.isOn
 
     private static let models: [(tag: String, label: LocalizedStringKey)] = [
@@ -92,7 +94,9 @@ struct SettingsForm: View {
             }
             Section {
                 Toggle("Run approved cards at bedtime", isOn: Binding(get: { settings.bedtime != nil }, set: { on in
-                    change("bedtime", on ? "23:30" : "off")
+                    // Off then on brings your own time back, not 23:30.
+                    if !on, let bedtime = settings.bedtime { lastBedtime = bedtime }
+                    change("bedtime", on ? lastBedtime : "off")
                 }))
                 if let bedtime = settings.bedtime {
                     DatePicker("Bedtime", selection: Binding(get: { Self.date(bedtime) }, set: { change("bedtime", Self.clock($0)) }),
