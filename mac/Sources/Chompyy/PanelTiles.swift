@@ -192,6 +192,8 @@ struct TodayTile: View {
     let days: [UsageData.Day]
     var openConversations: () -> Void
     var openUsage: () -> Void
+    /// The bar under the pointer: its day shows top right in place of "14 days" (tooltips don't show in the panel).
+    @State private var hovered: UsageData.Day?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -202,13 +204,18 @@ struct TodayTile: View {
                         .help("What today's Claude Code work would cost at API list prices. On a subscription you pay your plan, not this.")
                 }
                 Spacer()
-                Text("14 days").font(.caption).foregroundStyle(.secondary)
+                if let d = hovered {
+                    Text(verbatim: "\(DayBars.label(d)) · \(UsageFormat.tokens(d.total.tokens)) · \(UsageFormat.usd(d.total.costUsd))")
+                        .font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(Brand.doughEdge)
+                } else {
+                    Text("14 days").font(.caption).foregroundStyle(.secondary)
+                }
             }
             if days.isEmpty {
                 HStack { ProgressView().controlSize(.small); Text("Reading your sessions…").font(.caption).foregroundStyle(.secondary) }
                     .frame(maxWidth: .infinity, minHeight: 44)
             } else {
-                DayBars(days: days)
+                DayBars(days: days, hovered: $hovered)
             }
             HStack(spacing: 14) {
                 Button(action: openConversations) { Label("Conversations", systemImage: "list.bullet.rectangle") }
@@ -223,15 +230,29 @@ struct TodayTile: View {
 
 struct DayBars: View {
     let days: [UsageData.Day]
+    var hovered: Binding<UsageData.Day?> = .constant(nil)
+
+    /// "12/3 Wed", in the app's language.
+    static func label(_ d: UsageData.Day) -> String {
+        guard let date = d.date else { return d.day }
+        return date.formatted(.dateTime.month(.defaultDigits).day().weekday(.abbreviated).locale(Locale(identifier: AppLanguage.showing)))
+    }
 
     var body: some View {
         let peak = max(days.map(\.total.tokens).max() ?? 0, 1)
         HStack(alignment: .bottom, spacing: 4) {
             ForEach(Array(days.enumerated()), id: \.element.id) { i, d in
+                let lit = hovered.wrappedValue?.id == d.id
                 RoundedRectangle(cornerRadius: 3)
-                    .fill(i == days.count - 1 ? Brand.dough : Brand.doughEdge.opacity(d.total.tokens > 0 ? 0.8 : 0.2))
+                    .fill(lit || i == days.count - 1 ? Brand.dough : Brand.doughEdge.opacity(d.total.tokens > 0 ? 0.8 : 0.2))
                     .frame(height: max(2, CGFloat(d.total.tokens / peak) * 44))
                     .frame(maxWidth: .infinity)
+                    // The whole column answers the pointer, so short bars are easy to hover too.
+                    .frame(height: 46, alignment: .bottom)
+                    .contentShape(Rectangle())
+                    .onHover { inside in
+                        if inside { hovered.wrappedValue = d } else if lit { hovered.wrappedValue = nil }
+                    }
                     .help("\(d.day): \(UsageFormat.tokens(d.total.tokens)) tokens · \(UsageFormat.usd(d.total.costUsd))")
             }
         }

@@ -245,6 +245,9 @@ struct MenuBarIcon: View {
             Image(nsImage: cookieMenuImage(left: left, frost: store.menuFrost, flavor: flavor))
             Text(title)
         }
+        // Today's numbers load lazily; read them now, or the menu bar keeps showing % until the next refresh
+        // and the setting looks ignored.
+        .onChange(of: shows) { _, now in if now != "left" { Task { await store.loadUsage(force: true) } } }
         .task {
             AppDelegate.openBoard = {
                 openWindow(id: "board")
