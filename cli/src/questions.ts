@@ -17,7 +17,8 @@ export interface Question {
 }
 
 const ITEM = /^(\d+[.)]|[-*])\s+/;
-const RECOMMENDED = /\(?\brecommended\b\)?:?/i;
+// A run told to write in Chinese may still translate the markers: accept 選項 and （推薦）/（建議） too.
+const RECOMMENDED = /\(?\brecommended\b\)?:?|[（(]\s*(?:推薦|建議)\s*[）)]/i;
 
 function option(lines: string[]): QuestionOption {
   const raw = lines.map((l) => l.trim()).join('\n').replace(ITEM, '');
@@ -25,7 +26,7 @@ function option(lines: string[]): QuestionOption {
   const text = raw.replace(/\*\*\s*\(?recommended\)?:?\s*\*\*\s*/i, '').replace(RECOMMENDED, '').trim();
   const flat = text.replace(/\s*\n\s*/g, ' ').replace(/\*\*|__/g, '').replace(/^[\s:–—-]+/, '');
   // The label is the first sentence; "e.g." and "i.e." don't end one.
-  const end = /(?<!\b(?:e\.g|i\.e|etc|vs))[.?!]`?(?=\s)/.exec(flat);
+  const end = /(?<!\b(?:e\.g|i\.e|etc|vs))[.?!]`?(?=\s)|[。？！]/.exec(flat);
   const cut = end ? end.index + end[0].length : flat.length;
   return { label: flat.slice(0, cut).trim(), detail: flat.slice(cut).trim(), recommended };
 }
@@ -43,7 +44,7 @@ function unwrap(lines: string[]): string {
 }
 
 function question(title: string, body: string[]): Question {
-  const at = body.findIndex((l) => /^\s*\**options\**:?\**\s*$/i.test(l));
+  const at = body.findIndex((l) => /^\s*\**(?:options|選項)\**[:：]?\**\s*$/i.test(l));
   const before = at === -1 ? body : body.slice(0, at);
   const options: QuestionOption[] = [];
   if (at !== -1) {

@@ -261,7 +261,7 @@ struct RunTokens: Decodable {
     static func compact(_ n: Int) -> String {
         n < 1000 ? "\(n)" : n < 1_000_000 ? String(format: n < 10_000 ? "%.1fk" : "%.0fk", Double(n) / 1000) : String(format: "%.1fM", Double(n) / 1_000_000)
     }
-    var line: String { "Used \(Self.compact(total)) tokens · $\(String(format: "%.2f", costUsd)) at API prices · \(turns) turns" }
+    var line: String { String(localized: "Used \(Self.compact(total)) tokens · $\(String(format: "%.2f", costUsd)) at API prices · \(turns) turns") }
     var breakdown: String { "\(Self.compact(output)) written · \(Self.compact(cacheRead)) read from cache · \(Self.compact(cacheWrite)) written to cache · \(Self.compact(input)) fresh input" }
 }
 
@@ -442,11 +442,11 @@ enum Column: String, CaseIterable, Identifiable {
 
     var hint: String {
         switch self {
-        case .suggested: String(localized: "Ideas Chompyy prepared for you")
-        case .later: String(localized: "Parked ideas. Approve to run")
-        case .approved: String(localized: "Dough's ready. Bakes when you're away")
+        case .suggested: String(localized: "Fresh ideas, whipped up for you")
+        case .later: String(localized: "Parked ideas. Approve to bake")
+        case .approved: String(localized: "Dough's ready. Bakes while you're off")
         case .running: String(localized: "In the oven")
-        case .review: String(localized: "Cooling rack. Taste, then keep")
+        case .review: String(localized: "Fresh out. Taste, then keep")
         case .done: String(localized: "In the shop window")
         }
     }

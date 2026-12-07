@@ -424,4 +424,13 @@ describe('what an unattended run may touch (#24)', () => {
     expect(safetyRules('/w')).toMatch(/Don't commit/);
     expect(safetyRules('/w')).not.toMatch(/commit your work/);
   });
+
+  it('asks for the questions, summary and recipe in your language, with the markers left in English', () => {
+    expect(safetyRules('/w', null)).not.toMatch(/^7\./m);
+    expect(safetyRules('/w', 'en')).not.toMatch(/^7\./m);
+    const zh = safetyRules('/w', 'zh-Hant');
+    expect(zh).toMatch(/^7\. The user reads Traditional Chinese/m);
+    expect(zh).toContain('"Options:", "(Recommended)", "RECIPE:"');
+    expect(zh).toContain("Rule 5 still decides the code's language");
+  });
 });
