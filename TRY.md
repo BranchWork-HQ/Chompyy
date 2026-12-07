@@ -103,8 +103,10 @@ The one question: **what would have made it a 5?**
 ## Update or uninstall
 
 ```bash
-npm install -g chompyy@latest && chompyy app     # update both
+npm install -g chompyy@latest && chompyy app     # update both (needed once if you're on 0.8.0 or older)
 ```
+
+From 0.9.0 you don't need to remember: the menu bar panel says "Chompyy 0.9.x is out" with **Update**, and `chompyy status` ends with the same news. `chompyy update` updates from Terminal; `"updateCheck": false` in `~/.chompyy/config.json` stops the daily check.
 
 Uninstall, in this order:
 
@@ -112,7 +114,7 @@ Uninstall, in this order:
 2. Give Claude Code its own status line back: `chompyy statusline off`.
 3. Remove the live-suggestions hook (`UserPromptSubmit` in `~/.claude/settings.json`): `chompyy nudge off`.
 4. If you ran `chompyy keep-history`, go back to the default 30 days: `chompyy keep-history 30` (optional).
-5. Remove the LaunchAgent that starts away runs on its own: `chompyy triggers off`.
+5. Remove what starts away runs on its own (the LaunchAgent; a systemd timer or cron job on Linux): `chompyy triggers off`.
 6. Only if you set up the developers' live copy: `chompyy live off`.
 7. In the menu bar's ⋯ menu, turn off **Open Chompyy at login**, then **Quit Chompyy**.
 8. Delete the app, the CLI, and Chompyy's folder (your board, ratings, logs, cards' working copies, `~/.chompyy/live`):
