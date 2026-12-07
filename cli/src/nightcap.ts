@@ -4,6 +4,7 @@
  * Skip tonight. The bedtime trigger (triggers.ts) does the running; this only decides what the panel says.
  */
 import { bedtimeKey, parseClock } from './triggers.js';
+import { t } from './t.js';
 
 export type NightcapPhase = 'offer' | 'armed' | 'skipped' | 'running';
 
@@ -125,6 +126,6 @@ export function nightcap(i: NightcapInput): Nightcap | null {
 
 /** "7 cards use about 28% of the 5-hour window. Room for about 9 more: approve some in Suggested." */
 export function roomLine(cards: number, room: Room): string {
-  const uses = `${cards} card${cards === 1 ? '' : 's'} use${cards === 1 ? 's' : ''} about ${room.usesPct}% of the 5-hour window.`;
-  return room.more > 0 ? `${uses} Room for about ${room.more} more: approve some in Suggested.` : `${uses} That fills tonight.`;
+  const uses = cards === 1 ? t`1 card uses about ${room.usesPct}% of the 5-hour window.` : t`${cards} cards use about ${room.usesPct}% of the 5-hour window.`;
+  return room.more > 0 ? t`${uses} Room for about ${room.more} more: approve some in Suggested.` : t`${uses} That fills tonight.`;
 }

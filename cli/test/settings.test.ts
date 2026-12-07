@@ -12,8 +12,8 @@ describe('settings', () => {
   });
 
   it('changes language, model and keep-free, and goes back to the defaults', () => {
-    expect(changeSetting('language', 'zh-Hant')).toBe('Language: 繁體中文.');
-    expect(changeSetting('run-model', 'sonnet')).toBe('Overnight runs use sonnet.');
+    expect(changeSetting('language', 'zh-Hant')).toBe('語言：繁體中文。');
+    expect(changeSetting('run-model', 'sonnet')).toBe('晚上用 sonnet。'); // in the language just picked
     expect(changeSetting('keep-free', '20')).toContain('20%');
     expect(settingsView(loadConfig())).toMatchObject({ language: 'zh-Hant', runModel: 'sonnet', keepFreePct: 20 });
     changeSetting('language', 'system');

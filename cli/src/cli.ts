@@ -69,6 +69,7 @@ import { cacheText, composeLine, setStatusline, statuslineInstalled, statusLineO
 import { formatLive, keepAffectsLive, liveOff, liveSet, liveUpdateLocked, loadLive, startLiveUpdate } from './live.js';
 import { agentInstalled, awayRunning, bedtimeKey, decideTrigger, installAgent, loadTriggerState, markFired, noteTick, parseClock, takeAwayLock, uninstallAgent, unmarkFired } from './triggers.js';
 import { exe } from './exe.js';
+import { t } from './t.js';
 
 const HELP = `chompyy: use the 5-hour window capacity that would reset unused
 
@@ -901,7 +902,7 @@ async function main(argv: string[]): Promise<void> {
       const id = need(args[0], 'chompyy answer <id>  (answers on stdin)');
       const text = args.slice(1).join(' ').trim() || (await readStdin());
       const card = updateBoard((b) => answerCard(b, id, text, now));
-      console.log(`💬 #${card.id} answered and back in approved; the next away run continues it.`);
+      console.log(t`💬 #${card.id} answered and back in approved; the next away run continues it.`);
       return;
     }
     case 'eat-tokens': {
@@ -932,7 +933,7 @@ async function main(argv: string[]): Promise<void> {
     case 'later': {
       const idea = need(args.join(' ').trim(), 'chompyy later "<idea>"');
       const card = updateBoard((b) => addCard(b, idea, process.cwd(), now, 'later', branchOf(process.cwd())));
-      console.log(`📥 #${card.id} parked in later: ${card.title}`);
+      console.log(t`📥 #${card.id} parked in later: ${card.title}`);
       if (values['no-blueprint']) {
         updateBoard((b) => {
           getCard(b, card.id).noAutoDraft = true;
@@ -953,7 +954,7 @@ async function main(argv: string[]): Promise<void> {
       }
       await freshQuota();
       if (!windowActive(now)) {
-        console.log('   the blueprint waits until your 5-hour window is active (drafting now would start a new window)');
+        console.log(t`   the blueprint waits until your 5-hour window is active (drafting now would start a new window)`);
         return;
       }
       const waiting = quotaEmpty(now);
@@ -1039,7 +1040,7 @@ async function main(argv: string[]): Promise<void> {
     }
     case 'drop': {
       const card = updateBoard((b) => dropCard(b, need(args[0], 'chompyy drop <id>'), now));
-      console.log(`🗑  #${card.id} dropped: ${card.title}`);
+      console.log(t`🗑  #${card.id} dropped: ${card.title}`);
       return;
     }
     case 'preflight': {
@@ -1134,29 +1135,29 @@ async function main(argv: string[]): Promise<void> {
       const sub = args[0];
       const now2 = now;
       if (sub === 'on') {
-        const t = args[1] ?? loadConfig().bedtime ?? '23:30';
-        parseClock(t);
-        setConfig('bedtime', t);
+        const clock = args[1] ?? loadConfig().bedtime ?? '23:30';
+        parseClock(clock);
+        setConfig('bedtime', clock);
         installAgent();
-        return console.log(`🌙 Tonight at ${t}: approved cards run while you sleep.`);
+        return console.log(t`🌙 Tonight at ${clock}: approved cards run while you sleep.`);
       }
       const cap = nightcapNow(loadBoard(), loadConfig(), now2);
       if (sub === 'skip' || sub === 'not-tonight') {
-        if (!cap) return console.log('Nothing planned for tonight.');
+        if (!cap) return console.log(t`Nothing planned for tonight.`);
         markFired(cap.key, now2, 'skipped tonight from the panel');
-        return console.log(cap.phase === 'offer' ? 'Not tonight. Ask again tomorrow evening.' : `Skipping tonight. Back tomorrow at ${cap.bedtime}.`);
+        return console.log(cap.phase === 'offer' ? t`Not tonight. Ask again tomorrow evening.` : t`Skipping tonight. Back tomorrow at ${cap.bedtime}.`);
       }
       if (sub === 'unskip') {
-        if (!cap || cap.phase !== 'skipped') return console.log('Tonight is not skipped.');
+        if (!cap || cap.phase !== 'skipped') return console.log(t`Tonight is not skipped.`);
         unmarkFired(cap.key);
-        return console.log(`Back on: tonight at ${cap.bedtime}.`);
+        return console.log(t`Back on: tonight at ${cap.bedtime}.`);
       }
       if (sub) throw new Error('Usage: chompyy nightcap [on [23:30]|skip|unskip]');
       if (values.json) return json(cap);
-      if (!cap) return console.log('No nightcap now: it shows in the evening when cards are approved.');
-      const line = { offer: `Leave it to me tonight? ${cap.cards} card(s) could run at ${cap.bedtime}: chompyy nightcap on ${cap.bedtime}`,
-        armed: `Tonight at ${cap.bedtime}: ${cap.cards} card(s) run while you sleep. Skip: chompyy nightcap skip`,
-        skipped: `Skipping tonight. Back on: chompyy nightcap unskip`, running: 'Running your cards. Sleep well.' }[cap.phase];
+      if (!cap) return console.log(t`No nightcap now: it shows in the evening when cards are approved.`);
+      const line = { offer: t`Leave it to me tonight? ${cap.cards} card(s) could run at ${cap.bedtime}: chompyy nightcap on ${cap.bedtime}`,
+        armed: t`Tonight at ${cap.bedtime}: ${cap.cards} card(s) run while you sleep. Skip: chompyy nightcap skip`,
+        skipped: t`Skipping tonight. Back on: chompyy nightcap unskip`, running: t`Running your cards. Sleep well.` }[cap.phase];
       console.log(`🌙 ${line}`);
       if (cap.room) console.log(`   ${roomLine(cap.cards, cap.room)}`);
       return;
@@ -1167,13 +1168,13 @@ async function main(argv: string[]): Promise<void> {
       if (sub === 'on') {
         setConfig('lastHourTrigger', true);
         installAgent();
-        return console.log(`😈 Demon mode on: in the last hour before a reset, Chompyy eats what's left (with ≥${loadConfig().lastHourMinLeftPct}% left).`);
+        return console.log(t`😈 Demon mode on: in the last hour before a reset, Chompyy eats what's left (with ≥${loadConfig().lastHourMinLeftPct}% left).`);
       }
       if (sub === 'off') {
         setConfig('lastHourTrigger', false);
         const c = loadConfig();
         if (!c.bedtime && !c.missedReset) uninstallAgent();
-        return console.log('Demon mode off. Leftover windows just reset.');
+        return console.log(t`Demon mode off. Leftover windows just reset.`);
       }
       if (sub) throw new Error('Usage: chompyy demon [on|off]');
       await freshQuota();
@@ -1453,7 +1454,7 @@ async function main(argv: string[]): Promise<void> {
       // The clash check reads main too, so it waits behind a Keep that is still changing main.
       withKeepLock(() => {
         const card = getCard(loadBoard(), id);
-        if (card.outcome === 'kept') return console.log(`#${id} is already kept.`);
+        if (card.outcome === 'kept') return console.log(t`#${id} is already kept.`);
         const clash = clashOf(card);
         if (clash) {
           // Don't hand the clash to you: Chompyy brings the card onto the new main, checks it, then keeps it (refresh.ts).
@@ -1461,7 +1462,7 @@ async function main(argv: string[]): Promise<void> {
             getCard(b, id).keepWhenRefreshed = true;
           });
           startBackground(['refresh', '--clashing'], 'refresh.log');
-          console.log(`#${id} clashes with ${clash.branch} (${clash.files.join(', ')}): other cards were kept since it ran. Chompyy is bringing it up to date and will keep it once its checks pass.`);
+          console.log(t`#${id} clashes with ${clash.branch} (${clash.files.join(', ')}): other cards were kept since it ran. Chompyy is bringing it up to date and will keep it once its checks pass.`);
           return;
         }
         keepNow(id, now);
@@ -1533,7 +1534,7 @@ async function main(argv: string[]): Promise<void> {
         delete c.unkept;
         return c;
       });
-      console.log(`🔁 #${card.id} back in approved; it runs again from your latest code on the next away run.`);
+      console.log(t`🔁 #${card.id} back in approved; it runs again from your latest code on the next away run.`);
       return;
     }
     case 'continue': {
