@@ -3,7 +3,8 @@
 // written, so they run in a macOS sandbox (sandbox-exec): writes only in the card's folder, the tool cache and
 // temp folders; no network; no reads of credential folders. Elsewhere the check is skipped, never run open.
 import { spawn } from 'node:child_process';
-import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync } from 'node:fs';
+import { exe } from './exe.js';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -63,7 +64,12 @@ export function detectCheck(dir: string, override?: string): CheckCommand | null
  * temp folder (/private/var/folders/<x>/<y>/T and C): `swift build` writes output-file-map.json via a temp file
  * there, and failed with a permission error in the agent's sandbox while passing in Chompyy's (2026-11-18).
  */
-export function boxTempDirs(): string[] {
+export function boxTempDirs(platform = process.platform): string[] {
+  if (platform !== 'darwin') {
+    let t = tmpdir();
+    try { t = realpathSync(t); } catch {}
+    return [...new Set(['/tmp', t])];
+  }
   let user: string;
   try { user = dirname(realpathSync(tmpdir())); } catch { user = '/private/var/folders'; }
   // tmpdir() is normally <user>/T; anywhere else (TMPDIR overridden), allow it as it is.
@@ -87,6 +93,32 @@ export function sandboxProfile(opts: { writable: string[]; denyRead: string[] })
   ].join('\n');
 }
 
+/** Why a check can't run when this machine has no box for it. */
+export const NO_BOX = 'needs a sandbox to run checks safely: sandbox-exec on macOS, or bubblewrap (bwrap) on Linux';
+
+/** Is there a box for checks here: sandbox-exec on macOS, bubblewrap on Linux? */
+export function boxAvailable(platform = process.platform, find = exe): boolean {
+  if (platform === 'darwin') return existsSync('/usr/bin/sandbox-exec');
+  return platform === 'linux' && find('bwrap').includes('/');
+}
+
+/**
+ * bubblewrap's version of the sandbox-exec profile: the whole disk read-only, writes only in `writable` and the
+ * temp folders, credentials hidden (an empty folder, or /dev/null for a file, mounted over them), no network.
+ */
+export function bwrapArgs(argv: string[], opts: { writable: string[]; denyRead: string[] }, has = existsSync, isDir = (p: string) => statSync(p).isDirectory()): string[] {
+  const binds = [...new Set([...opts.writable, ...boxTempDirs('linux')])].filter((p) => has(p)).flatMap((p) => ['--bind', p, p]);
+  const hides = opts.denyRead.map(expand).filter((p) => has(p)).flatMap((p) => (isDir(p) ? ['--tmpfs', p] : ['--ro-bind', '/dev/null', p]));
+  return ['bwrap', '--die-with-parent', '--unshare-net', '--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc', ...binds, ...hides, '--', ...argv];
+}
+
+/** `argv` wrapped to run in the box: sandbox-exec on macOS, bubblewrap on Linux. */
+export function boxed(argv: string[], opts: { writable: string[]; denyRead: string[] }, platform = process.platform): string[] {
+  if (platform === 'darwin') return ['/usr/bin/sandbox-exec', '-p', sandboxProfile(opts), ...argv];
+  const [bin, ...rest] = bwrapArgs(argv, opts);
+  return [exe(bin!), ...rest];
+}
+
 export interface VerifyOptions {
   /** The card's folder (a worktree of your repo). */
   dir: string;
@@ -98,7 +130,7 @@ export interface VerifyOptions {
   timeoutMs: number;
   override?: string;
   now: () => Date;
-  /** For tests: run without sandbox-exec. */
+  /** For tests: run without the box. */
   unsandboxed?: boolean;
 }
 
@@ -113,8 +145,8 @@ export async function verifyRun(opts: VerifyOptions): Promise<Verified> {
   const at = () => opts.now().toISOString();
   const check = detectCheck(opts.dir, opts.override);
   if (!check) return { result: 'not run', why: 'no test command found in the repo', at: at() };
-  if (!opts.unsandboxed && (process.platform !== 'darwin' || !existsSync('/usr/bin/sandbox-exec'))) {
-    return { result: 'not run', command: check.label, why: 'needs the macOS sandbox (sandbox-exec) to run tests safely', at: at() };
+  if (!opts.unsandboxed && !boxAvailable()) {
+    return { result: 'not run', command: check.label, why: NO_BOX, at: at() };
   }
   // A fresh worktree has no node_modules (it's gitignored): borrow your checkout's for the check.
   const writable = [opts.dir, opts.cacheDir];
@@ -128,7 +160,7 @@ export async function verifyRun(opts: VerifyOptions): Promise<Verified> {
       writable.push(join(theirs, '.vite'), join(theirs, '.vite-temp'), join(theirs, '.cache')); // test runners' caches and temp files
     }
   }
-  const argv = opts.unsandboxed ? check.argv : ['/usr/bin/sandbox-exec', '-p', sandboxProfile({ writable, denyRead: opts.denyRead }), ...check.argv];
+  const argv = opts.unsandboxed ? check.argv : boxed(check.argv, { writable, denyRead: opts.denyRead });
   try {
     const r = await run(argv, opts.dir, { ...process.env, ...opts.env, CI: '1', NO_COLOR: '1', FORCE_COLOR: '0' }, opts.timeoutMs);
     if (r.timedOut) return { result: 'failed', command: check.label, why: `took longer than ${Math.round(opts.timeoutMs / 60_000)} minutes`, at: at(), tail: tail(r.output) };

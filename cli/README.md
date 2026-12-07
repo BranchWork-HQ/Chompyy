@@ -25,6 +25,8 @@ Without linking: `npx chompyy help` from inside `cli/`, or `node cli/dist/cli.js
 
 You also need [Claude Code](https://code.claude.com) (`claude` on your PATH) for blueprints and away runs, on a Pro, Max or Ultra plan for the quota numbers.
 
+**Linux (early):** the CLI works without the app. Install bubblewrap for away runs and their checks (`sudo apt install bubblewrap`, or your distro's package); `chompyy triggers on` sets up a systemd user timer, or a cron job where systemd isn't running (WSL). A systemd user timer runs only while you're logged in unless you run `loginctl enable-linger`. Windows: use WSL.
+
 ## Quota
 
 By default Chompyy reads live quota with Claude Code's saved login (macOS Keychain or `~/.claude/.credentials.json`), from the same usage endpoint Claude Code's `/usage` shows. It sends no message, so it never starts a window, and it checks at most every 5 minutes. Nothing to set up. To use only the status line instead, set `"quotaSource": "statusline"` in `~/.chompyy/config.json`.
@@ -150,7 +152,7 @@ Each card in a git repo runs in its own worktree at `~/.chompyy/worktrees/<id>` 
 | `chompyy nudge on\|off` | Live suggestions while you work. Adds a UserPromptSubmit hook to `~/.claude/settings.json` (backed up first; your other hooks stay). When you come back to a conversation of 40k+ tokens after more than an hour, its cache has expired: the hook stops that first message once and says what sending it rebuilds, what a fresh start costs, and the cheaper ways (/clear with a note, or /compact). Send it again and it goes through. A conversation compacted since its last reply (your /compact, or Claude Code's own while you were away) sends a summary, so it isn't stopped. Needs a global install (`npm install -g chompyy`); away runs turn hooks off, so it never touches them |
 | `chompyy nudge [--json]` | On or off, what the stops and warnings led to (compacted, left, sent anyway), the tokens not written again, and the measured trend: cold returns this week against last week. The menu panel shows the same line |
 | `chompyy nudge due [--json]` | Conversations 45-60 minutes into a pause, about to go cold, each reported once (only while nudge is on). The menu bar app asks every minute and sends a notification, while /compact is still cheap. Skips conversations already compacted |
-| `chompyy triggers on\|off` | Install or remove the macOS LaunchAgent that runs `chompyy tick` every 5 minutes |
+| `chompyy triggers on\|off` | Install or remove what runs `chompyy tick` every 5 minutes: a LaunchAgent on macOS, a systemd user timer on Linux, or a cron job where systemd isn't running (WSL) |
 | `chompyy limits [<agent> on\|off] [--json]` | Limits for Gemini CLI, GitHub Copilot, Antigravity, Kimi Code and Grok Bot through codeburn's readers. Each is off until you allow it, since it uses that agent's own login (read-only, never rewritten) |
 | `chompyy recap [--month 2026-11] [--json]` | Your month with Chompyy on one card: tokens, API value and cookies, busiest day, conversations, cards baked and kept, biggest bake. This month once it's a week old, else last month. No names, safe to share |
 | `chompyy menu [--json]` | Every coding agent you used in the last 30 days as a café chalkboard: Claude Code and the others, tokens and API value, most first. Agent and model names only, safe to share |
@@ -233,7 +235,7 @@ An unknown weekly window doesn't close the gate (some plans don't report it); `a
 | `extraArgs` | `[]` | Appended to every away-run `claude -p` call, e.g. `["--max-budget-usd", "2"]` for API-key users |
 | `denyReadPaths` | `~/.ssh`, `~/.aws`, `~/.gnupg`, … | Never readable by away runs (sandbox `denyRead` + `Read(...)` deny rules) |
 | `loopRepeat` | `5` | Circuit breaker: stop a card that repeats the same tool call this often; `0` = off |
-| `independentCheck` | `true` | Run the repo's tests after each card, sandboxed (macOS) |
+| `independentCheck` | `true` | Run the repo's tests after each card, sandboxed (sandbox-exec on macOS, bubblewrap on Linux) |
 | `checkTimeoutMin` | `10` | Time limit for that check |
 | `checkCommands` | `{}` | Test command per repo when the detected one is wrong, e.g. `{"/Users/me/app": "npm run test:unit"}` |
 | `suggestedExpiryDays` | `14` | Archive suggested cards untouched this long; `0` = never |
@@ -256,7 +258,7 @@ A card runs unattended only inside a box (spec §5.5):
 - **Rules in the tools**: `acceptEdits` plus an allow list, a deny list for push/merge/`gh`/publish, and `--permission-prompts none` so anything outside the lists is refused instead of waiting for you.
 - **Caps**: a wall-clock timeout per card, a turn cap, the away duration, and the budget gate above. The gate never lets a card start past 100% of a window, so a plan with extra usage turned on is never billed by Chompyy.
 - **Circuit breaker**: away runs are watched as they happen. The same tool call 5 times in the last 20, or the same shell command failing 4 times in a row, stops the card (⛔ *stuck* in the report). `loopRepeat` sets the number; `0` turns it off.
-- **Independent check**: after a run, Chompyy runs the repo's own tests itself (`npm test`, `go test`, `cargo test --offline`, `pytest`, `make test`; set your own per repo in `checkCommands`). They run in a macOS sandbox: writes only in the card's folder, no network, no credential reads. A fresh worktree has no `node_modules`, so your checkout's is linked in for the check. The report trusts this result over what the agent says. If a failure looks like the sandbox blocked something (a write outside the folder, the network), the report says so instead of calling the change broken. Skipped on other systems; `independentCheck: false` turns it off.
+- **Independent check**: after a run, Chompyy runs the repo's own tests itself (`npm test`, `go test`, `cargo test --offline`, `pytest`, `make test`; set your own per repo in `checkCommands`). They run in a sandbox (sandbox-exec on macOS, bubblewrap on Linux: `sudo apt install bubblewrap`): writes only in the card's folder, no network, no credential reads. A fresh worktree has no `node_modules`, so your checkout's is linked in for the check. The report trusts this result over what the agent says. If a failure looks like the sandbox blocked something (a write outside the folder, the network), the report says so instead of calling the change broken. Skipped where neither is installed; `independentCheck: false` turns it off.
 - **Overlaps**: approving a card warns when a queued or unreviewed card looks like it touches the same files.
 - **Blueprint first**: a card can't be approved without one.
 
