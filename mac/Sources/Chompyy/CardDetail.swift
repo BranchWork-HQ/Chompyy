@@ -706,9 +706,9 @@ struct WhereItWorks: View {
     private var explanation: String {
         switch card.column {
         case "later", "suggested", "approved":
-            return String(localized: "When it runs, Chompyy makes a separate copy of your repo on its own branch and works only there, in a sandbox with no internet. Nothing changes in your folder.")
+            return String(localized: "When it runs, Chompyy makes a separate copy of your repo on its own branch and works only there, in a sandbox with no internet. Nothing changes in your folder.", bundle: .picked)
         case "running":
-            return String(localized: "Working in its own copy right now. Open the copy to watch files appear; your folder isn't touched.")
+            return String(localized: "Working in its own copy right now. Open the copy to watch files appear; your folder isn't touched.", bundle: .picked)
         default:
             if let u = card.unkept {
                 return u.how == "revert-pr" ? "Undone after Keep: \(u.pr.map { "revert PR #\($0.number)" } ?? "a revert PR") on GitHub takes it back once you merge it."

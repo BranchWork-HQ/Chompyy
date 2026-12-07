@@ -4321,6 +4321,7 @@
       }
     },
     "Restart Chompyy to switch the language.": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -4331,6 +4332,7 @@
       }
     },
     "Restart now": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {

@@ -24,9 +24,9 @@ enum Bake {
 
     var help: String {
         switch self {
-        case .golden: String(localized: "Golden: the tests pass, nothing broke.")
-        case .burnt: String(localized: "Burnt: it broke something. Open it to see what.")
-        case .pale: String(localized: "Pale: not checked yet. Taste it before you keep it.")
+        case .golden: String(localized: "Golden: the tests pass, nothing broke.", bundle: .picked)
+        case .burnt: String(localized: "Burnt: it broke something. Open it to see what.", bundle: .picked)
+        case .pale: String(localized: "Pale: not checked yet. Taste it before you keep it.", bundle: .picked)
         }
     }
 }

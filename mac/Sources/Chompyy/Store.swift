@@ -53,6 +53,9 @@ final class Store: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.ticks += 1
+                // Language changed with `chompyy settings language …` in Terminal: follow it.
+                let picked = AppLanguage.picked ?? "en"
+                if picked != AppLanguage.showing { AppLanguage.switchTo(picked) }
                 // Every 15 s while you look at a Chompyy window; otherwise once a minute is enough for the menu bar
                 // (each read starts ~20 git processes).
                 if Store.windowShown || (self?.ticks ?? 0) % 4 == 1 { await self?.refresh() }
@@ -365,7 +368,7 @@ final class Store: ObservableObject {
         if lines.contains(where: { $0.contains("No approved cards") }) { return "Nothing to run: approve a card first." }
         if let done = lines.last(where: { $0.hasPrefix("Done.") }) { return "Away run finished. \(done.dropFirst("Done. ".count))" }
         if let err = lines.last(where: { $0.lowercased().contains("error") }) { return "Away run failed: \(err)" }
-        return String(localized: "Away run ended.")
+        return String(localized: "Away run ended.", bundle: .picked)
     }
 
     func stopAway() {

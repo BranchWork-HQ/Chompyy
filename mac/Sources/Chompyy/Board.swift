@@ -138,7 +138,7 @@ struct QuotaHeader: View {
     }
 
     private func relative(_ date: Date?) -> String {
-        guard let date else { return String(localized: "soon") }
+        guard let date else { return String(localized: "soon", bundle: .picked) }
         let f = RelativeDateTimeFormatter()
         f.locale = Locale(identifier: AppLanguage.showing) // "in 4 hours" in the app's language
         f.unitsStyle = .full
@@ -205,9 +205,9 @@ struct GateBadge: View {
     }
 
     private func title(_ gate: Gate) -> String {
-        if gate.ok { return String(localized: "Ready to bake") }
-        guard let first = gate.reasons.first else { return String(localized: "Holding") }
-        return String(localized: "Holding · \(gateShortLabel(first))")
+        if gate.ok { return String(localized: "Ready to bake", bundle: .picked) }
+        guard let first = gate.reasons.first else { return String(localized: "Holding", bundle: .picked) }
+        return String(localized: "Holding · \(gateShortLabel(first))", bundle: .picked)
     }
 }
 
@@ -382,7 +382,7 @@ struct ColumnView: View {
             return ISO8601DateFormatter.withFractions.date(from: at) ?? ISO8601DateFormatter().date(from: at)
         }
         guard let oldest = dates.min() else { return "Keep to land on main" }
-        return String(localized: "Keep to land on main · since \(Self.day.string(from: oldest))")
+        return String(localized: "Keep to land on main · since \(Self.day.string(from: oldest))", bundle: .picked)
     }
 
     private static let day: DateFormatter = {

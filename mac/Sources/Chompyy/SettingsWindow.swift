@@ -38,12 +38,11 @@ struct SettingsWindow: View {
         }
     }
 
-    /// Writes one setting, says what changed, and reads them back. A new language reopens the app in it right away:
-    /// macOS picks an app's language only at launch (the language offer does the same).
+    /// Writes one setting, says what changed, and reads them back. A new language shows right away, in place.
     private func change(_ key: String, _ value: String) {
         Task {
             let ok = await store.act("settings", ["settings", key, value])
-            if ok && key == "language" && value != AppLanguage.showing { return AppLanguage.restart() }
+            if ok && key == "language" { AppLanguage.switchTo(value) }
             await load()
         }
     }
@@ -65,13 +64,6 @@ struct SettingsForm: View {
             Section("General") {
                 Picker("Language", selection: Binding(get: { settings.language ?? "en" }, set: { change("language", $0) })) {
                     ForEach(settings.languages.sorted { $0.key < $1.key }, id: \.key) { Text(verbatim: $0.value).tag($0.key) }
-                }
-                if (settings.language ?? "en") != AppLanguage.showing {
-                    HStack {
-                        Text("Restart Chompyy to switch the language.").font(.caption).foregroundStyle(.secondary)
-                        Spacer()
-                        Button("Restart now") { AppLanguage.restart() }.controlSize(.small)
-                    }
                 }
                 Toggle("Open Chompyy at login", isOn: Binding(get: { loginItem }, set: { on in
                     if let message = LoginItem.set(on) { show(message) }

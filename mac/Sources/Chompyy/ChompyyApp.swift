@@ -45,7 +45,7 @@ enum LoginItem {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
-            return String(localized: "Couldn't change it: \(error.localizedDescription)")
+            return String(localized: "Couldn't change it: \(error.localizedDescription)", bundle: .picked)
         }
         if on && SMAppService.mainApp.status == .requiresApproval {
             return "macOS needs your OK: System Settings › General › Login Items, then allow Chompyy."
@@ -190,36 +190,36 @@ struct ChompyyApp: App {
     var body: some Scene {
         MenuBarExtra {
             // Fresh on open: while nothing is on screen the store reads only once a minute.
-            MenuPanel().environmentObject(store).onAppear { Task { await store.refresh() } }
+            MenuPanel().environmentObject(store).inPickedLanguage().onAppear { Task { await store.refresh() } }
         } label: {
             MenuBarIcon(left: store.shownLeft, today: store.showingClaude ? store.usage?.today : nil, store: store)
         }
         .menuBarExtraStyle(.window)
 
         Window("Chompyy", id: "board") {
-            BoardView().environmentObject(store)
+            BoardView().environmentObject(store).inPickedLanguage()
         }
         .defaultSize(width: 1440, height: 800)
         .windowResizability(.contentMinSize) // never smaller than the board can show
 
         Window("Usage", id: "usage") {
-            UsageWindow().environmentObject(store)
+            UsageWindow().environmentObject(store).inPickedLanguage()
         }
         .defaultSize(width: 1100, height: 760)
 
         Window("Savings", id: "savings") {
-            SavingsWindow().environmentObject(store)
+            SavingsWindow().environmentObject(store).inPickedLanguage()
         }
         .defaultSize(width: 880, height: 820)
 
         Window("Settings", id: "settings") {
-            SettingsWindow().environmentObject(store)
+            SettingsWindow().environmentObject(store).inPickedLanguage()
         }
         .windowResizability(.contentSize)
         .keyboardShortcut(",") // ⌘, like every Mac app, while a Chompyy window is in front
 
         Window("Your baker rank", id: "ranks") {
-            RanksView().environmentObject(store)
+            RanksView().environmentObject(store).inPickedLanguage()
         }
         .defaultSize(width: 600, height: 820)
         .windowResizability(.contentMinSize)
