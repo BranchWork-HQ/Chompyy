@@ -122,7 +122,7 @@ func renderAdviceSheet(to path: String) {
     let store = Store()
     func page(_ scheme: ColorScheme) -> some View {
         HStack(alignment: .top, spacing: 0) {
-            BoardSidebar(showFeedback: .constant(false), showColdStart: .constant(false)).frame(height: 900)
+            BoardSidebar(showFeedback: .constant(false), showColdStart: .constant(false), showUsage: .constant(false), showRanks: .constant(false)).frame(height: 900)
             VStack(alignment: .leading, spacing: 28) {
                 ForEach(cards) { c in
                     VStack(alignment: .leading, spacing: 10) {

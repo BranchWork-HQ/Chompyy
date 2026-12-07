@@ -32,7 +32,21 @@ struct UsageWindow: View {
     /// The conversation open turn by turn, over the whole window; closes on a click outside it.
     @State private var trace: String?
 
+    /// In the board's pop-up there's no window toolbar, so the section list and the pickers sit inside the panel.
+    var popup = false
+    @Environment(\.closePopup) private var closePopup
+
     var body: some View {
+        Group {
+            if popup { popupBody } else { windowBody }
+        }
+        .environment(\.openTrace, OpenTraceAction { trace = $0 })
+        .dismissOnOutsideClick(item: $trace, width: 860, height: 700) { session in TraceSheet(session: session) }
+        .task { await store.loadUsage(force: true) }
+        .onChange(of: period) { _, _ in Task { await store.loadUsage(force: true) } }
+    }
+
+    private var windowBody: some View {
         NavigationSplitView {
             List(UsageSection.allCases, selection: Binding(get: { Optional(section) }, set: { if let s = $0 { section = s } })) { s in
                 Label(s.label, systemImage: s.icon).tag(s)
@@ -41,44 +55,113 @@ struct UsageWindow: View {
             .scrollContentBackground(.hidden)
             .background(Brand.columnBackground.opacity(0.6))
         } detail: {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if let u = store.usage {
-                        UsagePage(section: section, usage: u, metric: metric)
-                    } else {
-                        HStack { ProgressView().controlSize(.small); Text("Reading your sessions…").foregroundStyle(.secondary) }
-                            .frame(maxWidth: .infinity, minHeight: 300)
-                    }
-                }
-                .padding(20)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .background(Brand.boardBackground)
-            .safeAreaInset(edge: .top, spacing: 0) { Awning(height: 12) }
-            .navigationTitle(section.label)
-            .toolbar {
-                ToolbarItemGroup {
-                    Picker("Period", selection: $period) {
-                        Text("Today").tag("today")
-                        Text("7D").tag("7d")
-                        Text("30D").tag("30d")
-                        Text("Month").tag("month")
-                    }
-                    .pickerStyle(.segmented)
-                    Picker("Show", selection: $metric) {
-                        ForEach(UsageMetric.allCases) { Text($0.label).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    Button { Task { await store.loadUsage(force: true) } } label: { Label("Refresh", systemImage: "arrow.clockwise") }
-                }
-            }
+            detail
+                .safeAreaInset(edge: .top, spacing: 0) { Awning(height: 12) }
+                .navigationTitle(section.label)
+                .toolbar { ToolbarItemGroup { controls } }
         }
         .frame(minWidth: 900, minHeight: 600)
-        .environment(\.openTrace, OpenTraceAction { trace = $0 })
-        .dismissOnOutsideClick(item: $trace, width: 860, height: 700) { session in TraceSheet(session: session) }
-        .task { await store.loadUsage(force: true) }
-        .onChange(of: period) { _, _ in Task { await store.loadUsage(force: true) } }
     }
+
+    private var popupBody: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(UsageSection.allCases) { s in
+                    Button { section = s } label: {
+                        Label(s.label, systemImage: s.icon)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .background(section == s ? Color.accentColor.opacity(0.18) : .clear, in: RoundedRectangle(cornerRadius: 6))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer()
+            }
+            .padding(10)
+            .frame(width: 190)
+            .background(Brand.columnBackground.opacity(0.6))
+            Divider()
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Text(section.label).font(.title3.weight(.semibold))
+                    Spacer()
+                    controls
+                    Button("Done") { closePopup() }
+                }
+                .padding(.horizontal, 20).padding(.vertical, 10)
+                Divider()
+                detail
+            }
+        }
+    }
+
+    private var detail: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if let u = store.usage {
+                    UsagePage(section: section, usage: u, metric: metric)
+                } else {
+                    HStack { ProgressView().controlSize(.small); Text("Reading your sessions…").foregroundStyle(.secondary) }
+                        .frame(maxWidth: .infinity, minHeight: 300)
+                }
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(Brand.boardBackground)
+    }
+
+    @ViewBuilder private var controls: some View {
+        Picker("Period", selection: $period) {
+            Text("Today").tag("today")
+            Text("7D").tag("7d")
+            Text("30D").tag("30d")
+            Text("Month").tag("month")
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        Picker("Show", selection: $metric) {
+            ForEach(UsageMetric.allCases) { Text($0.label).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        Button { Task { await store.loadUsage(force: true) } } label: { Label("Refresh", systemImage: "arrow.clockwise") }
+            .help("Read the usage again")
+    }
+}
+
+/// `CHOMPYY_RENDER_USAGE_POPUP=/path/popup.png Chompyy`: draws the Usage pop-up as it sits over the board
+/// (1100 × 760, the same panel look), dark then light, and quits. Drawn through a real window so the pickers show.
+@MainActor
+func renderUsagePopup(to path: String) {
+    guard let r = try? CLI.run(["usage", "--json", "--app", "--period", "month"]), r.ok,
+          let u = try? JSONDecoder().decode(UsageData.self, from: Data(r.out.utf8)) else { return }
+    let store = Store()
+    store.usage = u
+    func panel(_ scheme: ColorScheme) -> some View {
+        UsageWindow(popup: true)
+            .frame(width: 1100, height: 760)
+            .padding(.top, 8)
+            .background(Brand.boardBackground)
+            .overlay(alignment: .top) { Awning(height: 9) }
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .padding(32)
+            .background(Color.black.opacity(0.35))
+            .environment(\.colorScheme, scheme)
+            .environmentObject(store)
+    }
+    let host = NSHostingView(rootView: VStack(spacing: 0) { panel(.dark); panel(.light) })
+    host.frame = NSRect(x: 0, y: 0, width: 1164, height: 2 * 832)
+    let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+    window.contentView = host
+    host.layoutSubtreeIfNeeded()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+    guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+    host.cacheDisplay(in: host.bounds, to: rep)
+    if let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: URL(fileURLWithPath: path)) }
 }
 
 /// One page of the window. Separate from the window so the off-screen render can draw it.

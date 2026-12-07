@@ -16,7 +16,7 @@ Chompyy finds what wastes tokens in your Claude Code setup and fixes it, then us
 
 **Try it:** `npm install -g chompyy && chompyy app`, or download **[Chompyy.dmg](https://github.com/BranchWork-HQ/Chompyy/releases/latest/download/Chompyy.dmg)**. Only want the savings? **[TRY.md › Fastest](TRY.md#fastest-just-the-savings-no-terminal-no-node)** takes five minutes, no Terminal. The tester guide is **[TRY.md](TRY.md)**, and the project site is [branchwork-hq.github.io/Chompyy](https://branchwork-hq.github.io/Chompyy/).
 
-> **Early test version.** Expect rough edges. What would have made it a 5? Say so in [Results](https://github.com/BranchWork-HQ/Chompyy/discussions/78) or in a [tester report](https://github.com/BranchWork-HQ/Chompyy/issues/new?template=tester-report.yml).
+> **Status: early test version.** Built so far: `chompyy detect`, `chompyy nudge` and `chompyy worked`, away runs and the Mac app. Expect rough edges. What would have made it a 5? Say so in [Results](https://github.com/BranchWork-HQ/Chompyy/discussions/78) or in a [tester report](https://github.com/BranchWork-HQ/Chompyy/issues/new?template=tester-report.yml).
 
 ## What it does!
 
