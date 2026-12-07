@@ -217,6 +217,31 @@ describe('C2: cache thrown away mid-session, with its cause', () => {
   });
 });
 
+describe('L2: the same command re-run with a bigger limit', () => {
+  const bash = (id: string, at: number, command: string) => turn(id, at, { write: 1_000, h1: true, tools: [{ name: 'Bash', input: { command } }] });
+  const run = (limits: number[]) =>
+    projects({ '-work-app/s1.jsonl': limits.map((n, i) => bash(`m${i}`, NOW - (10 - i) * MIN, `grep -rn TODO src | head -${n}`)) });
+  const found = (root: string) => detect({ root, now: new Date(NOW), claudeDir: temp(), home: temp() }).findings.filter((f) => f.rule === 'L2');
+
+  it('L2 fires on grep -rn TODO src re-run 4 times (head -50, -100, -200, -400), in plain words', () => {
+    const [f] = found(run([50, 100, 200, 400]));
+    expect(f).toMatchObject({ rule: 'L2', basis: 'measured', lane: 'work' });
+    expect(f!.say).toContain('`grep -rn TODO src | head -N` ran 4 times in one session');
+    expect(f!.say).toContain('(50, 100, 200, 400)');
+    // cli/STYLE.md: the first word is something to do; no rule IDs in what a person reads.
+    expect(f!.say).toMatch(/^Read /);
+    expect(f!.fix).toMatch(/^Add /);
+    for (const text of [f!.title, f!.say, f!.fix, f!.notProve!]) expect(text).not.toMatch(/\b[A-Z]\d\b/);
+    // The rulebook's "Don't": never suggest an output cap for this loop.
+    expect(f!.fix).toMatch(/Don't add an output cap/);
+  });
+
+  it('L2 stays quiet at 2 re-runs, and for the same command run again unchanged', () => {
+    expect(found(run([50, 100]))).toEqual([]);
+    expect(found(run([50, 50, 50]))).toEqual([]);
+  });
+});
+
 describe('the one-screen summary', () => {
   const r = (findings: object[], sessions = 40) => ({ scanned: { sessions, days: 30, skills: 10, mcpServers: 1 }, findings }) as never;
   const f = (rule: string, title: string, tokens?: number, basis = 'measured') => ({ rule, title, say: 's', basis, fix: `Fix ${rule} first. Then more.`, lane: 'habit', ...(tokens === undefined ? {} : { tokens }) });

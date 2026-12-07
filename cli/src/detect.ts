@@ -65,6 +65,8 @@ export interface Session {
   id: string;
   cwd: string;
   turns: Turn[];
+  /** The Bash commands it ran, in order (L2 looks for one re-run with a bigger limit). */
+  bash?: string[];
 }
 
 export interface Scan {
@@ -95,6 +97,7 @@ export function readSession(file: string): Session | null {
   const skills = new Map<string, number>();
   const commands = new Map<string, number>();
   const mcp = new Map<string, number>();
+  const bash: string[] = [];
   const errors = new Map<string, number>();
   let failed = 0;
   let interrupts = 0;
@@ -144,6 +147,7 @@ export function readSession(file: string): Session | null {
       for (const b of content as { type?: string; name?: string; input?: Record<string, unknown> }[]) {
         if (b?.type !== 'tool_use' || !b.name) continue;
         if (b.name === 'Skill' && typeof b.input?.skill === 'string') skills.set(b.input.skill, (skills.get(b.input.skill) ?? 0) + 1);
+        if (b.name === 'Bash' && typeof b.input?.command === 'string') bash.push(b.input.command);
         if (b.name.startsWith('mcp__')) {
           const server = b.name.split('__')[1]!;
           mcp.set(server, (mcp.get(server) ?? 0) + 1);
@@ -180,6 +184,7 @@ export function readSession(file: string): Session | null {
     id,
     cwd,
     turns: [...turns.values()].filter((t) => t.at).sort((a, b) => a.at - b.at),
+    ...(bash.length ? { bash } : {}),
   };
   return Object.assign(session, { skills, commands, mcp, errors, failed, interrupts });
 }
@@ -220,7 +225,7 @@ export function scan(opts: { days?: number; now?: Date; root?: string } = {}): S
         sessionMemo.set(file, { key, s });
       }
       if (!s || !s.turns.length) continue;
-      out.sessions.push({ id: s.id, cwd: s.cwd, turns: s.turns });
+      out.sessions.push({ id: s.id, cwd: s.cwd, turns: s.turns, ...(s.bash ? { bash: s.bash } : {}) });
       out.firstAt = Math.min(out.firstAt, s.turns[0]!.at);
       out.lastAt = Math.max(out.lastAt, s.turns.at(-1)!.at);
       for (const [k, v] of s.skills) out.skills.set(k, (out.skills.get(k) ?? 0) + v);
@@ -570,6 +575,58 @@ export function ruleC2(s: Scan): Finding[] {
   ];
 }
 
+// The limit part of a command; its number becomes N (after headroom loops.py `_PAGINATION_PATTERNS`).
+const PAGING: RegExp[] = [
+  /(\|\s*(?:head|tail)\s+-n\s*)(\d+)/g,
+  /(\|\s*(?:head|tail)\s+-)(\d+)/g,
+  /(\s-[nm]\s*)(\d+)/g,
+  /(\s--(?:max-count|lines|limit)[=\s]\s*)(\d+)/g,
+  /(\b(?:LIMIT|OFFSET)\s+)(\d+)/gi,
+];
+
+/** The command with its limits turned into N, and the limits it had; null when it has none. */
+export function pagingKey(cmd: string): { key: string; limits: string[] } | null {
+  let key = cmd.replace(/\s+/g, ' ').trim();
+  const limits: string[] = [];
+  for (const re of PAGING) key = key.replace(re, (_, head: string, n: string) => (limits.push(n), `${head}N`));
+  return limits.length ? { key, limits } : null;
+}
+
+/** L2: the same command re-run 3+ times in one session with only its limit changed (head -50, then -100, -200…). */
+export function ruleL2(s: Pick<Scan, 'sessions'>): Finding[] {
+  const loops: { key: string; limits: string[] }[] = [];
+  let sessionsHit = 0;
+  for (const ses of s.sessions) {
+    const groups = new Map<string, string[]>();
+    for (const cmd of ses.bash ?? []) {
+      const p = pagingKey(cmd);
+      if (p) groups.set(p.key, [...(groups.get(p.key) ?? []), p.limits.join('/')]);
+    }
+    // Only the limit changed: at least two different limits, not the same command run again.
+    const here = [...groups].filter(([, limits]) => limits.length >= 3 && new Set(limits).size >= 2).map(([key, limits]) => ({ key, limits }));
+    loops.push(...here);
+    if (here.length) sessionsHit++;
+  }
+  if (!loops.length) return [];
+  const worst = loops.sort((a, b) => b.limits.length - a.limits.length)[0]!;
+  const shown = worst.key.length > 80 ? `${worst.key.slice(0, 79)}…` : worst.key;
+  const others = loops.length - 1;
+  const more = others ? `; ${others} more command${others > 1 ? 's' : ''} did the same` : '';
+  const where = sessionsHit > 1 ? ` (${sessionsHit} sessions in all)` : '';
+  return [
+    {
+      rule: 'L2',
+      title: 'Commands re-run with bigger limits',
+      say: `Read the whole output once: \`${shown}\` ran ${worst.limits.length} times in one session, only the limit changing (${worst.limits.join(', ')})${more}${where}.`,
+      basis: 'measured',
+      notProve: 'Counts re-runs, not tokens: the bigger output may have been worth reading.',
+      // Never an output cap here: caps cause this loop (rulebook L2 "Don't").
+      fix: "Add a CLAUDE.md line naming the up-front way: \"read the whole file\" or \"count with rg -c first\". Don't add an output cap.",
+      lane: 'work',
+    },
+  ];
+}
+
 export interface DetectResult {
   scanned: { sessions: number; days: number; skills: number; mcpServers: number; startTokens?: number; coldWeek?: { count: number; tokens: number }; coldWeeks?: { from: string; count: number; tokens: number }[] };
   findings: Finding[];
@@ -583,6 +640,7 @@ export function detect(opts: { days?: number; now?: Date; root?: string; claudeD
   const findings = [
     ...ruleC1(s, now),
     ...ruleC2(s),
+    ...ruleL2(s),
     ...ruleS3(s, skills, now),
     ...ruleS2(s, opts.claudeDir),
     ...ruleS4(s, servers),
