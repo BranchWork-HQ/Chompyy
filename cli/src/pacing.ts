@@ -9,6 +9,7 @@
 // The burn rate comes from a small history of quota readings (quota-history.json), saved whenever the snapshot
 // changes, so no extra calls are made.
 import { homePath, readJson, writeJson } from './home.js';
+import { currentLanguage, t } from './t.js';
 import { archiveWindowEnds } from './premise.js';
 import { windowView, type QuotaWindow, type Snapshot } from './quota.js';
 
@@ -192,7 +193,8 @@ export interface WeekForecast {
   short: string;
 }
 
-const dayClock = (ms: number) => `${new Date(ms).toLocaleDateString('en-US', { weekday: 'short' })} ${clock(ms)}`;
+const dayClock = (ms: number) =>
+  `${new Date(ms).toLocaleDateString(currentLanguage() === 'zh-Hant' ? 'zh-TW' : 'en-US', { weekday: 'short' })} ${clock(ms)}`;
 
 /** This week's readings as (share of the week passed, % used), thinned to `max` points, ending at now. */
 export function weekCurve(samples: Sample[], resetsAt: number, now: Date, usedNow: number, max = 48): { t: number; used: number }[] {
@@ -224,21 +226,23 @@ export function weekForecast(snap: Snapshot | null, samples: Sample[], now: Date
   const spareWindows = windowPct ? Math.min(unusedPct / windowPct, windowsLeft) : null;
   const maxReachablePct = windowPct ? Math.min(100, v.usedPct + windowsLeft * windowPct) : null;
   const resets = v.resetsAt * 1000;
-  const head = `Week ${Math.round(v.usedPct)}% used.`;
-  let line: string;
+  const head = t`Week ${Math.round(v.usedPct)}% used.`;
+  let short: string;
   let runsOutAt: number | undefined;
   if (projected >= 100 && rate > 0) {
     runsOutAt = now.getTime() + (100 - v.usedPct) / rate;
-    line = `${head} At your pace it runs out ~${dayClock(runsOutAt)}, before the reset ${dayClock(resets)}.`;
+    short = t`At your pace it runs out ~${dayClock(runsOutAt)}, before the reset ${dayClock(resets)}.`;
   } else {
     const n = spareWindows !== null ? Math.floor(spareWindows) : 0;
-    const windows = `${n} full 5-hour window${n === 1 ? '' : 's'}`;
-    line = `${head} At your pace ~${Math.round(unusedPct)}% resets unused on ${dayClock(resets)}`;
-    if (!timeBound) line += n >= 1 ? `: about ${windows}.` : '.';
-    else if (n >= 1) line += `. Time left for ${windows}: flat out, you'd use ~${Math.round(maxReachablePct!)}% of the week.`;
-    else line += '. Less than one 5-hour window left before then.';
+    const lead = t`At your pace ~${Math.round(unusedPct)}% resets unused on ${dayClock(resets)}`;
+    const reach = Math.round(maxReachablePct ?? 0);
+    if (!timeBound) {
+      short = n > 1 ? t`${lead}: about ${n} full 5-hour windows.` : n === 1 ? t`${lead}: about 1 full 5-hour window.` : t`${lead}.`;
+    } else if (n > 1) short = t`${lead}. Time left for ${n} full 5-hour windows: flat out, you'd use ~${reach}% of the week.`;
+    else if (n === 1) short = t`${lead}. Time left for 1 full 5-hour window: flat out, you'd use ~${reach}% of the week.`;
+    else short = t`${lead}. Less than one 5-hour window left before then.`;
   }
-  const short = line.slice(head.length + 1);
+  const line = `${head} ${short}`;
   const curve = weekCurve(samples, v.resetsAt, now, v.usedPct);
   return { usedPct: v.usedPct, resetsAt: v.resetsAt, unusedPct, projectedPct: Math.min(100, projected), curve, ...(runsOutAt ? { runsOutAt } : {}), windowPct, spareWindows, maxReachablePct, line, short };
 }

@@ -37,4 +37,14 @@ export const ZH_HANT: Record<string, string> = {
   '{0} cards use about {1}% of the 5-hour window.': '{0} 張卡片大約用掉 5 小時額度的 {1}%。',
   '{0} Room for about {1} more: approve some in Suggested.': '{0} 還能再塞大約 {1} 張：去「點子」准幾張吧。',
   '{0} That fills tonight.': '{0} 今晚剛好塞滿。',
+  // The week line (pacing.ts weekForecast): the Usage tile and the board's week box show it.
+  'Week {0}% used.': '本週已用 {0}%。',
+  'At your pace it runs out ~{0}, before the reset {1}.': '照這速度，大約 {0} 就吃光了，比 {1} 重置還早。',
+  'At your pace ~{0}% resets unused on {1}': '照這速度，{1} 重置時約有 {0}% 會放到過期',
+  '{0}: about {1} full 5-hour windows.': '{0}，差不多 {1} 個完整的 5 小時額度。',
+  '{0}: about 1 full 5-hour window.': '{0}，差不多 1 個完整的 5 小時額度。',
+  '{0}.': '{0}。',
+  "{0}. Time left for {1} full 5-hour windows: flat out, you'd use ~{2}% of the week.": '{0}。時間只夠再跑 {1} 個 5 小時額度：全速開吃也只吃得到本週的 ~{2}%。',
+  "{0}. Time left for 1 full 5-hour window: flat out, you'd use ~{1}% of the week.": '{0}。時間只夠再跑 1 個 5 小時額度：全速開吃也只吃得到本週的 ~{1}%。',
+  '{0}. Less than one 5-hour window left before then.': '{0}。在那之前連一個 5 小時額度都不到了。',
 };

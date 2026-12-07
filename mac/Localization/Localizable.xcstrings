@@ -5400,6 +5400,22 @@
         }
       }
     },
+    "Used %@ tokens · $%@ at API prices · %lld turns": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Used %1$@ tokens · $%2$@ at API prices · %3$lld turns"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "吃了 %1$@ tokens · 照 API 價格約 $%2$@ · %3$lld 回合"
+          }
+        }
+      }
+    },
     "Usually 10 to 60 seconds.": {
       "localizations": {
         "zh-Hant": {
@@ -6092,7 +6108,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "標題"
+            "value": "照這速度"
           }
         }
       }

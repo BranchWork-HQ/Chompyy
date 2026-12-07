@@ -13,13 +13,18 @@ export function setLanguage(language: Language | null | undefined): void {
   override = language;
 }
 
-function table(): Record<string, string> | undefined {
-  let language: Language | null = null;
+/** The language words go out in: the test override, else config.json's, else null (English). */
+export function currentLanguage(): Language | null {
+  if (override !== undefined) return override;
   try {
-    language = override !== undefined ? override : loadConfig().language;
+    return loadConfig().language;
   } catch {
-    language = null;
+    return null;
   }
+}
+
+function table(): Record<string, string> | undefined {
+  const language = currentLanguage();
   return language ? TABLES[language] : undefined;
 }
 
