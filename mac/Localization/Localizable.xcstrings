@@ -899,6 +899,16 @@
         }
       }
     },
+    "Appearance": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外觀"
+          }
+        }
+      }
+    },
     "Applied": {
       "localizations": {
         "zh-Hant": {
@@ -1900,6 +1910,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "麵包屑"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深色"
           }
         }
       }
@@ -3066,6 +3086,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "開烤吧"
+          }
+        }
+      }
+    },
+    "Light": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "淺色"
           }
         }
       }
@@ -4606,6 +4636,16 @@
         }
       }
     },
+    "Same as macOS": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟 macOS 一樣"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "zh-Hant": {
@@ -5120,6 +5160,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "建議原因：%@"
+          }
+        }
+      }
+    },
+    "Switch Light and Dark": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換淺色／深色"
           }
         }
       }
