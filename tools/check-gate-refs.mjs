@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// 檢查 docs/*.md 裡的 `cli/src/gate.ts:行號` 引用：該行是否仍含有同一列引號裡的文字。
-// 用法：node tools/check-gate-refs.mjs [docs 資料夾]
-// 只用 Node 內建模組。全部通過結束碼 0；有飄移結束碼 1。
+// Checks the `cli/src/gate.ts:N` references in docs/*.md: does that line still hold the text quoted on the same row?
+// Usage: node tools/check-gate-refs.mjs [docs folder]
+// Node built-ins only. Exits 0 when all pass, 1 when any drifted.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,12 +11,12 @@ const docsDir = process.argv[2] ?? join(root, 'docs');
 const gatePath = join(root, 'cli/src/gate.ts');
 const gateLines = readFileSync(gatePath, 'utf8').split('\n').map((l) => l.replace(/\\'/g, "'"));
 
-// 佔位符：N、M、<Model>、以及文件寫死但程式用變數的數字（例如 10%、90%）。
+// Placeholders: N, M, <Model>, and numbers the doc spells out but the code takes from a variable (10%, 90%).
 const PLACEHOLDER = /\bN\b|\bM\b|<[^>]+>|\d+(?=%)/g;
 const REF = /`cli\/src\/gate\.ts:(\d+)`/;
 const CODE_SPAN = /`((?:\\`|[^`])+)`/g;
 
-// 把文件文字切成不含佔位符的片段；程式行必須依序含有每個片段。
+// Split the doc text into the pieces between placeholders; the code line must hold each piece, in order.
 function fragments(text) {
   return text.split(PLACEHOLDER).filter((f) => f.length > 0);
 }
@@ -39,7 +39,7 @@ for (const file of files) {
   readFileSync(path, 'utf8').split('\n').forEach((row, idx) => {
     const ref = row.match(REF);
     if (!ref) return;
-    // 同一列的第一個程式碼片段（不是引用本身）就是預期文字。
+    // The first code span on the row (other than the reference itself) is the expected text.
     const quoted = [...row.matchAll(CODE_SPAN)].map((m) => m[1]).find((s) => !REF.test('`' + s + '`'));
     if (!quoted) return;
     total += 1;
@@ -55,19 +55,19 @@ for (const file of files) {
 }
 
 if (total === 0) {
-  console.error(`在 ${docsDir} 沒找到任何 gate.ts 行號引用。`);
+  console.error(`No gate.ts line references found in ${docsDir}.`);
   process.exit(1);
 }
 if (drifts.length === 0) {
-  console.log(`全部 ${total} 個 gate.ts 行號引用都通過。`);
+  console.log(`All ${total} gate.ts line references point at their text.`);
   process.exit(0);
 }
 
-console.log(`${total} 個引用中有 ${drifts.length} 個行號飄移：`);
+console.log(`${drifts.length} of ${total} references drifted:`);
 for (const d of drifts) {
-  console.log(`\n文件位置：${d.where}（引用 gate.ts:${d.lineNo}）`);
-  console.log(`  預期文字：${d.expected}`);
-  console.log(`  實際內容：${d.actual || '（該行不存在或是空行）'}`);
-  console.log(d.found.length ? `  新行號：gate.ts:${d.found.join('、')}` : '  新行號：gate.ts 裡找不到這段文字');
+  console.log(`\n${d.where} (says gate.ts:${d.lineNo})`);
+  console.log(`  expected: ${d.expected}`);
+  console.log(`  found:    ${d.actual || '(no such line, or it is empty)'}`);
+  console.log(d.found.length ? `  now at:   gate.ts:${d.found.join(', ')}` : '  now at:   not found in gate.ts');
 }
 process.exit(1);

@@ -44,13 +44,22 @@ export function parsePermission(id: string): { kind: PermissionKind; value: stri
   const value = m[2]!.trim();
   if (m[1] === 'network' && !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(value)) return null; // a plain domain, nothing else
   if (m[1] === 'command' && (!value || /[;&|`$<>]/.test(value))) return null; // one command, no shell tricks
+  if (m[1] === 'command' && !commandPattern(value)) return null; // a file name or a symbol, not a program
   return { kind: m[1] as PermissionKind, value };
 }
 
+/** A program name worth allowing: a word like "swiftc" or "npx", not a file ("popup-check.png") or a symbol ("{"). */
+const PROGRAM = /^[A-Za-z0-9_][\w.+-]*$/;
+const DATA_FILE = /\.(png|jpe?g|gif|svg|json|md|txt|log|csv|ya?ml|html?)$/i;
+/** Steps that never need allowing on their own: `cd dir && x` was blocked for x, and allowing "cd *" never helped
+ *  (Dec 7: "cd *" was allowed and still showed as blocked on 4 of 9 cards). */
+const LEAD_IN = /^(?:cd\s+(?:"[^"]*"|'[^']*'|\S+)\s*&&\s*|[{(]\s*)+/;
+
 /** A blocked command as a pattern to allow: its program name plus anything after ("swiftc *"). */
 export function commandPattern(command: string): string | null {
-  const first = command.trim().split(/\s+/)[0]?.replace(/^.*\//, '');
-  if (!first || /[;&|`$<>()]/.test(first)) return null;
+  const rest = command.trim().replace(LEAD_IN, '');
+  const first = rest.split(/\s+/)[0]?.replace(/^.*\//, '');
+  if (!first || first === 'cd' || !PROGRAM.test(first) || DATA_FILE.test(first)) return null;
   return `${first} *`;
 }
 
@@ -103,6 +112,7 @@ export function planFor(blueprint: string | undefined, recorded: RecordedNeed[],
   };
   for (const n of blueprintNeeds(blueprint)) push({ id: permissionId(n.kind, n.value), kind: n.kind, value: n.value, why: n.why, source: 'blueprint' });
   for (const n of recorded) {
+    if (!parsePermission(n.id)) continue; // recorded before the junk filter (e.g. "cd *")
     const what = n.kind === 'network' ? `reaching ${n.value}` : `running ${n.value.replace(/ \*$/, '')}`;
     push({ id: n.id, kind: n.kind, value: n.value, why: `an earlier run here was blocked ${what} (${n.runs}×, last on #${n.lastCard})`, source: 'earlier runs' });
   }

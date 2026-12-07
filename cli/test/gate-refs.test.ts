@@ -12,9 +12,9 @@ const SCRIPT = join(REPO, 'tools/check-gate-refs.mjs');
 const run = (...args: string[]) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
 
 describe('gate.ts line references in docs', () => {
-  it('all 13 references point at their text', () => {
+  it('all references point at their text', () => {
     const r = run();
-    expect(r.stdout + r.stderr).toContain('全部 13 個 gate.ts 行號引用都通過。');
+    expect(r.stdout + r.stderr).toMatch(/All \d+ gate\.ts line references point at their text\./);
     expect(r.status).toBe(0);
   });
 
@@ -23,14 +23,16 @@ describe('gate.ts line references in docs', () => {
     try {
       cpSync(join(REPO, 'docs'), dir, { recursive: true });
       const doc = join(dir, 'holding-badge.md');
-      writeFileSync(doc, readFileSync(doc, 'utf8').replace('gate.ts:58`', 'gate.ts:57`'));
+      const text = readFileSync(doc, 'utf8');
+      // Move the reference for the 5h minimum one line up, wherever it points today.
+      const line = Number(/under the 10% minimum.*`cli\/src\/gate\.ts:(\d+)`/.exec(text)![1]);
+      writeFileSync(doc, text.replace(`gate.ts:${line}\``, `gate.ts:${line - 1}\``));
       const r = run(dir);
       expect(r.status).toBe(1);
-      expect(r.stdout).toContain('13 個引用中有 1 個行號飄移');
-      expect(r.stdout).toContain('（引用 gate.ts:57）');
-      expect(r.stdout).toContain('預期文字：5h window has N% left, under the 10% minimum');
-      expect(r.stdout).toContain('實際內容：} else if (five.leftPct < cfg.min5hLeftPct) {');
-      expect(r.stdout).toContain('新行號：gate.ts:58');
+      expect(r.stdout).toMatch(/1 of \d+ references drifted:/);
+      expect(r.stdout).toContain(`(says gate.ts:${line - 1})`);
+      expect(r.stdout).toContain('expected: 5h window has N% left, under the 10% minimum');
+      expect(r.stdout).toContain(`now at:   gate.ts:${line}`);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

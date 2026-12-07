@@ -532,9 +532,11 @@ export async function distill(board: BoardData, runner: Runner, opts: { model: s
     .filter((p) => ['candidate', 'ready', 'active', 'snoozed'].includes(p.status))
     .flatMap((p) => p.evidence.map((e) => byId.get(e)!).filter(Boolean));
   const shown = [...new Map([...context, ...fresh].map((s) => [s.id, s])).values()].sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
-  const result = await runner.run({ prompt: distillPrompt(shown, store.prefs), cwd: opts.cwd, model: opts.model, tools: '', timeoutMs: 180_000 });
+  // Same shape as the nightly read (stream-json, 10 min), which works in the bedtime run: the text-mode call timed out
+  // at 180s every night Dec 5-7 there, while the same prompt took 7-10s from a shell.
+  const result = await runner.run({ prompt: distillPrompt(shown, store.prefs), cwd: opts.cwd, model: opts.model, tools: '', stream: true, timeoutMs: 600_000 });
   if (result.timedOut || result.exitCode !== 0) {
-    const message = result.timedOut ? 'The distiller timed out.' : `claude exited with ${result.exitCode}: ${result.stderr.trim().slice(0, 300)}`;
+    const message = result.timedOut ? `The distiller timed out after ${Math.round(result.durationMs / 1000)}s.` : `claude exited with ${result.exitCode}: ${result.stderr.trim().slice(0, 300)}`;
     // Remember the failure, and why, so the next tick doesn't spend the same call again (distillDue).
     store.lastDistillFailAt = opts.now.toISOString();
     store.lastDistillError = `${message}${result.timedOut && result.stderr.trim() ? ` stderr: ${result.stderr.trim().slice(-500)}` : ''}`;
