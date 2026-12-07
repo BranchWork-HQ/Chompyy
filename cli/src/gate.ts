@@ -20,6 +20,10 @@ function modelWindowsFor(snap: Snapshot | null, runModel: string | null | undefi
 
 const WEEK_MS = 7 * 24 * 3600_000;
 
+/** How far ahead of an even weekly pace a run may still start, in points. Without it, one busy morning early in the
+ *  week (8% used against an even 7%) stopped the night while 37% of the 5h window reset unused (Dec 7). */
+export const PACE_SLACK_PCT = 10;
+
 /** How far through the 7-day window we are, as a % (an even pace would have used this much). */
 export function weekElapsedPct(msLeft: number): number {
   return Math.min(100, Math.max(0, (1 - msLeft / WEEK_MS) * 100));
@@ -66,10 +70,12 @@ export function budgetGate(snap: Snapshot | null, cfg: GateConfig, now: Date): G
   } else if (week.usedPct > maxWeeklyUsed) {
     reasons.push(`weekly usage is ${Math.round(week.usedPct)}%, over the ${maxWeeklyUsed}% hard stop`);
   } else if (cfg.weeklyPace) {
-    // Spend only what you haven't used so far this week; never borrow from the days ahead.
+    // Spend only what you haven't used so far this week, give or take a few points; never borrow days ahead.
     const pace = weekElapsedPct(week.msLeft);
-    if (week.usedPct > pace) {
+    if (week.usedPct > pace + PACE_SLACK_PCT) {
       reasons.push(`ahead of pace this week: ${Math.round(week.usedPct)}% used, an even pace is ${Math.round(pace)}% by now`);
+    } else if (week.usedPct > pace) {
+      notes.push(`${Math.round(week.usedPct - pace)}% ahead of an even pace this week; runs start up to ${PACE_SLACK_PCT}% ahead`);
     } else {
       notes.push(`${Math.round(pace - week.usedPct)}% of the week unspent so far (${Math.round(week.usedPct)}% used, even pace ${Math.round(pace)}%)`);
     }

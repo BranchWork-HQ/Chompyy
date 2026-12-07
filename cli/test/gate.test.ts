@@ -38,9 +38,13 @@ describe('budgetGate', () => {
     const behind = budgetGate(snap(40, 20, 3600, 4.5 * day), cfg, NOW);
     expect(behind.ok).toBe(true);
     expect(behind.notes[0]).toMatch(/16% of the week unspent/);
-    const ahead = budgetGate(snap(40, 40, 3600, 4.5 * day), cfg, NOW);
+    // a few points ahead still runs (Dec 7: 8% used against an even 7% stopped the night)
+    const little = budgetGate(snap(40, 40, 3600, 4.5 * day), cfg, NOW);
+    expect(little.ok).toBe(true);
+    expect(little.notes[0]).toMatch(/4% ahead of an even pace this week; runs start up to 10% ahead/);
+    const ahead = budgetGate(snap(40, 47, 3600, 4.5 * day), cfg, NOW);
     expect(ahead.ok).toBe(false);
-    expect(ahead.reasons[0]).toMatch(/ahead of pace this week: 40% used, an even pace is 36%/);
+    expect(ahead.reasons[0]).toMatch(/ahead of pace this week: 47% used, an even pace is 36%/);
     // pace can be turned off: then only the hard stop applies
     expect(budgetGate(snap(40, 40, 3600, 4.5 * day), { ...cfg, weeklyPace: false }, NOW).ok).toBe(true);
   });
@@ -57,7 +61,7 @@ describe('budgetGate', () => {
     expect(g.ok).toBe(true);
     expect(g.notes[0]).toMatch(/starts a fresh one/);
     // the weekly checks still apply
-    expect(budgetGate(snap(10, 40, -5, 4.5 * day), cfg, NOW).reasons[0]).toMatch(/ahead of pace/);
+    expect(budgetGate(snap(10, 47, -5, 4.5 * day), cfg, NOW).reasons[0]).toMatch(/ahead of pace/);
   });
 
   it('stays closed on a reset window when weekly usage is unknown too', () => {
@@ -87,7 +91,7 @@ describe('budgetGate', () => {
   it('says the weekly pace reasons in full', () => {
     const day = 86_400;
     expect(budgetGate(snap(40, 91), cfg, NOW).reasons).toEqual(['weekly usage is 91%, over the 90% hard stop']);
-    expect(budgetGate(snap(40, 40, 3600, 4.5 * day), cfg, NOW).reasons).toEqual(['ahead of pace this week: 40% used, an even pace is 36% by now']);
+    expect(budgetGate(snap(40, 47, 3600, 4.5 * day), cfg, NOW).reasons).toEqual(['ahead of pace this week: 47% used, an even pace is 36% by now']);
   });
 
   it('closes when a named run model is at 100% of its own weekly limit', () => {

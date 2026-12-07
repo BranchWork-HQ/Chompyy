@@ -20,6 +20,18 @@ describe('a permission is one plain domain or one program, nothing else', () => 
     expect(commandPattern('/usr/bin/swiftc -typecheck Sources/*.swift')).toBe('swiftc *');
     expect(commandPattern('$(curl x)')).toBeNull();
   });
+  // Dec 7: plans offered "cd *", "{ *" and "popup-check.png *", none of which a run can use.
+  it('takes the program after a cd or a brace, and skips file names and symbols', () => {
+    expect(commandPattern('cd cli && node tools/x.mjs')).toBe('node *');
+    expect(commandPattern('cd "my dir" && cd sub && wc -l a')).toBe('wc *');
+    expect(commandPattern('{ grep -c x a; wc -l b; }')).toBe('grep *');
+    expect(commandPattern('cd cli')).toBeNull();
+    expect(commandPattern('popup-check.png')).toBeNull();
+    expect(commandPattern('{')).toBeNull();
+    expect(parsePermission('command:popup-check.png *')).toBeNull();
+    expect(parsePermission('command:{ *')).toBeNull();
+    expect(parsePermission('command:cd *')).toBeNull();
+  });
 });
 
 describe('learning what a run needed', () => {
