@@ -205,9 +205,9 @@ struct Quota: Decodable {
     func age(now: Date = Date()) -> String? {
         guard let d = capturedDate else { return nil }
         let s = max(0, now.timeIntervalSince(d))
-        if s < 90 { return String(localized: "just now") }
-        if s < 3600 { return String(localized: "\(Int(s / 60)) min ago") }
-        return String(localized: "\(Int(s / 3600)) h ago")
+        if s < 90 { return String(localized: "just now", bundle: .picked) }
+        if s < 3600 { return String(localized: "\(Int(s / 60)) min ago", bundle: .picked) }
+        return String(localized: "\(Int(s / 3600)) h ago", bundle: .picked)
     }
 }
 
@@ -267,7 +267,7 @@ struct RunTokens: Decodable {
     static func compact(_ n: Int) -> String {
         n < 1000 ? "\(n)" : n < 1_000_000 ? String(format: n < 10_000 ? "%.1fk" : "%.0fk", Double(n) / 1000) : String(format: "%.1fM", Double(n) / 1_000_000)
     }
-    var line: String { String(localized: "Used \(Self.compact(total)) tokens · $\(String(format: "%.2f", costUsd)) at API prices · \(turns) turns") }
+    var line: String { String(localized: "Used \(Self.compact(total)) tokens · $\(String(format: "%.2f", costUsd)) at API prices · \(turns) turns", bundle: .picked) }
     var breakdown: String { "\(Self.compact(output)) written · \(Self.compact(cacheRead)) read from cache · \(Self.compact(cacheWrite)) written to cache · \(Self.compact(input)) fresh input" }
 }
 
@@ -428,12 +428,12 @@ enum Column: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .suggested: String(localized: "Suggested")
-        case .later: String(localized: "Later")
-        case .approved: String(localized: "Approved")
-        case .running: String(localized: "Running")
-        case .review: String(localized: "Review")
-        case .done: String(localized: "Done")
+        case .suggested: String(localized: "Suggested", bundle: .picked)
+        case .later: String(localized: "Later", bundle: .picked)
+        case .approved: String(localized: "Approved", bundle: .picked)
+        case .running: String(localized: "Running", bundle: .picked)
+        case .review: String(localized: "Review", bundle: .picked)
+        case .done: String(localized: "Done", bundle: .picked)
         }
     }
 
@@ -450,12 +450,12 @@ enum Column: String, CaseIterable, Identifiable {
 
     var hint: String {
         switch self {
-        case .suggested: String(localized: "Fresh ideas, whipped up for you")
-        case .later: String(localized: "Parked ideas. Approve to bake")
-        case .approved: String(localized: "Dough's ready. Bakes while you're off")
-        case .running: String(localized: "In the oven")
-        case .review: String(localized: "Fresh out. Taste, then keep")
-        case .done: String(localized: "In the shop window")
+        case .suggested: String(localized: "Fresh ideas, whipped up for you", bundle: .picked)
+        case .later: String(localized: "Parked ideas. Approve to bake", bundle: .picked)
+        case .approved: String(localized: "Dough's ready. Bakes while you're off", bundle: .picked)
+        case .running: String(localized: "In the oven", bundle: .picked)
+        case .review: String(localized: "Fresh out. Taste, then keep", bundle: .picked)
+        case .done: String(localized: "In the shop window", bundle: .picked)
         }
     }
 }

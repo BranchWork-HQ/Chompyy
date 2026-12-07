@@ -137,11 +137,11 @@ struct FeedbackView: View {
 
     private func label(_ s: Signal) -> String {
         switch s.kind {
-        case "blueprint-edit": String(localized: "You edited a blueprint")
-        case "answer": String(localized: "You answered its question")
-        case "coldstart": String(localized: "You picked suggestions from your history")
-        case "chat": String(localized: "You said it while working")
-        default: String(localized: "You rated a result")
+        case "blueprint-edit": String(localized: "You edited a blueprint", bundle: .picked)
+        case "answer": String(localized: "You answered its question", bundle: .picked)
+        case "coldstart": String(localized: "You picked suggestions from your history", bundle: .picked)
+        case "chat": String(localized: "You said it while working", bundle: .picked)
+        default: String(localized: "You rated a result", bundle: .picked)
         }
     }
 

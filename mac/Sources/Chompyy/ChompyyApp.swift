@@ -45,7 +45,7 @@ enum LoginItem {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
-            return String(localized: "Couldn't change it: \(error.localizedDescription)")
+            return String(localized: "Couldn't change it: \(error.localizedDescription)", bundle: .picked)
         }
         if on && SMAppService.mainApp.status == .requiresApproval {
             return "macOS needs your OK: System Settings › General › Login Items, then allow Chompyy."
@@ -190,14 +190,14 @@ struct ChompyyApp: App {
     var body: some Scene {
         MenuBarExtra {
             // Fresh on open: while nothing is on screen the store reads only once a minute.
-            MenuPanel().environmentObject(store).onAppear { Task { await store.refresh() } }
+            MenuPanel().environmentObject(store).inPickedLanguage().onAppear { Task { await store.refresh() } }
         } label: {
             MenuBarIcon(left: store.shownLeft, today: store.showingClaude ? store.usage?.today : nil, store: store)
         }
         .menuBarExtraStyle(.window)
 
         Window("Chompyy", id: "board") {
-            BoardView().environmentObject(store)
+            BoardView().environmentObject(store).inPickedLanguage()
         }
         .defaultSize(width: 1440, height: 800)
         .windowResizability(.contentMinSize) // never smaller than the board can show
@@ -213,17 +213,17 @@ struct ChompyyApp: App {
         }
 
         Window("Usage", id: "usage") {
-            UsageWindow().environmentObject(store)
+            UsageWindow().environmentObject(store).inPickedLanguage()
         }
         .defaultSize(width: 1100, height: 760)
 
         Window("Savings", id: "savings") {
-            SavingsWindow().environmentObject(store)
+            SavingsWindow().environmentObject(store).inPickedLanguage()
         }
         .defaultSize(width: 880, height: 820)
 
         Window("Your baker rank", id: "ranks") {
-            RanksView().environmentObject(store)
+            RanksView().environmentObject(store).inPickedLanguage()
         }
         .defaultSize(width: 600, height: 820)
         .windowResizability(.contentMinSize)
@@ -259,7 +259,6 @@ struct MenuBarIcon: View {
                 NSApp.activate(ignoringOtherApps: true)
             }
             // For testing a window without clicking: CHOMPYY_OPEN_WINDOW=settings.
-            // After a language change the app restarts with `--open-window settings`.
             let args = CommandLine.arguments
             let asked = args.firstIndex(of: "--open-window").flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil }
             if let id = asked ?? ProcessInfo.processInfo.environment["CHOMPYY_OPEN_WINDOW"] {
@@ -287,7 +286,6 @@ struct MenuPanel: View {
     @EnvironmentObject var store: Store
     @AppStorage("cookieFlavor") private var cookieFlavor = CookieFlavor.classic.rawValue
     @State private var flavorHop = false
-    @State private var showingSettings = false
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
 
@@ -303,15 +301,15 @@ struct MenuPanel: View {
 
     var body: some View {
         Group {
-            if showingSettings {
-                SettingsView(back: { showingSettings = false }).frame(height: 470)
+            if store.panelSettings {
+                SettingsView(back: { store.panelSettings = false }).frame(height: 470)
             } else {
                 panel
             }
         }
         .frame(width: 340)
         .overlay(alignment: .bottom) { Toast() }
-        .onDisappear { showingSettings = false } // the next open starts on the panel
+        .onDisappear { if !AppLanguage.switching { store.panelSettings = false } } // the next open starts on the panel
     }
 
     private var panel: some View {
@@ -456,7 +454,7 @@ struct MenuPanel: View {
                     .buttonStyle(.borderedProminent).tint(Brand.chocolate)
                 Spacer()
                 AwayMenu()
-                Button { showingSettings = true } label: { Image(systemName: "gearshape") }
+                Button { store.panelSettings = true } label: { Image(systemName: "gearshape") }
                     .buttonStyle(.borderless)
                     .help("Settings: language, bedtime, model")
                 Menu {
@@ -466,7 +464,7 @@ struct MenuPanel: View {
                     }
                     Button("Ranks and flavors…") { openRanks() }
                     Divider()
-                    Button("Settings…") { showingSettings = true }
+                    Button("Settings…") { store.panelSettings = true }
                     Button("Quit Chompyy") { NSApp.terminate(nil) }
                 } label: { Image(systemName: "ellipsis.circle") }
                 .menuStyle(.borderlessButton)

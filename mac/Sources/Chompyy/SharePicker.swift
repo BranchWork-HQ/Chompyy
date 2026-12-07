@@ -12,12 +12,12 @@ struct SharePicker: View {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .receipt: String(localized: "Bake-sale receipt")
-            case .menu: String(localized: "Chalkboard menu")
-            case .recap: String(localized: "Monthly recap")
-            case .label: String(localized: "Nutrition label")
-            case .stamps: String(localized: "Stamp card")
-            case .certificate: String(localized: "Baker's certificate")
+            case .receipt: String(localized: "Bake-sale receipt", bundle: .picked)
+            case .menu: String(localized: "Chalkboard menu", bundle: .picked)
+            case .recap: String(localized: "Monthly recap", bundle: .picked)
+            case .label: String(localized: "Nutrition label", bundle: .picked)
+            case .stamps: String(localized: "Stamp card", bundle: .picked)
+            case .certificate: String(localized: "Baker's certificate", bundle: .picked)
             }
         }
         var symbol: String {
@@ -32,12 +32,12 @@ struct SharePicker: View {
         }
         var what: String {
             switch self {
-            case .receipt: String(localized: "Your week as a shop receipt: cards baked, kept and burnt, tokens and their value")
-            case .menu: String(localized: "Every agent you used in 30 days as a café chalkboard")
-            case .recap: String(localized: "Your month on one card: tokens, busiest day, cards baked")
-            case .label: String(localized: "Your week as Nutrition Facts: cached reads, writes, tokens resent")
+            case .receipt: String(localized: "Your week as a shop receipt: cards baked, kept and burnt, tokens and their value", bundle: .picked)
+            case .menu: String(localized: "Every agent you used in 30 days as a café chalkboard", bundle: .picked)
+            case .recap: String(localized: "Your month on one card: tokens, busiest day, cards baked", bundle: .picked)
+            case .label: String(localized: "Your week as Nutrition Facts: cached reads, writes, tokens resent", bundle: .picked)
             case .stamps: "A stamp each time you keep a card Chompyy finished"
-            case .certificate: String(localized: "Your rank, framed: tokens saved, cards kept, flavors")
+            case .certificate: String(localized: "Your rank, framed: tokens saved, cards kept, flavors", bundle: .picked)
             }
         }
     }
