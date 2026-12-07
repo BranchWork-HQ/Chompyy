@@ -73,6 +73,10 @@ struct ChompyyApp: App {
             renderUsageSheet(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_USAGE_POPUP"] {
+            renderUsagePopup(to: path)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_ADVICE"] {
             renderAdviceSheet(to: path)
             exit(0)
@@ -147,6 +151,10 @@ struct ChompyyApp: App {
         }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_JAR"] {
             renderJarSheet(to: path)
+            exit(0)
+        }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_RANKS_POPUP"] {
+            renderRanksPopup(to: path)
             exit(0)
         }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_RANKS"] {
