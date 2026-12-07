@@ -229,7 +229,7 @@ final class Store: ObservableObject {
         return ok
     }
 
-    /// Keep, undo and run-again finish with the card: close it so you see it land in its new column.
+    /// Approve, keep, undo and run-again finish with the card: close it so you see it land in its new column.
     /// The card closes at once and moves to `to` while the CLI works; if the action fails it comes back, opened.
     func finish(_ key: String, _ args: [String], card id: String, to: Column? = nil) async {
         if selectedCardID == id { selectedCardID = nil }
