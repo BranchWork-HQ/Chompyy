@@ -38,6 +38,10 @@ export interface KeptCard extends Kept {
   tip: string;
   /** Its PR from the last Send. */
   pr: { number: number; url: string } | null;
+  /** What its PR branch holds: the card's own work, or Update PR's merge of GitHub's base on top of it. */
+  head: string;
+  /** Files where its PR clashes with GitHub's base (only for cards with a PR; [] when it merges cleanly). */
+  clash: string[];
 }
 
 /** Kept cards on the branch Keep lands on that GitHub's copy of it doesn't have yet. */
@@ -61,6 +65,19 @@ export interface SentCard {
   url: string;
   tip: string;
   at: string;
+  /** Update PR (updatepr.ts) merged GitHub's base into the PR branch: its commit, so Send doesn't push `tip` back over it. */
+  head?: string;
+}
+
+/**
+ * The commit a card's PR branch should hold. What GitHub's branch has, when it is the card's work plus more on top
+ * (Update PR's merge, or a fix someone pushed to the PR by hand): Send must never push the bare work back over that.
+ * Else Update PR's last merge, else the card's own work.
+ */
+export function prHead(repo: string, remoteRef: string, rec: SentCard | undefined, tip: string): string {
+  const there = tryGit(repo, ['rev-parse', '--verify', '-q', remoteRef]);
+  if (there && (there === tip || tryGit(repo, ['merge-base', '--is-ancestor', tip, there]) !== null)) return there;
+  return rec?.head && rec.tip === tip ? rec.head : tip;
 }
 
 export const sentPath = () => homePath('sent.json');
@@ -111,8 +128,8 @@ export function outbox(repo: string, branch: string): Outbox | null {
  * commits. A Keep followed by an Undo of that card is out (a card kept again after its Undo is back in), and the
  * Undo commit isn't counted as yours: together they change nothing.
  */
-function ownLine(repo: string, tip: string, upstream: string): { keeps: Omit<KeptCard, 'pr'>[]; own: number } {
-  const keeps: Omit<KeptCard, 'pr'>[] = [];
+function ownLine(repo: string, tip: string, upstream: string): { keeps: Omit<KeptCard, 'pr' | 'head' | 'clash'>[]; own: number } {
+  const keeps: Omit<KeptCard, 'pr' | 'head' | 'clash'>[] = [];
   const undone = new Map<string, number>();
   let own = 0;
   for (const line of git(repo, ['log', '--first-parent', '--format=%P%x09%s', tip, `^${upstream}`]).split('\n')) {
@@ -136,7 +153,7 @@ function ownLine(repo: string, tip: string, upstream: string): { keeps: Omit<Kep
  * Keep's merges still in effect on the branch whose card isn't on GitHub's base yet. A card counts as there once its
  * own commits are, however they got there: its PR, or an older Send that carried all of main.
  */
-function unsentKeeps(repo: string, keeps: Omit<KeptCard, 'pr'>[], upstream: string): Omit<KeptCard, 'pr'>[] {
+function unsentKeeps(repo: string, keeps: Omit<KeptCard, 'pr' | 'head' | 'clash'>[], upstream: string): Omit<KeptCard, 'pr' | 'head' | 'clash'>[] {
   if (!keeps.length) return [];
   const missing = new Set(git(repo, ['rev-list', ...keeps.map((k) => k.tip), `^${upstream}`]).split('\n'));
   return keeps.filter((k) => missing.has(k.tip));
@@ -148,7 +165,9 @@ function outboxAt(repo: string, branch: string, remote: string, base: string, ti
   const line = ownLine(repo, tip, upstream);
   const cards = unsentKeeps(repo, line.keeps, upstream).map((k) => {
     const rec = sent[k.id];
-    return { ...k, pr: rec && rec.tip === k.tip ? { number: rec.number, url: rec.url } : null };
+    const pr = rec && rec.tip === k.tip ? { number: rec.number, url: rec.url } : null;
+    const head = prHead(repo, `refs/remotes/${remote}/${cardBranch(k.id)}`, rec, k.tip);
+    return { ...k, pr, head, clash: pr ? clashFiles(repo, upstream, head) : [] };
   });
   const own = line.own;
   return { repo, branch, remote, base, cards, fresh: cards.filter((c) => !c.pr), own };
@@ -204,7 +223,7 @@ export function prBody(
     `Merge this to land card ${card.id} on ${o.base}: ${card.title}${o.checks ? ` (${o.checks})` : ''}. It is already on ${o.branch} on the Mac that sent it, kept with Chompyy.`,
   ];
   if (o.after) lines.push('', `It was built on card ${o.after.id}: merge PR #${o.after.pr} first. Until then this PR shows that card's changes too.`);
-  if (o.clash.length) lines.push('', `It clashes with ${o.base} in ${fileList(o.clash)}: resolve that here before merging.`);
+  if (o.clash.length) lines.push('', `It clashes with ${o.base} in ${fileList(o.clash)}. Chompyy fits the two together, runs the checks and updates this PR (Update PR).`);
   lines.push('', 'Each kept card gets its own PR, so you can merge or revert it alone (`chompyy send`).');
   return lines.join('\n');
 }
@@ -227,6 +246,14 @@ export const realGh: SendDeps['gh'] = (repo, args, input) =>
 export interface SendResult {
   message: string;
   url: string | null;
+  /** PRs that clash with GitHub's base: `chompyy send` hands them to Update PR. */
+  clashing?: number;
+}
+
+/** Fetch GitHub's base, and the card branches (merged and deleted ones drop out). */
+export function fetchBase(repo: string, remote: string, base: string): void {
+  git(repo, ['fetch', '-q', remote, `+refs/heads/${base}:refs/remotes/${remote}/${base}`]);
+  tryGit(repo, ['fetch', '-q', '--prune', remote, `+refs/heads/chompyy/card-*:refs/remotes/${remote}/chompyy/card-*`]);
 }
 
 /** The folder that has `branch` checked out, if any. */
@@ -270,8 +297,7 @@ export function sendOne(repo: string, branch: string, cards: Card[], deps: SendD
   if (!slug) throw new Error(`Send works with GitHub only, and ${remote} isn't on GitHub. Nothing was sent.`);
   const upstream = `refs/remotes/${remote}/${base}`;
   // GitHub's latest first, so what's sent is about what is there now. Card branches merged and deleted drop out.
-  git(repo, ['fetch', '-q', remote, `+refs/heads/${base}:${upstream}`]);
-  tryGit(repo, ['fetch', '-q', '--prune', remote, `+refs/heads/chompyy/card-*:refs/remotes/${remote}/chompyy/card-*`]);
+  fetchBase(repo, remote, base);
   const tip = git(repo, ['rev-parse', `refs/heads/${branch}`]);
   const o = outboxAt(repo, branch, remote, base, tip);
   if (!o.cards.length) return catchUp(repo, branch, upstream, base, tip);
@@ -300,22 +326,24 @@ export function sendOne(repo: string, branch: string, cards: Card[], deps: SendD
       const reach = new Set(git(repo, ['rev-list', card.tip, `^${upstream}`]).split('\n'));
       const before = o.cards.slice(0, i).filter((e) => reach.has(e.tip)).at(-1);
       const beforePr = before && (sent.find((s) => s.card.id === before.id)?.pr ?? open.get(cardBranch(before.id)));
-      const clash = clashFiles(repo, upstream, card.tip);
+      // After Update PR the branch holds its merge on top of the card: that's what should be there, not the bare card.
+      const want = prHead(repo, remoteRef, rec.cards[card.id], card.tip);
+      const clash = clashFiles(repo, upstream, want);
       const there = tryGit(repo, ['rev-parse', '--verify', '-q', remoteRef]);
-      if (there !== card.tip) {
-        git(repo, ['push', '-q', `--force-with-lease=refs/heads/${head}:${there ?? ''}`, remote, `${card.tip}:refs/heads/${head}`]);
-        tryGit(repo, ['update-ref', remoteRef, card.tip]);
+      if (there !== want) {
+        git(repo, ['push', '-q', `--force-with-lease=refs/heads/${head}:${there ?? ''}`, remote, `${want}:refs/heads/${head}`]);
+        tryGit(repo, ['update-ref', remoteRef, want]);
       }
       const body = prBody(card, { base, branch, checks: checksOf(byId.get(card.id)), after: before && beforePr ? { id: before.id, pr: beforePr.number } : null, clash });
       let pr = open.get(head);
       const isNew = !pr;
       if (pr) {
-        if (there !== card.tip) deps.gh(repo, ['pr', 'edit', String(pr.number), '--repo', slug, '--body-file', '-'], body);
+        if (there !== want) deps.gh(repo, ['pr', 'edit', String(pr.number), '--repo', slug, '--body-file', '-'], body);
       } else {
         const url = deps.gh(repo, ['pr', 'create', '--repo', slug, '--base', base, '--head', head, '--title', prTitle(card), '--body-file', '-'], body).split('\n').pop()!.trim();
         pr = { number: Number(/\/pull\/(\d+)/.exec(url)?.[1] ?? 0), url };
       }
-      rec.cards[card.id] = { number: pr.number, url: pr.url, tip: card.tip, at: deps.now().toISOString() };
+      rec.cards[card.id] = { number: pr.number, url: pr.url, tip: card.tip, at: deps.now().toISOString(), ...(want !== card.tip ? { head: want } : {}) };
       sent.push({ card, pr, isNew, clash });
     } catch (e) {
       errors.push(`card ${card.id}: ${(e as Error).message.split('\n')[0]}`);
@@ -330,10 +358,10 @@ export function sendOne(repo: string, branch: string, cards: Card[], deps: SendD
   const what = sent.length === 1 ? `PR #${sent[0]!.pr.number}` : `${sent.length} PRs`;
   const how = sent.length === 1 ? ` to land kept card ${sent[0]!.card.id} on ${base}` : `, one per kept card, to land them on ${base}`;
   const news = fresh === sent.length ? '' : fresh ? ` (${fresh} new)` : sent.length === 1 ? ' (sent before)' : ' (all sent before)';
-  const notes = [clashing ? `${plural(clashing, 'clashes', 'clash')} with ${base}: resolve on GitHub` : '', errors.length ? `${plural(errors.length, 'card')} not sent: ${errors[0]}` : '']
+  const notes = [clashing ? `${plural(clashing, 'clashes', 'clash')} with ${base}: Chompyy fits ${clashing === 1 ? 'it' : 'them'} together and updates the PR` : '', errors.length ? `${plural(errors.length, 'card')} not sent: ${errors[0]}` : '']
     .filter(Boolean)
     .join('; ');
-  return { message: `Merge ${what} on GitHub${how}${news}${notes ? `. ${notes}` : ''}.\n${url}`, url };
+  return { message: `Merge ${what} on GitHub${how}${news}${notes ? `. ${notes}` : ''}.\n${url}`, url, clashing };
 }
 
 /** `chompyy send`: every landing branch with kept cards GitHub doesn't have. */
@@ -355,5 +383,6 @@ export function sendKept(cards: Card[], deps: Partial<SendDeps> = {}): SendResul
   const sent = results.filter((r) => r.url);
   if (errors.length && !results.length) throw new Error(errors[0]);
   if (!sent.length) return results[0] ?? { message: 'Nothing to send: GitHub has every kept card already.', url: null };
-  return { message: [...sent.map((r) => r.message), ...errors].join('\n'), url: sent[0]!.url };
+  const clashing = sent.reduce((n, r) => n + (r.clashing ?? 0), 0);
+  return { message: [...sent.map((r) => r.message), ...errors].join('\n'), url: sent[0]!.url, ...(clashing ? { clashing } : {}) };
 }

@@ -161,6 +161,8 @@ export interface Card {
   unkept?: Unkept;
   /** Chompyy bringing this card up to date with main after another card was kept (refresh.ts). */
   refresh?: Refresh;
+  /** Chompyy bringing this kept card's PR up to date with GitHub's main once they clash (updatepr.ts). */
+  prUpdate?: Refresh;
   /** You pressed Keep while it clashed: Chompyy keeps it by itself once it's refreshed and its checks pass. */
   keepWhenRefreshed?: boolean;
   rating?: Rating;

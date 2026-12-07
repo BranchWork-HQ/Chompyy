@@ -130,6 +130,7 @@ Each card in a git repo runs in its own worktree at `~/.chompyy/worktrees/<id>` 
 | `chompyy continue <id> ["what is still missing"]` | Put a ran card back in *approved* as its next cycle; the next run gets what the last one did, plus your note |
 | `chompyy refresh [<id>]` | Bring a card that clashes with your newer main up to date and check it again (no id: every clashing card). Waits for quota when there is none |
 | `chompyy send [--json]` | Open one pull request on GitHub per kept card your main has and GitHub's doesn't, from `chompyy/card-<id>` with just that card's commits (needs `gh`). Main itself is never pushed. Run it again after merging: once every card is on GitHub, your main moves to match GitHub's (only when that loses nothing; unsaved work is kept) |
+| `chompyy update-pr [<id>] [--start]` | A sent card's PR clashes with GitHub's main: merge main into the PR branch, fit the clash together (an agent in the sandbox when git can't), run the checks, and push the PR branch only. Send starts it by itself, and the scheduler looks every 30 minutes. `--start` runs it in the background (the app's Update PR button) |
 | `chompyy rate <id> <1-5> ["why"]` | Rate a result against its blueprint; moves it to *done* and logs a signal |
 | `chompyy signals [--json]` | Every signal so far (ratings, edits, cold start picks), oldest first |
 | `chompyy taste` | Show `taste.md` |

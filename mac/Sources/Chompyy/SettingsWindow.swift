@@ -38,10 +38,12 @@ struct SettingsWindow: View {
         }
     }
 
-    /// Writes one setting, says what changed, and reads them back.
+    /// Writes one setting, says what changed, and reads them back. A new language reopens the app in it right away:
+    /// macOS picks an app's language only at launch (the language offer does the same).
     private func change(_ key: String, _ value: String) {
         Task {
-            await store.act("settings", ["settings", key, value])
+            let ok = await store.act("settings", ["settings", key, value])
+            if ok && key == "language" && value != AppLanguage.showing { return AppLanguage.restart() }
             await load()
         }
     }
