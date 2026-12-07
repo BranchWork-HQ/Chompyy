@@ -11,7 +11,7 @@ import { formatPreflight, loadProfile, preflight, saveProfile } from './prefligh
 import { verifyCard } from './verifycard.js';
 import { parsePermission, recordNeeds } from './permissions.js';
 import { draftBlueprint, draftFiveStarOptions, draftTitle, GENERIC_FIVE_STAR, isUsageLimit, writeBlueprintFile } from './blueprint.js';
-import { addCard, awayQueue, claimDrafts, COLUMNS, continueCard, cycleOf, dropCard, expireSuggested, formatBoard, formatCard, getCard, loadBoard, moveCard, noteDraftFailure, quotaWaitReason, recoverRunning, titleFrom, updateBoard, type Column } from './board.js';
+import { addCard, attachImage, awayQueue, claimDrafts, COLUMNS, continueCard, cycleOf, dropCard, expireSuggested, formatBoard, formatCard, getCard, loadBoard, moveCard, noteDraftFailure, quotaWaitReason, recoverRunning, titleFrom, updateBoard, type Column } from './board.js';
 import { loadConfig, setConfig } from './config.js';
 import { formatDuration, parseDuration } from './duration.js';
 import { budgetGate } from './gate.js';
@@ -100,6 +100,7 @@ Quota
 Board
   chompyy later "<idea>"        park an idea in later (blueprint drafted in the background)
         --no-blueprint            don't draft one   --wait   draft it now, in the foreground
+        --image <path>            attach a png or jpg picture to the card
   chompyy board [--column c]    cards by column (suggested later approved running review done)
   chompyy show <id>             one card: blueprint, last run, what the agent said
   chompyy blueprint <id>        (re)draft the blueprint with a cheap model  [--model haiku]
@@ -519,6 +520,7 @@ async function main(argv: string[]): Promise<void> {
     allowPositionals: true,
     options: {
       'no-blueprint': { type: 'boolean' },
+      image: { type: 'string' },
       clashing: { type: 'boolean' },
       start: { type: 'boolean' },
       wait: { type: 'boolean' },
@@ -934,7 +936,12 @@ async function main(argv: string[]): Promise<void> {
     }
     case 'later': {
       const idea = need(args.join(' ').trim(), 'chompyy later "<idea>"');
-      const card = updateBoard((b) => addCard(b, idea, process.cwd(), now, 'later', branchOf(process.cwd())));
+      // A bad picture throws inside updateBoard, so the board isn't saved and no card is left behind.
+      const card = updateBoard((b) => {
+        const added = addCard(b, idea, process.cwd(), now, 'later', branchOf(process.cwd()));
+        if (values.image !== undefined) attachImage(added, resolve(values.image));
+        return added;
+      });
       console.log(t`📥 #${card.id} parked in later: ${card.title}`);
       if (values['no-blueprint']) {
         updateBoard((b) => {
