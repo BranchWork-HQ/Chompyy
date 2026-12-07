@@ -15,6 +15,8 @@ final class Store: ObservableObject {
     @Published var showSuggest = false
     /// The Settings pop-up over the board. Here so ⌘, and a language restart can open it.
     @Published var showSettings = false
+    /// Settings in the menu bar panel (with Back). In the store so a language switch, which rebuilds the panel, keeps it.
+    @Published var panelSettings = false
     /// Tokens and API value from the usage ledger; loaded when a usage view shows (and kept fresh for the menu bar).
     @Published var usage: UsageData?
     private var usageLoadedAt: Date?
@@ -55,6 +57,9 @@ final class Store: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.ticks += 1
+                // Language changed with `chompyy settings language …` in Terminal: follow it.
+                let picked = AppLanguage.picked ?? "en"
+                if picked != AppLanguage.showing { AppLanguage.switchTo(picked) }
                 // Every 15 s while you look at a Chompyy window; otherwise once a minute is enough for the menu bar
                 // (each read starts ~20 git processes).
                 if Store.windowShown || (self?.ticks ?? 0) % 4 == 1 { await self?.refresh() }
@@ -367,7 +372,7 @@ final class Store: ObservableObject {
         if lines.contains(where: { $0.contains("No approved cards") }) { return "Nothing to run: approve a card first." }
         if let done = lines.last(where: { $0.hasPrefix("Done.") }) { return "Away run finished. \(done.dropFirst("Done. ".count))" }
         if let err = lines.last(where: { $0.lowercased().contains("error") }) { return "Away run failed: \(err)" }
-        return String(localized: "Away run ended.")
+        return String(localized: "Away run ended.", bundle: .picked)
     }
 
     func stopAway() {

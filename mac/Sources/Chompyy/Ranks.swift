@@ -7,12 +7,12 @@ enum BakerRank: Int, CaseIterable, Identifiable {
 
     var name: String {
         switch self {
-        case .crumb: String(localized: "Crumb")
-        case .dough: String(localized: "Dough")
-        case .cookie: String(localized: "Cookie")
-        case .baker: String(localized: "Baker")
-        case .pastryChef: String(localized: "Pastry Chef")
-        case .masterBaker: String(localized: "Master Baker")
+        case .crumb: String(localized: "Crumb", bundle: .picked)
+        case .dough: String(localized: "Dough", bundle: .picked)
+        case .cookie: String(localized: "Cookie", bundle: .picked)
+        case .baker: String(localized: "Baker", bundle: .picked)
+        case .pastryChef: String(localized: "Pastry Chef", bundle: .picked)
+        case .masterBaker: String(localized: "Master Baker", bundle: .picked)
         }
     }
     /// Tokens saved to reach it.
@@ -55,18 +55,17 @@ enum BakerRank: Int, CaseIterable, Identifiable {
 extension CookieFlavor {
     var unlock: String {
         switch self {
-        case .classic: String(localized: "Yours from the start")
-        case .oatmeal: String(localized: "Keep your first card")
-        case .mint: String(localized: "Come back to fewer cold caches than the week before")
-        case .strawberry: String(localized: "Reach Dough")
-        case .matcha: String(localized: "Keep 10 cards")
-        case .doubleChocolate: String(localized: "Reach Baker")
-        case .redVelvet: String(localized: "Reach Master Baker")
-        case .whiteMacadamia: String(localized: "Reach Cookie")
-        case .lemon: String(localized: "Keep 5 cards")
-        case .ube: String(localized: "Keep 25 cards")
-        case .cookiesAndCream: String(localized: "Reach Pastry Chef")
-        case .blueberry: String(localized: "Keep 50 cards")
+        case .classic: String(localized: "Yours from the start", bundle: .picked)
+        case .oatmeal: String(localized: "Keep your first card", bundle: .picked)
+        case .mint: String(localized: "Come back to fewer cold caches than the week before", bundle: .picked)
+        case .strawberry: String(localized: "Reach Dough", bundle: .picked)
+        case .matcha: String(localized: "Keep 10 cards", bundle: .picked)
+        case .doubleChocolate: String(localized: "Reach Baker", bundle: .picked)
+        case .redVelvet: String(localized: "Reach Master Baker", bundle: .picked)
+        case .whiteMacadamia: String(localized: "Reach Cookie", bundle: .picked)
+        case .lemon: String(localized: "Keep 5 cards", bundle: .picked)
+        case .cookiesAndCream: String(localized: "Reach Pastry Chef", bundle: .picked)
+        case .blueberry: String(localized: "Keep 50 cards", bundle: .picked)
         }
     }
 }
@@ -91,7 +90,6 @@ struct BakerStats {
         case .redVelvet: rank >= .masterBaker
         case .whiteMacadamia: rank >= .cookie
         case .lemon: kept >= 5
-        case .ube: kept >= 25
         case .cookiesAndCream: rank >= .pastryChef
         case .blueberry: kept >= 50
         }

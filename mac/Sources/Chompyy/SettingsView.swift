@@ -53,12 +53,11 @@ struct SettingsView: View {
         }
     }
 
-    /// Writes one setting, says what changed, and reads them back. A new language reopens the app in it right away:
-    /// macOS picks an app's language only at launch (the language offer does the same).
+    /// Writes one setting, says what changed, and reads them back. A new language shows right away, in place.
     private func change(_ key: String, _ value: String) {
         Task {
             let ok = await store.act("settings", ["settings", key, value])
-            if ok && key == "language" && value != AppLanguage.showing { return AppLanguage.restart() }
+            if ok && key == "language" { AppLanguage.switchTo(value) }
             await load()
         }
     }
@@ -69,6 +68,8 @@ struct SettingsForm: View {
     var change: (String, String) -> Void
     var show: (String) -> Void = { _ in }
     @AppStorage("menuBarShows") private var menuBarShows = "left"
+    /// The bedtime before you turned it off, for turning it back on.
+    @AppStorage("lastBedtime") private var lastBedtime = "23:30"
     @State private var loginItem = LoginItem.isOn
 
     private static let models: [(tag: String, label: LocalizedStringKey)] = [
@@ -80,13 +81,6 @@ struct SettingsForm: View {
             Section("General") {
                 Picker("Language", selection: Binding(get: { settings.language ?? "en" }, set: { change("language", $0) })) {
                     ForEach(settings.languages.sorted { $0.key < $1.key }, id: \.key) { Text(verbatim: $0.value).tag($0.key) }
-                }
-                if (settings.language ?? "en") != AppLanguage.showing {
-                    HStack {
-                        Text("Restart Chompyy to switch the language.").font(.caption).foregroundStyle(.secondary)
-                        Spacer()
-                        Button("Restart now") { AppLanguage.restart() }.controlSize(.small)
-                    }
                 }
                 Toggle("Open Chompyy at login", isOn: Binding(get: { loginItem }, set: { on in
                     if let message = LoginItem.set(on) { show(message) }
@@ -100,7 +94,9 @@ struct SettingsForm: View {
             }
             Section {
                 Toggle("Run approved cards at bedtime", isOn: Binding(get: { settings.bedtime != nil }, set: { on in
-                    change("bedtime", on ? "23:30" : "off")
+                    // Off then on brings your own time back, not 23:30.
+                    if !on, let bedtime = settings.bedtime { lastBedtime = bedtime }
+                    change("bedtime", on ? lastBedtime : "off")
                 }))
                 if let bedtime = settings.bedtime {
                     DatePicker("Bedtime", selection: Binding(get: { Self.date(bedtime) }, set: { change("bedtime", Self.clock($0)) }),

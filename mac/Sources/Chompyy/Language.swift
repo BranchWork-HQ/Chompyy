@@ -2,7 +2,8 @@ import AppKit
 import SwiftUI
 
 /// The language you picked in Settings (`language` in ~/.chompyy/config.json, shared with the CLI so the cards the
-/// models write match). The app shows it from the next launch: macOS picks an app's language when it starts.
+/// models write match). It switches in place, with no restart: String(localized:) looks in `Bundle.picked`, and
+/// each window redraws in the picked locale when it changes (`.inPickedLanguage()`).
 enum AppLanguage {
     /// The language in config.json; nil = English.
     static var picked: String? {
@@ -11,23 +12,69 @@ enum AppLanguage {
         return json["language"] as? String
     }
 
-    /// What this launch shows, as the .lproj folder macOS chose.
-    static var showing: String { Bundle.main.preferredLocalizations.first ?? "en" }
+    /// True for a moment while the windows rebuild in a new language, so a pop-up isn't closed by it.
+    nonisolated(unsafe) static var switching = false
 
-    /// Called first thing at launch, before anything is drawn: tell macOS which of the app's languages to use.
+    /// What the app shows now, like "en" or "zh-Hant".
+    nonisolated(unsafe) private(set) static var showing = "en"
+
+    /// The folder of words for the language shown; nil for English, whose words are the keys themselves.
+    nonisolated(unsafe) fileprivate static var words: Bundle?
+
+    /// English: an empty folder, so every lookup falls back to the key, which is the English text.
+    fileprivate static let english: Bundle = {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("chompyy-en.lproj")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return Bundle(url: dir) ?? .main
+    }()
+
+    /// Called first thing at launch, before anything is drawn.
     static func apply() {
+        // Also tell macOS, so its own parts (menus, date pickers) match from the next launch.
         UserDefaults.standard.set([picked ?? "en"], forKey: "AppleLanguages")
+        show(picked ?? "en")
     }
 
-    /// Quit and open again in the picked language, back on Settings (over the board).
-    static func restart() {
-        apply()
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", "sleep 1; /usr/bin/open -n \"$0\" --args --open-window settings", Bundle.main.bundlePath]
-        try? p.run()
-        NSApp.terminate(nil)
+    /// Show the app in `code` from now on: every window redraws in it.
+    @MainActor static func switchTo(_ code: String) {
+        UserDefaults.standard.set([code], forKey: "AppleLanguages")
+        // Every window is rebuilt in the new language; Settings stays open through it (see `switching`).
+        switching = true
+        show(code)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { switching = false }
     }
+
+    private static func show(_ code: String) {
+        showing = code
+        words = Bundle.main.path(forResource: code, ofType: "lproj").flatMap(Bundle.init(path:))
+        if Thread.isMainThread { MainActor.assumeIsolated { LanguageState.shared.code = code } }
+        else { DispatchQueue.main.async { LanguageState.shared.code = code } }
+    }
+}
+
+extension Bundle {
+    /// Where String(localized:) looks words up: the picked language's folder. Always pass it
+    /// (`String(localized: "…", bundle: .picked)`), since the default looks in the language macOS chose at launch.
+    /// SwiftUI's Text follows the window's locale instead (`.inPickedLanguage()`). `strings.sh --check` enforces it.
+    static var picked: Bundle { AppLanguage.words ?? AppLanguage.english }
+}
+
+/// The language shown, for windows to redraw when it changes.
+@MainActor final class LanguageState: ObservableObject {
+    static let shared = LanguageState()
+    @Published var code = "en"
+}
+
+private struct InPickedLanguage: ViewModifier {
+    @ObservedObject private var language = LanguageState.shared
+    func body(content: Content) -> some View {
+        content.environment(\.locale, Locale(identifier: language.code)).id(language.code)
+    }
+}
+
+extension View {
+    /// Draw this window in the picked language, and again whenever it changes.
+    func inPickedLanguage() -> some View { modifier(InPickedLanguage()) }
 }
 
 extension AppLanguage {
@@ -75,7 +122,7 @@ struct LanguageOffer: View {
 
     private func switchNow() {
         Task {
-            if await store.act("settings", ["settings", "language", "zh-Hant"]) { AppLanguage.restart() }
+            if await store.act("settings", ["settings", "language", "zh-Hant"]) { AppLanguage.switchTo("zh-Hant") }
         }
     }
 }

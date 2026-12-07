@@ -2818,6 +2818,7 @@
       }
     },
     "Keep 25 cards": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -4433,6 +4434,7 @@
       }
     },
     "Restart Chompyy to switch the language.": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -4443,6 +4445,7 @@
       }
     },
     "Restart now": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
@@ -5434,6 +5437,7 @@
       }
     },
     "Ube white chocolate": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hant": {
           "stringUnit": {

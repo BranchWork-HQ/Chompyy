@@ -17,6 +17,11 @@ swift build --build-path "$WORK/build" -Xswiftc -emit-localized-strings -Xswiftc
 xcrun xcstringstool sync "$CATALOG" --stringsdata "$WORK"/data/*.stringsdata
 
 if [[ "${1:-}" == "--check" ]]; then
+  # Switching the language in place needs every String(localized:) to look in the picked language (Language.swift).
+  if grep -rn 'String(localized: ' Sources | grep -v 'bundle: .picked' | grep -v '^[^:]*:[0-9]*: *///'; then
+    echo "add bundle: .picked to the String(localized:) above, or it stays in the launch language" >&2
+    exit 1
+  fi
   python3 - "$CATALOG" <<'PY'
 import json, re, sys
 catalog = json.load(open(sys.argv[1]))
