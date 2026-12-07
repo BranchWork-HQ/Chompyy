@@ -22,6 +22,14 @@ Options:
 `;
 
 describe('parseQuestions', () => {
+  it('reads a question written in Chinese, even when the markers got translated', () => {
+    const [q] = parseQuestions('## 哪個視窗要變成彈出面板？\n計畫說沒有設定視窗，但其實有。\n\n選項：\n1. 設定在兩個地方都改成彈出面板。用量維持不變。（推薦）\n2. 只改看板上的設定。\n');
+    expect(q!.title).toBe('哪個視窗要變成彈出面板？');
+    expect(q!.options.map((o) => o.label)).toEqual(['設定在兩個地方都改成彈出面板。', '只改看板上的設定。']);
+    expect(q!.options[0]!.detail).toBe('用量維持不變。');
+    expect(q!.options.map((o) => o.recommended)).toEqual([true, false]);
+  });
+
   it('reads options under "Options:" as a pick list, context bullets stay context', () => {
     const [q, ...rest] = parseQuestions(CARD_49);
     expect(rest).toEqual([]);

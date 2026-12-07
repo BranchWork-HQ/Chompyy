@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
 
 /// A narrow board window (under `BoardView.compactBelow`): the sidebar shows icons only, Done folds to its strip and
 /// the columns share what's left, so every column stays on screen instead of scrolling off the sides.
@@ -204,7 +205,7 @@ struct GateBadge: View {
     }
 
     private func title(_ gate: Gate) -> String {
-        if gate.ok { return String(localized: "Ready to run") }
+        if gate.ok { return String(localized: "Ready to bake") }
         guard let first = gate.reasons.first else { return String(localized: "Holding") }
         return String(localized: "Holding · \(gateShortLabel(first))")
     }
@@ -303,7 +304,8 @@ struct ColumnView: View {
             ScrollView {
                 LazyVStack(spacing: 10) {
                     ForEach(shown) { card in
-                        CardTile(card: card, selected: store.selectedCardID == card.id, picturesOn: store.state?.pictures ?? true, pr: prByCard[card.id])
+                        CardTile(card: card, selected: store.selectedCardID == card.id, picturesOn: store.state?.pictures ?? true, pr: prByCard[card.id], prClashes: clashingPRs.contains(card.id),
+                                 updatePR: { Task { await store.updatePR(card.id) } })
                             .onTapGesture { store.selectedCardID = card.id }
                     }
                     if older > 0 || (showOlder && recentLimit != nil && sorted.count > recentLimit!) {
@@ -340,6 +342,8 @@ struct ColumnView: View {
     private var prByCard: [String: Outbox.PR] {
         Dictionary(outbox.flatMap { o in o.cards.compactMap { k in k.pr.map { (k.id, $0) } } }, uniquingKeysWith: { a, _ in a })
     }
+    /// Sent cards whose PR clashes with GitHub's main: Update PR fits them together (updatepr.ts).
+    private var clashingPRs: Set<String> { Set(outbox.flatMap { $0.cards.filter { $0.pr != nil && !($0.clash ?? []).isEmpty }.map(\.id) }) }
     private var openPRs: [Outbox.PR] { outbox.flatMap { $0.cards.compactMap(\.pr) } }
 
     /// The line under the title. Done: what Send would do, or the PRs to merge once they're sent.
@@ -411,8 +415,8 @@ struct ColumnView: View {
             box
                 .overlay(
                     VStack(spacing: 2) {
-                        Text("Nothing here").font(.caption).foregroundStyle(.tertiary)
-                        Text("Click to park an idea").font(.caption2).foregroundStyle(.secondary)
+                        Text("Empty plate").font(.caption).foregroundStyle(.tertiary)
+                        Text("Click to drop one in").font(.caption2).foregroundStyle(.secondary)
                     }
                 )
                 .contentShape(RoundedRectangle(cornerRadius: 12))
@@ -422,7 +426,7 @@ struct ColumnView: View {
                     ParkIdeaPopover(open: $parkingFromPlaceholder).environmentObject(store)
                 }
         } else {
-            box.overlay(Text("Nothing here").font(.caption).foregroundStyle(.tertiary))
+            box.overlay(Text("Empty plate").font(.caption).foregroundStyle(.tertiary))
         }
     }
 
@@ -481,6 +485,10 @@ struct CardTile: View {
     var picturesOn = true
     /// A kept card's own PR on GitHub, while GitHub's main doesn't have it yet.
     var pr: Outbox.PR? = nil
+    /// Its PR clashes with GitHub's main.
+    var prClashes = false
+    /// Update PR: Chompyy fits the clash together now (updatepr.ts). Nil hides the button.
+    var updatePR: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -571,6 +579,24 @@ struct CardTile: View {
             pill("Check it", "eyes", Brand.doughEdge)
         } else if let rating = card.rating {
             Text(String(repeating: "★", count: rating.score)).font(.caption).foregroundStyle(Brand.doughEdge)
+        } else if card.outcome == "kept", let pr, card.prUpdate?.state == "running" {
+            pill("Updating PR #\(pr.number)…", "arrow.triangle.2.circlepath", Brand.doughEdge)
+        } else if card.outcome == "kept", let pr, prClashes, card.prUpdate?.state == "waiting" {
+            pill("PR #\(pr.number) updates after quota resets", "hourglass", .secondary)
+        } else if card.outcome == "kept", let pr, prClashes {
+            HStack(spacing: 6) {
+                if card.prUpdate?.state == "failed" {
+                    pill("Couldn't update PR #\(pr.number)", "exclamationmark.triangle", Brand.warn).help(card.prUpdate?.why ?? "")
+                } else {
+                    pill("PR #\(pr.number) clashes with main", "arrow.triangle.branch", Brand.warn)
+                        .help("GitHub's main changed the same lines. Chompyy fits the two together on its next round, or now with Update PR.")
+                }
+                if let updatePR {
+                    Button("Update PR", action: updatePR)
+                        .buttonStyle(.borderless).font(.caption)
+                        .help("Merge GitHub's main into this PR, fit the clash together, run the checks, then push the PR branch. Main itself is never pushed.")
+                }
+            }
         } else if card.outcome == "kept", let pr, let url = URL(string: pr.url) {
             Link(destination: url) { pill("Kept · PR #\(pr.number)", "arrow.triangle.pull", Brand.doughEdge) }
                 .buttonStyle(.plain)
@@ -635,28 +661,28 @@ struct BoardSidebar: View {
         VStack(alignment: .leading, spacing: 18) {
             if !compact { LanguageOffer() }
             group("Do") {
-                item("New idea", "plus", help: "Park an idea for later; Chompyy drafts a blueprint") { parking = true }
+                item("Bright idea", "plus", help: "Park an idea for later; Chompyy drafts a blueprint") { parking = true }
                     .popover(isPresented: $parking, arrowEdge: .trailing) { ParkIdeaPopover(open: $parking).environmentObject(store) }
-                item("Suggest tasks", "sparkles", busy: store.busy.contains("suggest"),
+                item("Find me tasks", "sparkles", busy: store.busy.contains("suggest"),
                      help: "Pick a repo: Chompyy reads its docs, issues and TODOs and suggests a few tasks to approve") { store.showSuggest = true }
                     .popover(isPresented: $store.showSuggest, arrowEdge: .trailing) { SuggestPopover().environmentObject(store) }
-                item("Ideas from history", "clock.arrow.circlepath", help: "Read your Claude Code history and suggest tasks and taste lines") { showColdStart = true }
+                item("Dig up ideas", "clock.arrow.circlepath", help: "Read your Claude Code history and suggest tasks and taste lines") { showColdStart = true }
             }
             // Grouped by the question each answers (2026-12-05): save tokens, see usage, what Chompyy knows about you, share.
             group("Save") {
-                item("Savings", "leaf", help: "Where your tokens went, what's worth fixing (biggest first), Fix for me, live suggestions and your savings report") { openWindow(id: "savings") }
+                item("Savings jar", "leaf", help: "Where your tokens went, what's worth fixing (biggest first), Fix for me, live suggestions and your savings report") { openWindow(id: "savings") }
             }
             group("Usage") {
-                item("Usage", "chart.bar.xaxis", help: "Tokens and API value of every conversation on this Mac: trend, calendar, week × hour, projects, conversations") { showUsage = true }
+                item("Munch meter", "chart.bar.xaxis", help: "Tokens and API value of every conversation on this Mac: trend, calendar, week × hour, projects, conversations") { showUsage = true }
             }
             group("You") {
-                item("Heard from you", "bubble.left.and.text.bubble.right", badge: store.state?.taste?.waiting.count ?? 0,
+                item("I get you", "bubble.left.and.text.bubble.right", badge: store.state?.taste?.waiting.count ?? 0,
                      help: "What Chompyy heard from you, and what it learned") { showFeedback = true }
-                item("Your rank", "medal", help: "Your baker rank and the cookie flavors you've earned") { showRanks = true }
+                item("Baker rank", "medal", help: "Your baker rank and the cookie flavors you've earned") { showRanks = true }
             }
             // Pictures to share, each with Copy picture: counts, tokens and dollars, never project or card names.
             group("Share") {
-                item("Bake a picture", "photo.on.rectangle", help: "Six pictures of your Chompyy numbers to share anywhere: receipt, chalkboard, recap, nutrition label, stamp card, certificate. Numbers only, no names") { showShare = true }
+                item("Bake a brag", "photo.on.rectangle", help: "Six pictures of your Chompyy numbers to share anywhere: receipt, chalkboard, recap, nutrition label, stamp card, certificate. Numbers only, no names") { showShare = true }
                     .popover(isPresented: sharePopover, arrowEdge: .trailing) { SharePicker(picked: $sharePicked).environmentObject(store) }
             }
             group("Away") {
@@ -771,6 +797,8 @@ struct ParkIdeaPopover: View {
     // stopped passing on keystrokes partway through a sentence, so Park it saved "wonder if the usage tab can"
     // while the box showed the whole idea (Dec 5). The draft is copied to @AppStorage on every change.
     @State private var idea = ""
+    // The picture to attach, kept with the draft so the file panel closing the popover can't lose it.
+    @AppStorage("parkImage") private var imagePath = ""
     @AppStorage("lastProject") private var project = ""
     @State private var projects: [Project] = []
     @FocusState private var ideaFocused: Bool
@@ -785,6 +813,7 @@ struct ParkIdeaPopover: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             ideaBox
+            imageRow
             HStack(spacing: 8) {
                 Text("Project").font(.caption.weight(.semibold))
                 Menu {
@@ -811,14 +840,18 @@ struct ParkIdeaPopover: View {
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
                 Spacer()
-                Button("Cancel") { idea = ""; savedDraft = ""; open = false }
+                Button("Cancel") { idea = ""; savedDraft = ""; imagePath = ""; open = false }
                     .keyboardShortcut(.cancelAction)
                 Button("Park it") {
                     let text = idea
+                    let picture = imagePath
                     open = false
                     Task {
                         // Keep the draft if parking failed, or if a new one was typed meanwhile.
-                        if await store.act("later", ["later", text], cwd: project), savedDraft == text { savedDraft = ""; idea = "" }
+                        let args = ["later", text] + (picture.isEmpty ? [] : ["--image", picture])
+                        guard await store.act("later", args, cwd: project) else { return }
+                        if imagePath == picture { imagePath = "" }
+                        if savedDraft == text { savedDraft = ""; idea = "" }
                     }
                 }
                 // ⌘↩, not plain Return: Return mid-sentence parked "wonder if the", "after" and "i don'"
@@ -832,6 +865,7 @@ struct ParkIdeaPopover: View {
         .onAppear {
             idea = savedDraft
             draftKept = !savedDraft.isEmpty
+            if !imagePath.isEmpty && !FileManager.default.fileExists(atPath: imagePath) { imagePath = "" }
             ideaFocused = true
             if draftKept { moveCursorToEnd() }
         }
@@ -869,6 +903,25 @@ struct ParkIdeaPopover: View {
             .padding(6)
             .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
+    }
+
+    /// "Add picture", or the picked picture's thumbnail with a way to take it off.
+    @ViewBuilder private var imageRow: some View {
+        if imagePath.isEmpty {
+            Button { chooseImage() } label: { Label("Add picture…", systemImage: "photo") }
+        } else {
+            HStack(alignment: .top, spacing: 8) {
+                ImageThumbnail(path: imagePath, maxWidth: 160, maxHeight: 100)
+                Button("Remove picture") { imagePath = "" }
+                Spacer()
+            }
+        }
+    }
+
+    private func chooseImage() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.png, .jpeg]
+        if panel.runModal() == .OK, let url = panel.url { imagePath = url.path }
     }
 
     static let minIdeaLines = 3
@@ -924,7 +977,7 @@ struct AwayMenu: View {
                 }
                 Divider()
                 Button("Going to sleep (until morning, 8h)") { store.startAway("8h") }
-            } label: { Label("I'm away", systemImage: "moon.zzz") }
+            } label: { Label("I'm off", systemImage: "moon.zzz") }
             .help("Run approved cards one at a time while you're away")
         }
     }

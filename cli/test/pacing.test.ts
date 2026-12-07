@@ -10,6 +10,7 @@ import {
   FIVE_HOURS, WEEK, type Sample,
 } from '../src/pacing.js';
 import { saveSnapshot, statusText, type QuotaWindow } from '../src/quota.js';
+import { setLanguage } from '../src/t.js';
 import { NOW, nowSec, useTempHome } from './helpers.js';
 
 const MIN = 60_000;
@@ -171,6 +172,17 @@ describe('the week: will it reset unused?', () => {
     const when = `${new Date(resets * 1000).toLocaleDateString('en-US', { weekday: 'short' })} ${new Date(resets * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
     expect(f.line).toBe(`Week 26% used. At your pace ~65% resets unused on ${when}: about 5 full 5-hour windows.`);
     expect(f.short).toBe(`At your pace ~65% resets unused on ${when}: about 5 full 5-hour windows.`);
+  });
+
+  it('says it in Traditional Chinese, with a Chinese weekday, when that is the language', () => {
+    setLanguage('zh-Hant');
+    try {
+      const f = weekForecast(snap(26), samples, new Date(at))!;
+      expect(f.short).toMatch(/^照這速度，週. \d\d:\d\d 重置時約有 65% 會放到過期，差不多 5 個完整的 5 小時額度。$/);
+      expect(f.line.startsWith('本週已用 26%。 ')).toBe(true);
+    } finally {
+      setLanguage(undefined);
+    }
   });
 
   it('counts only the windows that fit before the reset, and says how far flat out gets you', () => {

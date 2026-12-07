@@ -95,7 +95,13 @@ struct AgentUsage: Decodable {
 /// Kept cards GitHub's main doesn't have yet, each with its own PR once sent.
 struct Outbox: Decodable {
     struct PR: Decodable { let number: Int; let url: String }
-    struct Kept: Decodable { let id: String; let title: String; let pr: PR? }
+    struct Kept: Decodable {
+        let id: String
+        let title: String
+        let pr: PR?
+        /// Files where its PR clashes with GitHub's main (updatepr.ts); empty when it merges cleanly.
+        let clash: [String]?
+    }
     let repo: String
     let branch: String
     let base: String
@@ -261,7 +267,7 @@ struct RunTokens: Decodable {
     static func compact(_ n: Int) -> String {
         n < 1000 ? "\(n)" : n < 1_000_000 ? String(format: n < 10_000 ? "%.1fk" : "%.0fk", Double(n) / 1000) : String(format: "%.1fM", Double(n) / 1_000_000)
     }
-    var line: String { "Used \(Self.compact(total)) tokens · $\(String(format: "%.2f", costUsd)) at API prices · \(turns) turns" }
+    var line: String { String(localized: "Used \(Self.compact(total)) tokens · $\(String(format: "%.2f", costUsd)) at API prices · \(turns) turns") }
     var breakdown: String { "\(Self.compact(output)) written · \(Self.compact(cacheRead)) read from cache · \(Self.compact(cacheWrite)) written to cache · \(Self.compact(input)) fresh input" }
 }
 
@@ -329,6 +335,8 @@ struct Card: Decodable, Identifiable, Hashable {
     let id: String
     let title: String
     let idea: String
+    /// The picture you attached when parking it (a png or jpg in the card's folder).
+    let image: String?
     let cwd: String
     /// The branch your folder is on now, which Keep merges into (cards waiting for review only).
     let folderBranch: String?
@@ -377,6 +385,8 @@ struct Card: Decodable, Identifiable, Hashable {
     /// Files that would clash with main if kept now; Chompyy brings the card up to date by itself.
     let clashFiles: [String]?
     let refresh: Refresh?
+    /// Chompyy bringing its sent PR up to date with GitHub's main (updatepr.ts).
+    let prUpdate: Refresh?
     /// You pressed Keep while it clashed: it keeps itself once it's up to date and its checks pass.
     let keepWhenRefreshed: Bool?
     /// An Advice card from `chompyy advise` (detect's findings): its lane decides what approving does.
@@ -440,11 +450,11 @@ enum Column: String, CaseIterable, Identifiable {
 
     var hint: String {
         switch self {
-        case .suggested: String(localized: "Ideas Chompyy prepared for you")
-        case .later: String(localized: "Parked ideas. Approve to run")
-        case .approved: String(localized: "Dough's ready. Bakes when you're away")
+        case .suggested: String(localized: "Fresh ideas, whipped up for you")
+        case .later: String(localized: "Parked ideas. Approve to bake")
+        case .approved: String(localized: "Dough's ready. Bakes while you're off")
         case .running: String(localized: "In the oven")
-        case .review: String(localized: "Cooling rack. Taste, then keep")
+        case .review: String(localized: "Fresh out. Taste, then keep")
         case .done: String(localized: "In the shop window")
         }
     }

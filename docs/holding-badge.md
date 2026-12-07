@@ -9,7 +9,7 @@ Line numbers are from commit `efa4452` (rechecked 2026-11-30 for task #43).
 ## What it shows
 
 - **It's a label, not a button.** `GateBadge` is a SwiftUI `Label` inside a coloured capsule (a rounded pill shape). It has no tap action. See `mac/Sources/Chompyy/Board.swift:146-160`.
-- **Two states.** It shows green "Ready to run" with a check mark when the gate is open, and orange "Holding" with a pause icon when it is closed (`Board.swift:151`, colours at `Board.swift:155-156`).
+- **Two states.** It shows green "Ready to bake" with a check mark when the gate is open, and orange "Holding" with a pause icon when it is closed (`Board.swift:151`, colours at `Board.swift:155-156`).
 - **Where it sits.** It's at the far right of the quota header, after the 5-hour cookie and the "This week" bar (`Board.swift:97`).
 - **The reasons are hidden in a tooltip.** A tooltip is the small text box macOS shows when you hold the mouse still over something. The pill's tooltip lists the gate's reasons and notes (`Board.swift:157`). If you never hover, you never see why it's holding.
 - **Where the data comes from.** The app runs `chompyy state`. That command includes `gate: budgetGate(...)` in its JSON (`cli/src/appstate.ts:92`), and the app decodes it as `Gate { ok, reasons, notes }` (`mac/Sources/Chompyy/Models.swift:148-152`).

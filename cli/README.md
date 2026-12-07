@@ -110,7 +110,7 @@ Each card in a git repo runs in its own worktree at `~/.chompyy/worktrees/<id>` 
 | `chompyy statusline on\|off` | Makes it Claude Code's status line, keeping the one you had running above it; off gives yours back |
 | `chompyy status` | % left in the 5h window, time to reset, weekly used, pace delta, forecast, today's allowance, per-model weekly windows |
 | `chompyy eat-tokens` | Read-only view of remaining 5h quota and approved/later cards; starts nothing |
-| `chompyy later "<idea>"` | New card in *later*, remembering the current directory. Drafts the blueprint in the background when `claude` is available (`--wait` to wait for it, `--no-blueprint` to skip). The card starts titled with the idea's first 60 characters; with the blueprint the same model writes a title of 10 words or fewer (one extra short call, no tools). If that call fails, the first title stays |
+| `chompyy later "<idea>"` | New card in *later*, remembering the current directory. Drafts the blueprint in the background when `claude` is available (`--wait` to wait for it, `--no-blueprint` to skip). `--image <path>` attaches a png or jpg: it is copied into the card's folder and shown on the card, not sent to a model. The card starts titled with the idea's first 60 characters; with the blueprint the same model writes a title of 10 words or fewer (one extra short call, no tools). If that call fails, the first title stays |
 | `chompyy board [--column approved]` | Cards by column: suggested, later, approved, running, review, done |
 | `chompyy show <id>` | One card with its blueprint, last run and rating |
 | `chompyy blueprint <id> [--model m]` | Draft (or redraft) the blueprint with a cheap model |
@@ -130,6 +130,7 @@ Each card in a git repo runs in its own worktree at `~/.chompyy/worktrees/<id>` 
 | `chompyy continue <id> ["what is still missing"]` | Put a ran card back in *approved* as its next cycle; the next run gets what the last one did, plus your note |
 | `chompyy refresh [<id>]` | Bring a card that clashes with your newer main up to date and check it again (no id: every clashing card). Waits for quota when there is none |
 | `chompyy send [--json]` | Open one pull request on GitHub per kept card your main has and GitHub's doesn't, from `chompyy/card-<id>` with just that card's commits (needs `gh`). Main itself is never pushed. Run it again after merging: once every card is on GitHub, your main moves to match GitHub's (only when that loses nothing; unsaved work is kept) |
+| `chompyy update-pr [<id>] [--start]` | A sent card's PR clashes with GitHub's main: merge main into the PR branch, fit the clash together (an agent in the sandbox when git can't), run the checks, and push the PR branch only. Send starts it by itself, and the scheduler looks every 30 minutes. `--start` runs it in the background (the app's Update PR button) |
 | `chompyy rate <id> <1-5> ["why"]` | Rate a result against its blueprint; moves it to *done* and logs a signal |
 | `chompyy signals [--json]` | Every signal so far (ratings, edits, cold start picks), oldest first |
 | `chompyy taste` | Show `taste.md` |
