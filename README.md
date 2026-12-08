@@ -12,11 +12,11 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
-Chompyy finds what wastes tokens in your Claude Code setup and fixes it, then uses what's left: it learns your taste, suggests the tasks you'd want done, and runs them while you're away, so tokens that would reset unused become work waiting for you when you're back. It's for Claude Code on a Pro, Max or Ultra plan, on a Mac.
+Chompyy finds what wastes tokens in your Claude Code setup and fixes it, then uses what's left: it learns your taste, suggests the tasks you'd want done, and runs them while you're away, so tokens that would reset unused become work waiting for you when you're back. It's for Claude Code on a Pro, Max or Ultra plan, on a Mac (Linux: the CLI, early).
 
 **Try it:** `npm install -g chompyy && chompyy app`, or download **[Chompyy.dmg](https://github.com/BranchWork-HQ/Chompyy/releases/latest/download/Chompyy.dmg)**. Only want the savings? **[TRY.md › Fastest](TRY.md#fastest-just-the-savings-no-terminal-no-node)** takes five minutes, no Terminal. The tester guide is **[TRY.md](TRY.md)**, and the project site is [branchwork-hq.github.io/Chompyy](https://branchwork-hq.github.io/Chompyy/).
 
-> **Status: early test version.** Built so far: `chompyy detect`, `chompyy nudge` and `chompyy worked`, away runs and the Mac app. Expect rough edges. What would have made it a 5? Say so in [Results](https://github.com/BranchWork-HQ/Chompyy/discussions/78) or in a [tester report](https://github.com/BranchWork-HQ/Chompyy/issues/new?template=tester-report.yml).
+> **Status: early test version.** Built so far: `chompyy detect`, `chompyy nudge` and `chompyy worked`, away runs, Send and Update PR, and the Mac app in English and 繁體中文. Expect rough edges. **On an older version?** Chompyy doesn't update itself yet before 0.9.0: run `npm install -g chompyy@latest && chompyy app` once. What would have made it a 5? Say so in [Results](https://github.com/BranchWork-HQ/Chompyy/discussions/78) or in a [tester report](https://github.com/BranchWork-HQ/Chompyy/issues/new?template=tester-report.yml).
 
 ## What it does!
 
@@ -25,11 +25,22 @@ Chompyy finds what wastes tokens in your Claude Code setup and fixes it, then us
 | **Runs approved tasks while you're away** | Park an idea and Chompyy drafts a **blueprint**: a picture of the goal, what changes, what it won't touch, and how it checks itself. Approve it, press **🌙 I'm away**, and cards run on the part of your window you'd otherwise lose. |
 | **Checks the work itself** | After each card, Chompyy runs your repo's tests on the card and on the main it started from, and tells you only what the card broke. A slow or flaky test doesn't count against the card. |
 | **You decide what lands** | Read what it did, see the change, then **Keep** or **Undo**. Kept cards merge into your branch on your Mac. **Send** gives each one its own pull request on GitHub, so you can merge or revert each card on its own. Changed your mind later? **Undo Keep** takes one kept card back, here or with a revert PR on GitHub. |
+| **Fixes its own PR clashes** | A sent card whose PR clashes with GitHub's main gets fixed by Chompyy: it merges main in (Claude fits the clash together, sandboxed, when git can't), runs your tests, and pushes to that PR only. It runs after Send, every 30 minutes while PRs are open, or with **Update PR** on the card. |
 | **Learns your taste** | Your ratings, keeps, undos and everyday sessions become rules in a `taste.md` you can read and edit. A rule needs evidence from more than one session, and Chompyy asks you before using it. |
 | **Finds what wastes tokens, and fixes it** | `chompyy detect` reads your sessions on your Mac (Claude Code, plus Codex and other agents) and runs Chompyy's checks next to codeburn's ~25: unused skills that load every session, returns after the cache went cold, failed tool calls, the same call three times in a row. The **Savings** window ranks each waste by cost. **Fix for me** applies what Chompyy can do itself: settings with Undo, code fixes in tonight's away run. |
 | **Says whether it worked** | A few days after a fix, `chompyy worked` counts again and calls it "worked" only at 70% of the promised saving. On our own Mac, tokens rewritten after cold returns fell from 4.9M to 2.3M over two weeks (Nov 26 → Dec 5). |
 | **Warns before a cold cache** | Live suggestions stop the first message after a long pause and price the cheaper options (`/compact`, `/clear`). The status line shows when the cache goes cold. |
 | **Shows your quota and your hours** | The menu bar cookie loses a bite for every ~1/8 of the 5-hour window used. Click it for what's left and the week against an even pace. **Usage → Week × hour** shows when you use Claude; your quiet stretch becomes the suggested bedtime for away runs. Limits for Codex, Gemini, Copilot and more appear once you allow each one. |
+
+| **Your language, your look** | English or 繁體中文 (Settings, switches in place), and cards, questions and summaries written in it. Light, dark or same as macOS (⌘⇧L). |
+
+## Stay up to date
+
+npm never updates a global install by itself. From 0.9.0, Chompyy asks npm once a day (one small request that sends nothing about you) and says when a newer version is out: a line in `chompyy status`, and **Update** in the menu bar panel. `chompyy update` does the same from Terminal. On 0.8.0 or older, update once by hand:
+
+```bash
+npm install -g chompyy@latest && chompyy app
+```
 
 ## How a day goes
 
@@ -59,6 +70,7 @@ Everything it reads, writes and asks first: [TRY.md › Before you install](TRY.
 - macOS 14 or later, on Apple Silicon or Intel
 - [Claude Code](https://code.claude.com) logged in on a Pro, Max or Ultra plan, with `claude` working in Terminal (away runs use it)
 - Node.js 20 or later for the `chompyy` command (the app brings its own)
+- Linux (early, CLI only): Node.js 20+, Claude Code, and bubblewrap for away runs and their checks (`sudo apt install bubblewrap`). Windows: use WSL
 
 ## What's in this repo
 

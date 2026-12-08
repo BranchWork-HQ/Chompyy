@@ -1,6 +1,6 @@
 # Chompyy features
 
-Everything Chompyy does or is planned to do, in one list to build from. Collected from the [spec](research/spec-token-utilization.md), the [research](research/atomic-knowledge.md), the shipped CLI ([`cli/`](cli/README.md)), issue #2, and the design conversations. Updated 2026-12-05 (after 0.7.0).
+Everything Chompyy does or is planned to do, in one list to build from. Collected from the [spec](research/spec-token-utilization.md), the [research](research/atomic-knowledge.md), the shipped CLI ([`cli/`](cli/README.md)), issue #2, and the design conversations. Updated 2026-12-07 (after 0.8.0).
 
 **Status:** ✅ built · 🔜 next · 📋 planned · 💭 idea (not decided)
 
@@ -62,6 +62,22 @@ The moment we design for: *"I noticed you undid 3 cards that added tests you did
       ▲                                                                             │
       └────────────────────────────────────────────────────────────────────────────-┘
 ```
+
+## Since 0.8.0 (2026-12-06 → 12-07)
+
+| Feature | Status | Where |
+|---|---|---|
+| **Update PR**: a sent card's PR that clashes with main is merged with main, fitted together (sandboxed agent when git can't), checked and pushed to the PR only; after Send, every 30 minutes, or the card's button | ✅ #207 | `chompyy update-pr`, `cli/src/updatepr.ts` |
+| **Settings as a pop-up** over the board and inside the menu bar panel, no separate window | ✅ #212 (card #82) | `mac/Sources/Chompyy/SettingsView.swift` |
+| **Language switches in place**, no restart; Settings stays open; follows `chompyy settings language` | ✅ #208 | `mac/Sources/Chompyy/Language.swift` |
+| **Chinese questions and summaries** for away runs, also when a card is written in Chinese while the setting says English | ✅ #205, #209 | `cli/src/language.ts`, `cardLanguage()` in `away.ts` |
+| **Settings fixes**: menu bar numbers load at once; bedtime off/on keeps your time | ✅ #211 | |
+| **Hover a day** in the menu bar panel's Today chart | ✅ #211 | `PanelTiles.swift` |
+| **Four more flavors**, picked by color: white chocolate macadamia, lemon, cookies and cream, blueberry; darker matcha | ✅ #210, #215 | `Cookie.swift`, `Ranks.swift` |
+| **Approve closes the card** in Suggested and Later | ✅ #213 (card #83) | |
+| **Update notice**: npm asked once a day; `chompyy status` line, `chompyy update`, Update in the panel | 🔜 #216 | `cli/src/update.ts`, `UpdateNotice.swift` |
+| **Light / dark / same as macOS**, ⌘⇧L | 🔜 #217 | `Appearance.swift` |
+| **Linux CLI**: systemd timer or cron for the tick; bubblewrap box for checks | ◐ #214 (draft, not yet run on Linux) | `triggers.ts`, `boxed()` in `verify.ts` |
 
 ## Build order at a glance
 
