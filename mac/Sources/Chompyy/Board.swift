@@ -37,7 +37,7 @@ struct BoardView: View {
         .dismissOnOutsideClick(isPresented: $showColdStart, width: 720, height: 700) { ColdStartView().environmentObject(store) }
         .dismissOnOutsideClick(isPresented: $showUsage, width: 1100, height: 760) { UsageWindow(popup: true).environmentObject(store) }
         .dismissOnOutsideClick(isPresented: $showRanks, width: 600, height: 820) { RanksView(popup: true).environmentObject(store) }
-        .dismissOnOutsideClick(isPresented: $store.showSettings, width: 460, height: 500) { SettingsView().environmentObject(store) }
+        .dismissOnOutsideClick(isPresented: $store.showSettings, width: 460, height: 540) { SettingsView().environmentObject(store) }
         .overlay(alignment: .bottom) { Toast() } // above the pop-ups, so what a setting changed is readable
         // The sidebar stays clickable over a pop-up, so opening one closes the others: one panel at a time.
         .onChange(of: showFeedback) { _, on in if on { only(feedback: true) } }

@@ -6,6 +6,9 @@
 // - on GitHub's main (its PR merged): a revert PR there (`gh pr revert`); your branch follows when you pull.
 // Send skips a card whose Keep is followed by its Undo (send.ts ownLine), so an undone card is never sent.
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { Card, Unkept } from './board.js';
 import { readJson, writeJson } from './home.js';
 import { gitRoot } from './workspace.js';
@@ -120,8 +123,43 @@ export interface UnkeepResult {
   url: string | null;
 }
 
+/** git 2.40 added `merge-tree --merge-base`; Debian 12 and older Ubuntu ship 2.39 or less. */
+let mergeBaseOption: boolean | undefined;
+function hasMergeBaseOption(repo: string): boolean {
+  if (mergeBaseOption === undefined) {
+    const [maj = 0, min = 0] = (git(repo, ['--version']).match(/(\d+)\.(\d+)/) ?? []).slice(1).map(Number);
+    mergeBaseOption = maj > 2 || (maj === 2 && min >= 40);
+  }
+  return mergeBaseOption;
+}
+
+/** The same three-way merge without `--merge-base`: apply base→theirs onto ours with `git apply --3way` in a scratch checkout. */
+function mergeTreeOld(repo: string, base: string, ours: string, theirs: string): { tree: string } | { files: string[] } {
+  const dir = mkdtempSync(join(tmpdir(), 'chompyy-merge-'));
+  try {
+    git(repo, ['worktree', 'add', '--detach', '--quiet', dir, ours]);
+    const patch = execFileSync(exe('git'), ['-C', repo, 'diff', '--binary', '--full-index', base, theirs], { encoding: 'utf8', maxBuffer: 64 << 20 });
+    if (patch.trim()) {
+      try {
+        execFileSync(exe('git'), ['-C', dir, 'apply', '--3way', '--index'], { input: patch, stdio: ['pipe', 'pipe', 'pipe'] });
+      } catch {
+        const files = git(dir, ['diff', '--name-only', '--diff-filter=U']).split('\n').filter(Boolean);
+        if (files.length) return { files: [...new Set(files)] };
+        throw new Error("git couldn't apply the change (git apply --3way)");
+      }
+    }
+    return { tree: git(dir, ['write-tree']).trim() };
+  } finally {
+    try {
+      git(repo, ['worktree', 'remove', '--force', dir]);
+    } catch {}
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /** `git merge-tree` of three commits: the merged tree, or the files that conflict. */
 function mergeTree(repo: string, base: string, ours: string, theirs: string): { tree: string } | { files: string[] } {
+  if (!hasMergeBaseOption(repo)) return mergeTreeOld(repo, base, ours, theirs);
   try {
     return { tree: git(repo, ['merge-tree', '--write-tree', '--name-only', `--merge-base=${base}`, ours, theirs]).split('\n')[0]! };
   } catch (e) {

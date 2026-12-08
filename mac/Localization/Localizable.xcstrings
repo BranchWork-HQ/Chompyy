@@ -899,6 +899,16 @@
         }
       }
     },
+    "Appearance": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外觀"
+          }
+        }
+      }
+    },
     "Applied": {
       "localizations": {
         "zh-Hant": {
@@ -1466,6 +1476,16 @@
         }
       }
     },
+    "Chompyy %@ is out": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chompyy %@ 出新版了"
+          }
+        }
+      }
+    },
     "Chompyy checked it: nothing broke": {
       "localizations": {
         "zh-Hant": {
@@ -1900,6 +1920,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "麵包屑"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深色"
           }
         }
       }
@@ -3066,6 +3096,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "開烤吧"
+          }
+        }
+      }
+    },
+    "Light": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "淺色"
           }
         }
       }
@@ -4606,6 +4646,16 @@
         }
       }
     },
+    "Same as macOS": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟 macOS 一樣"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "zh-Hant": {
@@ -5124,6 +5174,16 @@
         }
       }
     },
+    "Switch Light and Dark": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換淺色／深色"
+          }
+        }
+      }
+    },
     "Take this card's work back out: off your branch, or with a revert PR on GitHub once it's merged there": {
       "localizations": {
         "zh-Hant": {
@@ -5527,6 +5587,16 @@
         }
       }
     },
+    "Update": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
+          }
+        }
+      }
+    },
     "Update & keep": {
       "localizations": {
         "zh-Hant": {
@@ -5593,6 +5663,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "更新後保留…"
+          }
+        }
+      }
+    },
+    "Updating…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新中…"
           }
         }
       }
@@ -5989,6 +6069,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "你編輯了藍圖"
+          }
+        }
+      }
+    },
+    "You have %@. Update gets the new command and app, then reopens.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你現在是 %@。按「更新」會裝好新的指令和 app，然後重開。"
           }
         }
       }

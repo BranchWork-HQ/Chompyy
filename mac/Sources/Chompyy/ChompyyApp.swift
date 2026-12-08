@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static var openBoard: (() -> Void)?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Appearance.apply()
         let event = NSAppleEventManager.shared().currentAppleEvent
         let atLogin = event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
         let updated = CommandLine.arguments.contains("--updated") || CommandLine.arguments.contains("--open-window")
@@ -210,6 +211,10 @@ struct ChompyyApp: App {
                 }
                 .keyboardShortcut(",")
             }
+            CommandGroup(after: .toolbar) {
+                Button("Switch Light and Dark") { Appearance.toggle() }
+                    .keyboardShortcut("l", modifiers: [.command, .shift])
+            }
         }
 
         Window("Usage", id: "usage") {
@@ -305,7 +310,7 @@ struct MenuPanel: View {
     var body: some View {
         Group {
             if store.panelSettings {
-                SettingsView(back: { store.panelSettings = false }).frame(height: 470)
+                SettingsView(back: { store.panelSettings = false }).frame(height: 510)
             } else {
                 panel
             }
@@ -318,6 +323,7 @@ struct MenuPanel: View {
     private var panel: some View {
         VStack(alignment: .leading, spacing: 12) {
             LanguageOffer()
+            UpdateNotice()
             if store.agentTabs.count > 1 {
                 // Like CodexBar: pick whose limits the cookie and the menu bar show.
                 AgentTabs(tabs: store.agentTabs, selection: $store.provider)
