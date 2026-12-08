@@ -33,6 +33,16 @@
         }
       }
     },
+    " tokens a run": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " tokens／次"
+          }
+        }
+      }
+    },
     "#%@": {},
     "#%@ %@": {
       "localizations": {
@@ -275,6 +285,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · %2$lld 個工作階段"
+          }
+        }
+      }
+    },
+    "%@ · copy #%@ is on the board": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · copy #%2$@ is on the board"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · 副本 #%2$@ 在看板上"
+          }
+        }
+      }
+    },
+    "%@ · next %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · next %2$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · 下次 %2$@"
+          }
+        }
+      }
+    },
+    "%@ · paused: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · paused: %2$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · 已暫停：%2$@"
           }
         }
       }
@@ -533,6 +591,22 @@
         }
       }
     },
+    "%lld runs · %lld kept · %lld undone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld runs · %2$lld kept · %3$lld undone"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跑了 %1$lld 次 · 保留 %2$lld · 復原 %3$lld"
+          }
+        }
+      }
+    },
     "%lld servings (conversations)": {
       "localizations": {
         "zh-Hant": {
@@ -709,6 +783,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "剩下的額度少於這個比例時，卡片不會開始，早上你還有額度可以工作。"
+          }
+        }
+      }
+    },
+    "A copy made by routine #%@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例行任務 #%@ 做出的副本"
           }
         }
       }
@@ -1924,6 +2008,16 @@
         }
       }
     },
+    "Daily": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每天"
+          }
+        }
+      }
+    },
     "Dark": {
       "localizations": {
         "zh-Hant": {
@@ -2197,6 +2291,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "空空如也"
+          }
+        }
+      }
+    },
+    "Every 3 days": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每 3 天"
           }
         }
       }
@@ -2960,6 +3064,16 @@
         }
       }
     },
+    "Kept cards that run again daily or weekly on unused quota: next run, and how their runs went": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留過的卡片，用沒用完的額度每天或每週再跑一次：下次何時跑，以及之前跑得如何"
+          }
+        }
+      }
+    },
     "Kept · PR #%lld": {
       "localizations": {
         "zh-Hant": {
@@ -3461,6 +3575,26 @@
         }
       }
     },
+    "No runs yet": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒跑過"
+          }
+        }
+      }
+    },
+    "None yet. Open a kept card and pick Repeat… to run it again daily or weekly, on quota that would reset unused.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有。打開一張保留過的卡片，按「重複…」，就能用快重置、沒用完的額度每天或每週再跑一次。"
+          }
+        }
+      }
+    },
     "Not applied": {
       "localizations": {
         "zh-Hant": {
@@ -3936,6 +4070,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "甜點師"
+          }
+        }
+      }
+    },
+    "Pause": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停"
+          }
+        }
+      }
+    },
+    "Paused": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停"
           }
         }
       }
@@ -4437,6 +4591,36 @@
         }
       }
     },
+    "Repeat a kept card": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重複一張已保留的卡片"
+          }
+        }
+      }
+    },
+    "Repeats %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重複：%@"
+          }
+        }
+      }
+    },
+    "Repeat…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重複…"
+          }
+        }
+      }
+    },
     "Resets %@ · about %lld%% per hour to use it all": {
       "localizations": {
         "en": {
@@ -4505,6 +4689,16 @@
         }
       }
     },
+    "Resume": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續"
+          }
+        }
+      }
+    },
     "Retire": {
       "localizations": {
         "zh-Hant": {
@@ -4531,6 +4725,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "審閱"
+          }
+        }
+      }
+    },
+    "Routines": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例行任務"
           }
         }
       }
@@ -4591,6 +4795,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "在下次離席執行時跑"
+          }
+        }
+      }
+    },
+    "Run this card again on a cadence, on quota that would reset unused. Each copy waits for your Keep or Undo; two Undos in a row pause it.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用快重置、沒用完的額度，定期再跑這張卡片。每個副本都等你按保留或復原；連續復原兩次就會暫停。"
           }
         }
       }
@@ -5099,6 +5313,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "不再遵守它。會連同原因一起保留，絕不會悄悄刪掉。"
+          }
+        }
+      }
+    },
+    "Stop repeating": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不再重複"
           }
         }
       }
@@ -5769,6 +5993,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "「週 × 小時」需要較新的 Chompyy CLI。"
+          }
+        }
+      }
+    },
+    "Weekly on %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每週%@"
           }
         }
       }

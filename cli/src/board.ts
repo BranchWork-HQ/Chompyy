@@ -5,6 +5,7 @@ import { formatTokens, type RunTokens } from './tokens.js';
 import { join } from 'node:path';
 import { appendJsonl, chompyyHome, homePath, readJson, writeJson } from './home.js';
 import type { PictureInfo } from './picture.js';
+import type { Repeat } from './routines.js';
 import type { WindowView } from './quota.js';
 import type { Verified } from './verify.js';
 
@@ -185,6 +186,10 @@ export interface Card {
   drawingAt?: string;
   /** Earlier cycles, oldest first, when you sent the card back for more (`chompyy continue`). */
   cycles?: Cycle[];
+  /** A routine: this kept card runs again on a cadence (routines.ts). */
+  repeat?: Repeat;
+  /** A copy a routine made: the kept card it repeats. */
+  fromRoutine?: string;
 }
 
 export interface BoardData {

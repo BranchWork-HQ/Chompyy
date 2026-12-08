@@ -647,6 +647,7 @@ struct BoardSidebar: View {
     @Binding var showUsage: Bool
     @Binding var showRanks: Bool
     @State private var parking = false
+    @State private var showRoutines = false
     @State private var showShare = false
     @State private var sharePicked: SharePicker.Picture?
     /// Clicking outside a picture goes back one step to the list (the popover reopens on it); outside the list closes.
@@ -671,6 +672,8 @@ struct BoardSidebar: View {
                      help: "Pick a repo: Chompyy reads its docs, issues and TODOs and suggests a few tasks to approve") { store.showSuggest = true }
                     .popover(isPresented: $store.showSuggest, arrowEdge: .trailing) { SuggestPopover().environmentObject(store) }
                 item("Dig up ideas", "clock.arrow.circlepath", help: "Read your Claude Code history and suggest tasks and taste lines") { showColdStart = true }
+                item("Routines", "repeat", help: "Kept cards that run again daily or weekly on unused quota: next run, and how their runs went") { showRoutines = true }
+                    .popover(isPresented: $showRoutines, arrowEdge: .trailing) { RoutinesPopover(open: $showRoutines).environmentObject(store) }
             }
             // Grouped by the question each answers (2026-12-05): save tokens, see usage, what Chompyy knows about you, share.
             group("Save") {
