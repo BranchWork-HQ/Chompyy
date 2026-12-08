@@ -4591,6 +4591,16 @@
         }
       }
     },
+    "Repeat a kept card": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重複一張已保留的卡片"
+          }
+        }
+      }
+    },
     "Repeats %@": {
       "localizations": {
         "zh-Hant": {

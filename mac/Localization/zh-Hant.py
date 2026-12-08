@@ -553,6 +553,7 @@ ZH = {
     "Repeat…": "重複…",
     "Resume": "繼續",
     "Routines": "例行任務",
+    "Repeat a kept card": "重複一張已保留的卡片",
     "Run this card again on a cadence, on quota that would reset unused. Each copy waits for your Keep or Undo; two Undos in a row pause it.": "用快重置、沒用完的額度，定期再跑這張卡片。每個副本都等你按保留或復原；連續復原兩次就會暫停。",
     "Stop repeating": "不再重複",
     "Weekly on %@": "每週%@",

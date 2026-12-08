@@ -69,6 +69,22 @@ struct RoutinesPopover: View {
                 } label: { row(r) }
                 .buttonStyle(.plain)
             }
+            // Start one here too, without opening the card: the five newest kept cards that don't repeat yet.
+            let ids = Set(routines.map(\.id))
+            let kept = (store.state?.cards ?? [])
+                .filter { $0.outcome == "kept" && $0.fromRoutine == nil && $0.blueprint != nil && !ids.contains($0.id) }
+                .suffix(5).reversed()
+            if !kept.isEmpty {
+                Divider()
+                Text("Repeat a kept card").font(.subheadline.weight(.semibold))
+                ForEach(Array(kept)) { c in
+                    HStack(spacing: 8) {
+                        Text(c.title).font(.callout).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 8)
+                        RepeatMenu(card: c)
+                    }
+                }
+            }
         }
         .padding(16)
         .frame(width: 340, alignment: .leading)
