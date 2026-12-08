@@ -12,7 +12,7 @@ import { cacheEnv } from './away.js';
 import { diagnose, type FixKind } from './catalog.js';
 import { hostsInErrors, type RecordedNeed } from './permissions.js';
 import { homePath, readJson, writeJson } from './home.js';
-import { detectCheck, run, sandboxProfile } from './verify.js';
+import { boxAvailable as hasBox, boxed, detectCheck, NO_BOX, run } from './verify.js';
 import { setupDependencies } from './deps.js';
 import { latestMain } from './workspace.js';
 import { exe } from './exe.js';
@@ -145,13 +145,13 @@ export async function preflight(root: string, opts: PreflightOptions): Promise<P
     setupDependencies(root, dir, basename(profilePath(root), '.json'), { env: cacheEnv(opts.cacheDir) });
     const checks = detectChecks(dir, opts.cacheDir);
     const env = { ...process.env, ...cacheEnv(opts.cacheDir), CI: '1', NO_COLOR: '1', FORCE_COLOR: '0' };
-    const exec = opts.exec ?? ((argv, cwd, e, t, boxed) => run(boxed ? ['/usr/bin/sandbox-exec', '-p', sandboxProfile({ writable: [dir, opts.cacheDir], denyRead: opts.denyRead }), ...argv] : argv, cwd, e, t));
-    const boxAvailable = opts.exec !== undefined || (process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'));
+    const exec = opts.exec ?? ((argv, cwd, e, t, inBox) => run(inBox ? boxed(argv, { writable: [dir, opts.cacheDir], denyRead: opts.denyRead }) : argv, cwd, e, t));
+    const boxAvailable = opts.exec !== undefined || hasBox();
     for (const check of checks) {
       const started = Date.now();
       const cwd = join(dir, check.dir);
       if (!boxAvailable) {
-        results.push({ check, verdict: 'not-run', why: 'needs the macOS sandbox (sandbox-exec)', ms: 0 });
+        results.push({ check, verdict: 'not-run', why: NO_BOX, ms: 0 });
         continue;
       }
       let inBox;

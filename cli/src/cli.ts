@@ -68,7 +68,7 @@ import { clashingPrs, updateClashingPrs, updatePr } from './updatepr.js';
 import { planUnkeep, unkeep } from './unkeep.js';
 import { cacheText, composeLine, setStatusline, statuslineInstalled, statusLineOutput, wrappedCommand } from './statusline.js';
 import { formatLive, keepAffectsLive, liveOff, liveSet, liveUpdateLocked, loadLive, startLiveUpdate } from './live.js';
-import { agentInstalled, awayRunning, bedtimeKey, decideTrigger, installAgent, loadTriggerState, markFired, noteTick, parseClock, takeAwayLock, uninstallAgent, unmarkFired } from './triggers.js';
+import { agentInstalled, awayRunning, bedtimeKey, decideTrigger, installAgent, loadTriggerState, markFired, noteTick, parseClock, schedulerName, takeAwayLock, uninstallAgent, unmarkFired } from './triggers.js';
 import { exe } from './exe.js';
 import { t } from './t.js';
 
@@ -1137,12 +1137,12 @@ async function main(argv: string[]): Promise<void> {
         console.log(`  last hour before a reset: ${c.lastHourTrigger ? `on (with ≥${c.lastHourMinLeftPct}% left)` : 'off'} · bedtime: ${c.bedtime ?? 'not set (chompyy bedtime 23:30)'} · missed reset: ${c.missedReset ? 'on' : 'off'}`);
         return;
       }
-      if (sub === 'off') return console.log(uninstallAgent() ? 'Triggers off: removed the LaunchAgent.' : 'Triggers were already off.');
+      if (sub === 'off') return console.log(uninstallAgent() ? `Triggers off: removed the ${schedulerName()}.` : 'Triggers were already off.');
       if (sub) throw new Error('Usage: chompyy triggers [on|off]');
       const c = loadConfig();
       const st = loadTriggerState();
       if (values.json) return json({ installed: agentInstalled(), lastHour: c.lastHourTrigger, lastHourMinLeftPct: c.lastHourMinLeftPct, bedtime: c.bedtime, missedReset: c.missedReset, ...st });
-      console.log(`LaunchAgent  ${agentInstalled() ? 'on (every 5 minutes)' : 'off (turn on: chompyy triggers on)'}`);
+      console.log(`schedule     ${agentInstalled() ? `on (${schedulerName()}, every 5 minutes)` : 'off (turn on: chompyy triggers on)'}`);
       console.log(`last hour    ${c.lastHourTrigger ? `on, with ≥${c.lastHourMinLeftPct}% of the window left` : 'off'}`);
       console.log(`bedtime      ${c.bedtime ?? 'not set'}`);
       console.log(`missed reset ${c.missedReset ? 'on, approved cards run on the first tick after an unused reset' : 'off'}`);

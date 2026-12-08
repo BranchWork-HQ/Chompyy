@@ -1,6 +1,6 @@
 // Triggers (spec §5.2): start an away run on its own in the last hour before a 5-hour reset, at your bedtime,
 // or (missed-reset, off by default) on the first tick after a reset that nothing used, e.g. the Mac was asleep.
-// `chompyy tick` checks them; `chompyy triggers on` installs a macOS LaunchAgent that runs the tick every
+// `chompyy tick` checks them; `chompyy triggers on` installs a macOS LaunchAgent (a systemd timer or cron job on Linux) that runs the tick every
 // 5 minutes. Nothing fires until you turn triggers on. The budget gate still decides every card.
 import { execFileSync } from 'node:child_process';
 import { existsSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -205,15 +205,27 @@ function launchctl(args: string[]): void {
   execFileSync(exe('launchctl'), args, { stdio: 'ignore' });
 }
 
-/** Install (or reinstall) the LaunchAgent that runs `chompyy tick` every 5 minutes. */
-export function installAgent(): string {
-  if (process.platform !== 'darwin') throw new Error('Triggers run from a macOS LaunchAgent; on other systems, run `chompyy tick` from cron every 5 minutes.');
-  const path = agentPath();
+/** What runs the tick on this system, for messages: "LaunchAgent", "systemd timer" or "cron job". */
+export function schedulerName(platform = process.platform): string {
+  if (platform === 'darwin') return 'LaunchAgent';
+  return platform === 'linux' && !hasCrontabOnly() ? 'systemd timer' : 'cron job';
+}
+
+function tickEnv(): Record<string, string> {
   const env: Record<string, string> = { PATH: process.env.PATH ?? '/usr/bin:/bin' };
   if (process.env.CHOMPYY_HOME) env.CHOMPYY_HOME = process.env.CHOMPYY_HOME;
   if (process.env.HOME) env.HOME = process.env.HOME;
+  return env;
+}
+
+/** Install (or reinstall) what runs `chompyy tick` every 5 minutes: a LaunchAgent on macOS, a systemd user timer
+ * on Linux, or a cron job where systemd isn't running (WSL, containers). Returns the file it wrote. */
+export function installAgent(): string {
+  if (process.platform === 'linux') return installLinux();
+  if (process.platform !== 'darwin') throw new Error('Triggers run on macOS and Linux; on other systems, run `chompyy tick` every 5 minutes yourself.');
+  const path = agentPath();
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, launchAgentPlist({ node: process.execPath, script: process.argv[1]!, log: homePath('tick.log'), env }));
+  writeFileSync(path, launchAgentPlist({ node: process.execPath, script: process.argv[1]!, log: homePath('tick.log'), env: tickEnv() }));
   const domain = `gui/${process.getuid?.() ?? 501}`;
   try {
     launchctl(['bootout', `${domain}/${AGENT_LABEL}`]);
@@ -223,6 +235,7 @@ export function installAgent(): string {
 }
 
 export function uninstallAgent(): boolean {
+  if (process.platform === 'linux') return uninstallLinux();
   const path = agentPath();
   if (!existsSync(path)) return false;
   try {
@@ -233,5 +246,112 @@ export function uninstallAgent(): boolean {
 }
 
 export function agentInstalled(): boolean {
+  if (process.platform === 'linux') return existsSync(timerPath()) || cronLines().some((l) => l.includes(CRON_MARK));
   return existsSync(agentPath());
+}
+
+// ---------- Linux: systemd user timer, or cron ----------
+
+const unitDir = () => join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'systemd', 'user');
+const servicePath = () => join(unitDir(), `${AGENT_LABEL}.service`);
+const timerPath = () => join(unitDir(), `${AGENT_LABEL}.timer`);
+const CRON_MARK = `# ${AGENT_LABEL}`;
+/** systemd and shells read these quoted: wrap in double quotes and escape what is special inside them. */
+const dq = (s: string) => `"${s.replace(/(["\\$`])/g, '\\$1')}"`;
+
+/** The two systemd user units: a oneshot service that runs the tick and a timer that starts it every 5 minutes. */
+export function systemdUnits(opts: { node: string; script: string; log: string; env: Record<string, string>; intervalSec?: number }): { service: string; timer: string } {
+  const env = Object.entries(opts.env).map(([k, v]) => `Environment=${dq(`${k}=${v}`)}`).join('\n');
+  return {
+    service: `[Unit]
+Description=Chompyy tick: start approved cards when your quota would otherwise go unused
+
+[Service]
+Type=oneshot
+ExecStart=${dq(opts.node)} ${dq(opts.script)} tick
+${env}
+StandardOutput=append:${opts.log}
+StandardError=append:${opts.log}
+`,
+    timer: `[Unit]
+Description=Run the Chompyy tick every ${Math.round((opts.intervalSec ?? 300) / 60)} minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=${opts.intervalSec ?? 300}s
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
+`,
+  };
+}
+
+/** The crontab line, for systems without a running systemd. */
+export function cronLine(opts: { node: string; script: string; log: string; env: Record<string, string> }): string {
+  const env = Object.entries(opts.env).map(([k, v]) => `${k}=${dq(v)}`).join(' ');
+  return `*/5 * * * * ${env} ${dq(opts.node)} ${dq(opts.script)} tick >> ${dq(opts.log)} 2>&1 ${CRON_MARK}`;
+}
+
+function systemdRunning(): boolean {
+  try {
+    execFileSync(exe('systemctl'), ['--user', 'show-environment'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function hasCrontabOnly(): boolean {
+  return !systemdRunning();
+}
+
+function cronLines(): string[] {
+  try {
+    return execFileSync(exe('crontab'), ['-l'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean);
+  } catch {
+    return []; // no crontab yet, or no cron
+  }
+}
+
+function writeCron(lines: string[]): void {
+  execFileSync(exe('crontab'), ['-'], { input: lines.length ? `${lines.join('\n')}\n` : '', stdio: ['pipe', 'ignore', 'pipe'] });
+}
+
+function installLinux(): string {
+  const opts = { node: process.execPath, script: process.argv[1]!, log: homePath('tick.log'), env: tickEnv() };
+  if (systemdRunning()) {
+    const units = systemdUnits(opts);
+    mkdirSync(unitDir(), { recursive: true });
+    writeFileSync(servicePath(), units.service);
+    writeFileSync(timerPath(), units.timer);
+    const ctl = (args: string[]) => execFileSync(exe('systemctl'), ['--user', ...args], { stdio: 'ignore' });
+    ctl(['daemon-reload']);
+    ctl(['enable', '--now', `${AGENT_LABEL}.timer`]);
+    return timerPath();
+  }
+  try {
+    writeCron([...cronLines().filter((l) => !l.includes(CRON_MARK)), cronLine(opts)]);
+  } catch {
+    throw new Error('Neither systemd nor cron is running here. Run `chompyy tick` every 5 minutes yourself (for example from a scheduler you use).');
+  }
+  return 'crontab';
+}
+
+function uninstallLinux(): boolean {
+  let removed = false;
+  if (existsSync(timerPath())) {
+    try {
+      execFileSync(exe('systemctl'), ['--user', 'disable', '--now', `${AGENT_LABEL}.timer`], { stdio: 'ignore' });
+    } catch {}
+    rmSync(timerPath(), { force: true });
+    rmSync(servicePath(), { force: true });
+    removed = true;
+  }
+  const lines = cronLines();
+  if (lines.some((l) => l.includes(CRON_MARK))) {
+    writeCron(lines.filter((l) => !l.includes(CRON_MARK)));
+    removed = true;
+  }
+  return removed;
 }

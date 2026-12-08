@@ -4,7 +4,8 @@
 //   a snapshot for this lockfile exists           → clone the snapshot
 //   neither                                       → install once into a snapshot (with network, outside the box),
 //                                                   then clone it; every later card with this lockfile reuses it
-// Clones are APFS copy-on-write (`cp -c`): near-zero disk, and nothing a card does reaches the source.
+// Clones are copy-on-write (`cp -c` on APFS, `cp --reflink=auto` on Linux): near-zero disk where the filesystem
+// supports it, and nothing a card does reaches the source.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -60,7 +61,9 @@ function hasModules(dir: string): boolean {
 function cloneModules(from: string, to: string): boolean {
   const dst = join(to, 'node_modules');
   if (existsSync(dst)) rmSync(dst, { recursive: true, force: true });
-  return spawnSync(exe('cp'), ['-cR', join(from, 'node_modules'), dst], { stdio: 'ignore', timeout: 180_000 }).status === 0;
+  // macOS: APFS clone (-c). Linux: GNU cp's copy-on-write where the filesystem has it (btrfs, xfs), else a plain copy.
+  const args = process.platform === 'darwin' ? ['-cR'] : ['-a', '--reflink=auto'];
+  return spawnSync(exe('cp'), [...args, join(from, 'node_modules'), dst], { stdio: 'ignore', timeout: 180_000 }).status === 0;
 }
 
 export interface DepsStep {

@@ -329,7 +329,7 @@ describe('sandbox', () => {
       expect(settings.sandbox.filesystem.allowWrite).toContain(t);
       expect(profile).toContain(`(subpath "${t}")`);
     }
-    expect(boxTempDirs()).toContain('/private/tmp');
+    expect(boxTempDirs()).toContain(process.platform === 'darwin' ? '/private/tmp' : '/tmp');
   });
   it('can be turned off', async () => {
     const { deps, requests } = setup(home, { cards: 1 });

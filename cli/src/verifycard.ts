@@ -20,7 +20,7 @@ import { cacheEnv } from './away.js';
 import { setupDependencies } from './deps.js';
 import { homePath, readJson, writeJson } from './home.js';
 import { detectChecks, type RepoCheck } from './preflight.js';
-import { run as runCmd, sandboxProfile, type Verified } from './verify.js';
+import { boxAvailable, boxed, NO_BOX, run as runCmd, type Verified } from './verify.js';
 import { exe } from './exe.js';
 
 export interface CheckOutcome {
@@ -234,10 +234,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export async function verifyCard(opts: VerifyCardOptions): Promise<Verified & { outcomes?: CheckOutcome[] }> {
   const at = (opts.now ?? (() => new Date()))().toISOString();
   const exec: Exec =
-    opts.exec ?? ((argv, cwd, env, t, writable) => runCmd(['/usr/bin/sandbox-exec', '-p', sandboxProfile({ writable, denyRead: opts.denyRead }), ...argv], cwd, env, t));
-  if (!opts.exec && (process.platform !== 'darwin' || !existsSync('/usr/bin/sandbox-exec'))) {
-    return { result: 'not run', why: 'needs the macOS sandbox (sandbox-exec) to run checks safely', at };
-  }
+    opts.exec ?? ((argv, cwd, env, t, writable) => runCmd(boxed(argv, { writable, denyRead: opts.denyRead }), cwd, env, t));
+  if (!opts.exec && !boxAvailable()) return { result: 'not run', why: NO_BOX, at };
   const checks = detectChecks(opts.dir, opts.cacheDir);
   if (!checks.length) return { result: 'not run', why: 'no checks found in the repo (tests, typecheck or build)', at };
   try {
