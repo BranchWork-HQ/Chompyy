@@ -49,5 +49,11 @@ export const ZH_HANT: Record<string, string> = {
   '{0}. Less than one 5-hour window left before then.': '{0}。在那之前連一個 5 小時額度都不到了。',
   // Update PR (updatepr.ts): the app's button.
   'Updating PR #{0}: Chompyy fits it together with main, runs the checks, then pushes.': '正在更新 PR #{0}：Chompyy 把它跟 main 揉在一起，跑過檢查再推上去。',
-  'Updating the PRs that clash with main: Chompyy fits them together, runs the checks, then pushes.': '正在更新跟 main 打架的 PR：Chompyy 把它們揉在一起，跑過檢查再推上去。',
+  'Updating the PRs that clash with main: Chompyy fits them together, runs the checks, then pushes.': '正在更新跟 main 打架的 PR：Chompyy 把它們揉在一起，跑過檢查再推上去。',  // New version (update.ts).
+  "Updating Chompyy in the background. The app reopens when it's done.": '正在背景更新 Chompyy，好了 app 會自己重開。',
+  'Chompyy {0} is the latest.': 'Chompyy {0} 已經是最新版。',
+  "Couldn't reach npm to check. Try again later.": '連不到 npm 檢查新版，晚點再試。',
+  "npm couldn't install it. Run this in Terminal: npm install -g chompyy@latest": 'npm 裝不起來。請在終端機跑：npm install -g chompyy@latest',
+  'Run: npm install -g chompyy@latest': '請跑：npm install -g chompyy@latest',
+  'Updated to Chompyy {0}.': '已更新到 Chompyy {0}。',
 };

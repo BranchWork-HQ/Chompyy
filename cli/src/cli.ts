@@ -4,7 +4,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { backfillTokens, median } from './tokenstore.js';
 import { compact, formatTokens, totalTokens } from './tokens.js';
 import { closeSync, existsSync, openSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { away, cacheEnv, runCard, type AwayDeps } from './away.js';
 import { formatPreflight, loadProfile, preflight, saveProfile } from './preflight.js';
@@ -42,6 +42,7 @@ import { allWindowEnds, archiveWindowEnds, premise, premiseText } from './premis
 import { keychainAllowed, loadLiveState, refreshLiveQuota } from './livequota.js';
 import { recentProjects } from './projects.js';
 import { cliVersion, installApp, installedVersion, isNewer } from './macapp.js';
+import { checkForUpdate, installedWithNpm, updateLine } from './update.js';
 import { buildDigest, historyRetention, scanHistory } from './history.js';
 import { acceptColdStart, forgetColdStart, formatColdStart, loadColdStart, runColdStart } from './coldstart.js';
 import { keepHistory } from './claudesettings.js';
@@ -523,6 +524,7 @@ async function main(argv: string[]): Promise<void> {
       image: { type: 'string' },
       clashing: { type: 'boolean' },
       start: { type: 'boolean' },
+      check: { type: 'boolean' },
       wait: { type: 'boolean' },
       'dry-run': { type: 'boolean' },
       force: { type: 'boolean' },
@@ -598,6 +600,37 @@ async function main(argv: string[]): Promise<void> {
       draftPending(now);
       if (values.json) return json(appState(loadBoard(), loadSnapshot(), loadConfig(), now).quota);
       console.log(statusText(loadSnapshot(), now));
+      const newer = updateLine(await checkForUpdate({ now, enabled: loadConfig().updateCheck, timeoutMs: 1500 }));
+      if (newer) console.log(`\n${newer}`);
+      return;
+    }
+    case 'update': {
+      // Is a newer Chompyy out (npm, at most once a day), and install it: npm for the command, then the matching app.
+      if (values.json) return json(await checkForUpdate({ now, enabled: loadConfig().updateCheck }));
+      if (values.start) {
+        startBackground(['update'], 'update.log');
+        return console.log(t`Updating Chompyy in the background. The app reopens when it's done.`);
+      }
+      const info = await checkForUpdate({ now, force: true });
+      if (values.check || !info.newer) return console.log(info.newer ? updateLine(info) : info.latest ? t`Chompyy ${info.current} is the latest.` : t`Couldn't reach npm to check. Try again later.`);
+      console.log(`${new Date().toISOString().slice(0, 16)} updating ${info.current} -> ${info.latest}`);
+      if (installedWithNpm()) {
+        const npm = existsSync(join(dirname(process.execPath), 'npm')) ? join(dirname(process.execPath), 'npm') : 'npm';
+        try {
+          execFileSync(npm, ['install', '-g', `chompyy@${info.latest}`], { stdio: 'inherit' });
+        } catch {
+          throw new Error(t`npm couldn't install it. Run this in Terminal: npm install -g chompyy@latest`);
+        }
+        // The new command fetches its matching app (and reopens it) when the app is installed.
+        if (process.platform === 'darwin' && installedVersion(join(homedir(), 'Applications'))) {
+          execFileSync(process.execPath, [process.argv[1]!, 'app'], { stdio: 'inherit' });
+        }
+      } else if (process.platform === 'darwin') {
+        await installApp({ version: info.latest! }); // the app's own copy of the CLI comes with it
+      } else {
+        return console.log(t`Run: npm install -g chompyy@latest`);
+      }
+      console.log(t`Updated to Chompyy ${info.latest}.`);
       return;
     }
     case 'quota': {

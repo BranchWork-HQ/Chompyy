@@ -83,6 +83,8 @@ export interface Config {
   planPriceUsd: number | null;
   /** Model for the nightly read. Opus found the most specific rules for the same tokens (research/nightly-read/). */
   dreamModel: string;
+  /** Ask npm once a day whether a newer Chompyy is out, for `chompyy status` and the app (update.ts). */
+  updateCheck: boolean;
   /** Trigger: run approved cards in the last hour before a 5-hour reset (needs `chompyy triggers on`). */
   lastHourTrigger: boolean;
   /** Last-hour trigger fires only with at least this % of the window left. */
@@ -175,6 +177,7 @@ export const DEFAULT_CONFIG: Config = {
   dream: true,
   dreamModel: 'opus',
   planPriceUsd: null,
+  updateCheck: true,
   lastHourTrigger: true,
   lastHourMinLeftPct: 25,
   bedtime: null,

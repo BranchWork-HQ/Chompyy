@@ -177,6 +177,7 @@ Each card in a git repo runs in its own worktree at `~/.chompyy/worktrees/<id>` 
 | `chompyy keep-history <days>` | How long Claude Code keeps transcripts (default 30 days) |
 | `chompyy projects [--json]` | Recent project folders, for picking where a card runs |
 | `chompyy app` | macOS: download and open the menu bar app |
+| `chompyy update [--check] [--json]` | Install the newest Chompyy: npm for the command, then the matching app. `--check` only says whether one is out. `status` and the app say so too (npm is asked once a day; `"updateCheck": false` turns it off) |
 | `chompyy version` / `chompyy help` | The CLI's version / the command list |
 
 ## Taste
