@@ -78,6 +78,10 @@ struct ChompyyApp: App {
             renderUsagePopup(to: path)
             exit(0)
         }
+        if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_ROUTINES"] {
+            renderRoutines(to: path)
+            exit(0)
+        }
         if let path = ProcessInfo.processInfo.environment["CHOMPYY_RENDER_ADVICE"] {
             renderAdviceSheet(to: path)
             exit(0)
