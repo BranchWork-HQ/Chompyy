@@ -96,6 +96,10 @@ struct CardDetail: View {
                 Label("Suggested because: \(why)", systemImage: "clock.arrow.circlepath")
                     .font(.callout).foregroundStyle(Brand.doughEdge)
             }
+            if let from = card.fromRoutine {
+                Label("A copy made by routine #\(from)", systemImage: "repeat")
+                    .font(.callout).foregroundStyle(Brand.doughEdge)
+            }
             if let plan = card.permissionPlan, !plan.isEmpty, column == .later || column == .suggested {
                 permissionPlan(plan)
             }
@@ -199,6 +203,7 @@ struct CardDetail: View {
                 Text("Working on it…").font(.callout).foregroundStyle(.secondary)
             case .done where card.outcome == "kept" && card.run?.branch != nil:
                 undoKeepButton
+                if card.fromRoutine == nil && card.blueprint != nil { RepeatMenu(card: card) }
             case .review, .done:
                 EmptyView()
             }

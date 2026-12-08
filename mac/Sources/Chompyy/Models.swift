@@ -25,6 +25,24 @@ struct AppState: Decodable {
     let demon: Demon?
     /// Other agents beside Claude, found on this Mac (the panel's provider switch). Older CLIs: none.
     let providers: Providers?
+    /// Kept cards that run again on a cadence (`chompyy routines`). Older CLIs: none.
+    let routines: [Routine]?
+}
+
+/// One routine (cli/src/routines.ts RoutineView): its words come translated from the CLI.
+struct Routine: Decodable, Identifiable, Hashable {
+    let id: String
+    let title: String
+    let cadence: String
+    let nextDue: String?
+    let paused: String?
+    let runs: Int
+    let kept: Int
+    let undone: Int
+    let open: OpenCopy?
+    let avgTokens: Int?
+    struct OpenCopy: Decodable, Hashable { let id: String; let column: String }
+    var nextDate: Date? { nextDue.flatMap { ISO8601DateFormatter.withFractions.date(from: $0) ?? ISO8601DateFormatter().date(from: $0) } }
 }
 
 /// `state.providers` (cli/src/appstate.ts providersState).
@@ -391,6 +409,8 @@ struct Card: Decodable, Identifiable, Hashable {
     let keepWhenRefreshed: Bool?
     /// An Advice card from `chompyy advise` (detect's findings): its lane decides what approving does.
     let advice: CardAdvice?
+    /// A copy a routine made: the kept card it repeats.
+    let fromRoutine: String?
     /// Advice that Chompyy applies or you do yourself, not an away run (work-lane advice is a normal card).
     var isAdvice: Bool { advice.map { $0.lane != "work" } ?? false }
 

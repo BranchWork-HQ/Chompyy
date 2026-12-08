@@ -71,6 +71,7 @@ import { cacheText, composeLine, setStatusline, statuslineInstalled, statusLineO
 import { formatLive, keepAffectsLive, liveOff, liveSet, liveUpdateLocked, loadLive, startLiveUpdate } from './live.js';
 import { agentInstalled, awayRunning, bedtimeKey, decideTrigger, installAgent, loadTriggerState, markFired, noteTick, parseClock, schedulerName, takeAwayLock, uninstallAgent, unmarkFired } from './triggers.js';
 import { exe } from './exe.js';
+import { parseCadence, pauseRepeat, queueRoutines, routinesText, routinesView, setRepeat, stopRepeat } from './routines.js';
 import { t } from './t.js';
 
 const HELP = `chompyy: use the 5-hour window capacity that would reset unused
@@ -128,6 +129,9 @@ Back
                                 (--plan says which, changing nothing; --json for the app)
   chompyy answer <id>           answer the run's questions (stdin); the card goes back to approved
   chompyy redo <id>             throw this attempt away and run it again from your latest code
+  chompyy repeat <id> daily|weekly|3d [--day sun]   a kept card runs again on that cadence, on unused quota
+                                (pause | resume | stop; two Undos in a row pause it)
+  chompyy routines [--json]     your repeating cards: next run, kept and undone so far, tokens per run
   chompyy continue <id> ["note"]   a done card did only part of the job: run another cycle that builds on it
                                 (the next run is told what was done and, from the note, what is still missing)
   chompyy rate <id> <1-5> ["why"] [--to-five "change" ...]   rate a result; --to-five = what would have made it a 5
@@ -550,6 +554,7 @@ async function main(argv: string[]): Promise<void> {
       trigger: { type: 'string' },
       since: { type: 'string' },
       days: { type: 'string' },
+      day: { type: 'string' },
       app: { type: 'boolean' },
       period: { type: 'string' },
     },
@@ -1129,6 +1134,10 @@ async function main(argv: string[]): Promise<void> {
           updateBoard((b) => checkWorked(b, now));
         } catch {}
       }
+      // Routines that are due get a fresh copy in Approved; the gate below runs it on capacity that would reset unused.
+      try {
+        for (const c of updateBoard((b) => queueRoutines(b, now))) console.log(`${now.toISOString().slice(0, 16)} routine #${c.fromRoutine}: copy #${c.id} approved`);
+      } catch {}
       const board = loadBoard();
       // Refreshes that waited for quota (refresh.ts) go as soon as there is some again.
       if (board.cards.some((c) => c.column === 'review' && c.refresh?.state === 'waiting') && !refreshGate(loadSnapshot(), now)) {
@@ -1593,6 +1602,22 @@ async function main(argv: string[]): Promise<void> {
         return card;
       });
       return;
+    }
+    case 'repeat': {
+      const usage = 'chompyy repeat <id> daily|weekly|3d [--day sun] | pause | resume | stop';
+      const id = need(args[0], usage);
+      const word = need(args[1], usage);
+      const card = updateBoard((b) =>
+        word === 'pause' || word === 'resume' ? pauseRepeat(b, id, word === 'pause', now) : word === 'stop' ? stopRepeat(b, id, now) : setRepeat(b, id, parseCadence(word, values.day, now), now),
+      );
+      if (values.json) return json(card.repeat ?? null);
+      if (word === 'stop') return console.log(t`#${id} stopped repeating. Its copies stay on the board.`);
+      if (word === 'pause') return console.log(t`#${id} paused. Resume: chompyy repeat ${id} resume`);
+      return console.log(routinesText(routinesView(loadBoard()).filter((v) => v.id === id)));
+    }
+    case 'routines': {
+      const views = routinesView(loadBoard());
+      return values.json ? json(views) : console.log(routinesText(views));
     }
     case 'redo': {
       const id = need(args[0], 'chompyy redo <id>');

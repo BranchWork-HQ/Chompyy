@@ -1,5 +1,6 @@
 // What the Mac app reads (`chompyy state --json`) and the card actions it needs beyond the CLI's.
 // The app holds no logic of its own: it shows this JSON and calls chompyy commands.
+import { routinesView } from './routines.js';
 import { daytimeState } from './daytime.js';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -116,6 +117,7 @@ export function appState(board: BoardData, snap: Snapshot | null, config: Config
     cards: board.cards.map((c) => cardView(c, runs)),
     /** Kept cards only on this Mac, per landing branch: the Done column's Send button. */
     outbox: outboxes(board.cards),
+    routines: routinesView(board),
     coldStart: coldStartState(),
     tasteQuestion: tasteQuestion(),
     taste: tasteState(),
