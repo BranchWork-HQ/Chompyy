@@ -68,6 +68,7 @@ struct SettingsForm: View {
     var change: (String, String) -> Void
     var show: (String) -> Void = { _ in }
     @AppStorage("menuBarShows") private var menuBarShows = "left"
+    @AppStorage(Appearance.key) private var appearance = Appearance.system.rawValue
     /// The bedtime before you turned it off, for turning it back on.
     @AppStorage("lastBedtime") private var lastBedtime = "23:30"
     @State private var loginItem = LoginItem.isOn
@@ -86,6 +87,14 @@ struct SettingsForm: View {
                     if let message = LoginItem.set(on) { show(message) }
                     loginItem = LoginItem.isOn
                 }))
+                Picker(selection: Binding(get: { appearance }, set: { appearance = $0; Appearance.apply(Appearance(rawValue: $0) ?? .system) })) {
+                    ForEach(Appearance.allCases) { Text($0.label).tag($0.rawValue) }
+                } label: {
+                    HStack(spacing: 6) {
+                        Text("Appearance")
+                        Text(verbatim: "⌘⇧L").font(.caption.monospaced()).foregroundStyle(.tertiary)
+                    }
+                }
                 Picker("Menu bar shows", selection: $menuBarShows) {
                     Text("% of the window left").tag("left")
                     Text("Today's tokens").tag("tokens")
