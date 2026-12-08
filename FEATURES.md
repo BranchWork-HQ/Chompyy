@@ -78,7 +78,7 @@ The moment we design for: *"I noticed you undid 3 cards that added tests you did
 | **Update notice**: npm asked once a day; `chompyy status` line, `chompyy update`, Update in the panel | ✅ #216 | `cli/src/update.ts`, `UpdateNotice.swift` |
 | **Light / dark / same as macOS**, ⌘⇧L | ✅ #217 | `Appearance.swift` |
 | **Linux CLI**: systemd timer or cron for the tick; bubblewrap box for checks | ✅ #214 (tests pass on Debian 12; systemd timer and a real night not yet run on Linux) | `triggers.ts`, `boxed()` in `verify.ts` |
-| **Routines**: a kept card repeats daily, weekly or every few days; each copy runs on unused quota and waits for Keep or Undo; two Undos in a row pause it; Routines list in the sidebar | 🔜 (this PR) | `chompyy repeat`, `chompyy routines`, `cli/src/routines.ts`, `Routines.swift` |
+| **Routines**: a kept card repeats daily, weekly or every few days; each copy runs on unused quota and waits for Keep or Undo; two Undos in a row pause it; Routines list in the sidebar | ✅ #221 (a real night picking up a copy not yet run) | `chompyy repeat`, `chompyy routines`, `cli/src/routines.ts`, `Routines.swift` |
 
 ## Build order at a glance
 
