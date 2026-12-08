@@ -1476,6 +1476,16 @@
         }
       }
     },
+    "Chompyy %@ is out": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chompyy %@ 出新版了"
+          }
+        }
+      }
+    },
     "Chompyy checked it: nothing broke": {
       "localizations": {
         "zh-Hant": {
@@ -5577,6 +5587,16 @@
         }
       }
     },
+    "Update": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
+          }
+        }
+      }
+    },
     "Update & keep": {
       "localizations": {
         "zh-Hant": {
@@ -5643,6 +5663,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "更新後保留…"
+          }
+        }
+      }
+    },
+    "Updating…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新中…"
           }
         }
       }
@@ -6039,6 +6069,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "你編輯了藍圖"
+          }
+        }
+      }
+    },
+    "You have %@. Update gets the new command and app, then reopens.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你現在是 %@。按「更新」會裝好新的指令和 app，然後重開。"
           }
         }
       }

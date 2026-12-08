@@ -323,6 +323,7 @@ struct MenuPanel: View {
     private var panel: some View {
         VStack(alignment: .leading, spacing: 12) {
             LanguageOffer()
+            UpdateNotice()
             if store.agentTabs.count > 1 {
                 // Like CodexBar: pick whose limits the cookie and the menu bar show.
                 AgentTabs(tabs: store.agentTabs, selection: $store.provider)
