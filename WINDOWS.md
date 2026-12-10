@@ -1,17 +1,46 @@
 # Chompyy on Windows: setup, develop, test
 
-Status: planning (Dec 10, 2026). A Windows user asked for Chompyy and is happy to test on her laptop.
+Status: plan agreed, phase 0 next (Dec 10, 2026). A Windows user asked for Chompyy and is happy to test on her laptop.
 
-## Plan so far
+## Plan
 
-| Phase | What she gets |
-|---|---|
-| 1 | Tray cookie + board panel: quota (Claude, Codex, others), detect + **Fix for me**, wizard tips, Savings, settings |
-| 2 | Cards with **Run in Claude Code** (opens Windows Terminal with the blueprint, she watches). No unattended away runs. |
+```
+ Tauri app (one codebase: Windows now, Mac later)      chompyy CLI (bundled inside the .exe)
+ ┌──────────────────────────────┐                     ┌────────────────────────────────┐
+ │ tray cookie ── click ──▶ board │ ◀── JSON ───────── │ quota  · detect · wizard tips  │
+ │  1 quota (Claude, Codex, …)    │                     │ savings · settings · (cards)   │
+ │  2 wizard tips                 │ ── Do it / Undo ──▶ │                                │
+ │  3 detect + Fix for me         │                     └──────────────┬─────────────────┘
+ │  4 savings   5 settings        │                                    │ reads
+ └──────────────────────────────┘                     ~/.claude  ~/.codex  Claude Desktop (Code tab)
+```
 
-- Away runs need Claude Code's sandbox, which works on Windows only inside WSL2 ([docs](https://code.claude.com/docs/en/sandboxing)). So: none on native Windows.
-- Wizard tip layout: the command first (with a **Do it** button when Chompyy can apply it), then a **Why** drawer (the proof) and a **Where** drawer (her own sessions, tokens, times). No tip without her data behind it.
-- Known bug: `chompyy detect` run from the Codex desktop chat shows only Claude usage. Reproduce on the test laptop first.
+**Decided (Dec 10, 2026)**
+
+- **App:** Tauri, one codebase. Windows first; the Swift Mac app stays until the Tauri one does everything it does.
+- **Install:** `Chompyy-setup.exe` from the GitHub release, CLI bundled (no Node needed). Unsigned for the tester (SmartScreen: More info → Run anyway); signed before a public Windows launch.
+- **Look:** same Chompyy look. 2–3 mockups to pick from before building screens.
+- **Language:** follows Windows (English or 繁體中文), changeable in Settings.
+- **No away runs on native Windows:** Claude Code's sandbox works there only inside WSL2 ([docs](https://code.claude.com/docs/en/sandboxing)).
+
+**Wizard tips** (built in the CLI, so Mac gets them too)
+
+- Shown only when backed by her own logs. Never a random "did you know".
+- Layout: the command first, with **Do it** (Chompyy applies it, Undo) when it can, else **Copy**. Then a **Why** drawer (the proof) and a **Where** drawer (her sessions, tokens, times).
+- Covers Claude Code, Codex and Claude Desktop's Code tab. Chat mode: quota tips only (no local logs).
+- Pushy but capped: on the board, plus at most 1 Windows pop-up a day at the moment it helps. **Not for me** mutes a tip for good.
+- A few days after she uses one, Chompyy counts again and shows whether it helped.
+- First ~5 tips: researched (detect rulebook, codeburn and other OSS rules, Claude Code and Codex docs), ranked, approved before coding.
+
+**Phases**
+
+| Phase | Work | Done when |
+|---|---|---|
+| 0 | SSH to the test laptop; fix `chmod` build break; reproduce the Codex-desktop `detect` bug; `windows-latest` CI job | CLI tests pass on Windows; Codex limits show |
+| 1 | Tauri tray + board (5 tiles), wizard tips, `.exe` release | She uses it a week: real limits, one tip used, recount shown, "what would make it a 5?" |
+| 2 | Cards with **Run in Claude Code** (Windows Terminal + blueprint, she watches), Keep/Undo | After phase 1 is done |
+
+Known bug: `chompyy detect` run from the Codex desktop chat shows only Claude usage.
 
 ## 1. One-time setup on the Windows laptop
 
