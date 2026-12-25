@@ -33,7 +33,8 @@ struct SettingsView: View {
             }
             .padding(.horizontal, 16).padding(.top, 12)
             if let settings {
-                SettingsForm(settings: settings, change: change, show: { store.show($0) })
+                SettingsForm(settings: settings, change: change, show: { store.show($0) },
+                             exportLog: { Task { await store.exportLog() } }, exporting: store.busy.contains("logs"))
                     .scrollContentBackground(.hidden) // the pop-up's or panel's own background shows through
             } else {
                 Text(problem ?? "Reading settings…").foregroundStyle(.secondary).padding(40)
@@ -67,6 +68,8 @@ struct SettingsForm: View {
     let settings: ChompyySettings
     var change: (String, String) -> Void
     var show: (String) -> Void = { _ in }
+    var exportLog: () -> Void = {}
+    var exporting = false
     @AppStorage("menuBarShows") private var menuBarShows = "left"
     @AppStorage(Appearance.key) private var appearance = Appearance.system.rawValue
     /// The bedtime before you turned it off, for turning it back on.
@@ -121,6 +124,14 @@ struct SettingsForm: View {
                 Text("Overnight runs")
             } footer: {
                 Text("A card won't start when less than this is left, so you can still work in the morning.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Section {
+                Button("Export log", action: exportLog).disabled(exporting)
+            } header: {
+                Text("Something broke?")
+            } footer: {
+                Text("Makes a text file for your bug report. Ideas and card titles are left out; folder names stay, so read it before you share it.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }

@@ -26,6 +26,7 @@ export const ZH_HANT: Record<string, string> = {
   "✅ #{0} approved. Runs when you're away.": '✅ #{0} 准了。你一走就開烤。',
   'Shares {0} with 1 waiting card. If they clash at Keep, Chompyy fits them together.': '和 1 張排隊的卡片都動到 {0}。保留時如果撞到，我會幫你兜在一起。',
   'Shares {0} with {1} waiting cards. If they clash at Keep, Chompyy fits them together.': '和 {1} 張排隊的卡片都動到 {0}。保留時如果撞到，我會幫你兜在一起。',
+  'Read it, then attach it to your bug report: {0}': '先看一下內容，再附到問題回報裡：{0}',
   'Language: English.': 'Language: English.',
   'Language: {0}.': '語言：{0}。',
   'Bedtime off: nothing runs at night.': '睡前任務關閉：晚上什麼都不跑。',

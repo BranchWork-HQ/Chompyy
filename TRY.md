@@ -98,7 +98,7 @@ The board starts with **Let Chompyy get to know you**. Press **Get started**: it
 The one question: **what would have made it a 5?**
 
 - [Open a tester report](https://github.com/BranchWork-HQ/Chompyy/issues/new?template=tester-report.yml) (2 minutes), or just message me.
-- Something broke? Paste the last lines of `~/.chompyy/app-away.log` and the card number.
+- Something broke? Settings › Export log (or `chompyy logs`), read the file, then attach it with the card number.
 
 ## Update or uninstall
 

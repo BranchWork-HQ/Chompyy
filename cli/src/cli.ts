@@ -72,6 +72,7 @@ import { formatLive, keepAffectsLive, liveOff, liveSet, liveUpdateLocked, loadLi
 import { agentInstalled, awayRunning, bedtimeKey, decideTrigger, installAgent, loadTriggerState, markFired, noteTick, parseClock, schedulerName, takeAwayLock, uninstallAgent, unmarkFired } from './triggers.js';
 import { exe } from './exe.js';
 import { parseCadence, pauseRepeat, queueRoutines, routinesText, routinesView, setRepeat, stopRepeat } from './routines.js';
+import { exportLog, logError } from './logs.js';
 import { t } from './t.js';
 
 const HELP = `chompyy: use the 5-hour window capacity that would reset unused
@@ -189,6 +190,7 @@ App
   chompyy live [set <repo>|update|off]   for Chompyy's own developers: the app runs from ~/.chompyy/live, which follows
                                 main and rebuilds (CLI, and the app if its code changed) after every Keep on main
   chompyy version               this CLI's version
+  chompyy logs [--json]         one text file for a bug report: recent errors, your setup, the ends of the logs
   chompyy projects [--json]     recent project folders (from Claude Code history and past cards)
   chompyy state --json          everything the Mac app shows, in one JSON (board, show, status also take --json)
 
@@ -1251,6 +1253,11 @@ async function main(argv: string[]): Promise<void> {
       console.log(`Every window: ${auto ? 'on' : 'off (chompyy demon on)'}`);
       return;
     }
+    case 'logs': {
+      const path = exportLog(now);
+      const message = t`Read it, then attach it to your bug report: ${path}`;
+      return values.json ? json({ path, message }) : console.log(message);
+    }
     case 'settings': {
       if (args[0]) return console.log(changeSetting(args[0], args[1]));
       const view = settingsView(loadConfig());
@@ -1713,6 +1720,7 @@ async function main(argv: string[]): Promise<void> {
 }
 
 main(process.argv.slice(2)).catch((err) => {
+  logError(process.argv[2], err);
   console.error(`chompyy: ${err instanceof Error ? err.message : err}`);
   process.exit(1);
 });
