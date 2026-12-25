@@ -658,6 +658,10 @@ ZH = {
     "Back": "返回",
     "Settings: language, bedtime, model": "設定：語言、就寢時間、模型",
     "Language, bedtime, overnight model": "語言、就寢時間、夜間模型",
+    "Export log": "匯出記錄檔",
+    "Something broke?": "哪裡壞掉了？",
+    "Makes a text file for your bug report. Ideas and card titles are left out; folder names stay, so read it before you share it.": "產生一個文字檔，附在問題回報裡。點子和卡片標題不會放進去；資料夾名稱會留著，分享前先看一下。",
+    "Read it, then attach it to your bug report.": "先看一下內容，再附到問題回報裡。",
 }
 
 

@@ -212,7 +212,7 @@ final class Store: ObservableObject {
         defer { if forceQuota { busy.remove("refresh") } }
         do {
             let result = try await Task.detached { try CLI.run(args) }.value
-            guard result.ok else { error = result.message; if forceQuota { show(result.message) }; return }
+            guard result.ok else { failed(result.message); if forceQuota { show(result.message) }; return }
             state = try JSONDecoder().decode(AppState.self, from: Data(result.out.utf8))
             notifySpareWeek()
             error = nil
@@ -223,7 +223,30 @@ final class Store: ObservableObject {
             }
             if let p = awayProcess, !p.isRunning { awayProcess = nil }
         } catch {
-            self.error = error.localizedDescription
+            failed(error.localizedDescription, detail: "\(error)")
+        }
+    }
+
+    /// The board can't load: show why, and log it once (refresh repeats, the same problem doesn't need a line each time).
+    private func failed(_ message: String, detail: String? = nil) {
+        if error != message { AppLog.write("refresh: \(detail ?? message)") }
+        error = message
+    }
+
+    /// Settings › Export log: `chompyy logs` writes one text file, and Finder opens with it selected.
+    func exportLog() async {
+        struct Exported: Decodable { let path: String }
+        busy.insert("logs")
+        defer { busy.remove("logs") }
+        do {
+            let r = try await Task.detached { try CLI.run(["logs", "--json"]) }.value
+            guard r.ok else { show(r.message); return }
+            let path = try JSONDecoder().decode(Exported.self, from: Data(r.out.utf8)).path
+            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+            show(String(localized: "Read it, then attach it to your bug report.", bundle: .picked))
+        } catch {
+            AppLog.write("export log: \(error)")
+            show(error.localizedDescription)
         }
     }
 

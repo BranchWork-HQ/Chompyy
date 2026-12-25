@@ -106,3 +106,19 @@ enum CLI {
         return p
     }
 }
+
+/// ~/.chompyy/app.log: what the app itself couldn't do. `chompyy logs` puts it in the exported file.
+enum AppLog {
+    static func write(_ line: String) {
+        let url = CLI.home.appendingPathComponent("app.log")
+        let entry = Data("\(Date().ISO8601Format()) \(line)\n".utf8)
+        let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
+        guard size < 512 * 1024, let handle = try? FileHandle(forWritingTo: url) else {
+            try? entry.write(to: url) // none yet, or too big: start over
+            return
+        }
+        defer { try? handle.close() }
+        _ = try? handle.seekToEnd()
+        try? handle.write(contentsOf: entry)
+    }
+}

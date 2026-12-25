@@ -2345,6 +2345,16 @@
         }
       }
     },
+    "Export log": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出記錄檔"
+          }
+        }
+      }
+    },
     "Fell short": {
       "localizations": {
         "zh-Hant": {
@@ -3270,6 +3280,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "集點卡 · 每保留一張 Chompyy 完成的卡片就集一個章"
+          }
+        }
+      }
+    },
+    "Makes a text file for your bug report. Ideas and card titles are left out; folder names stay, so read it before you share it.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "產生一個文字檔，附在問題回報裡。點子和卡片標題不會放進去；資料夾名稱會留著，分享前先看一下。"
           }
         }
       }
@@ -4340,6 +4360,16 @@
         }
       }
     },
+    "Read it, then attach it to your bug report.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先看一下內容，再附到問題回報裡。"
+          }
+        }
+      }
+    },
     "Read my history": {
       "localizations": {
         "zh-Hant": {
@@ -5233,6 +5263,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "好好睡。早上就能審閱。"
+          }
+        }
+      }
+    },
+    "Something broke?": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "哪裡壞掉了？"
           }
         }
       }

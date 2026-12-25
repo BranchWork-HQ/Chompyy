@@ -168,6 +168,7 @@ Each card in a git repo runs in its own worktree at `~/.chompyy/worktrees/<id>` 
 | `chompyy demon [on\|off]` | Demon mode: in the last 90 minutes of a window that would reset 20%+ unused, run approved cards to eat it (`on` = every window, via the last-hour trigger) |
 | `chompyy receipt [--json]` | Your week as a bake-sale receipt: cards baked and their API value, kept, burnt (undone), tokens, resent less than last week. No names, safe to share |
 | `chompyy bedtime <23:30\|off>` / `chompyy last-hour <on\|off>` / `chompyy missed-reset <on\|off>` | Turn the bedtime, last-hour-before-reset and missed-reset (first tick after an unused reset, default off) triggers on or off |
+| `chompyy logs [--json]` | One text file for a bug report, in `~/.chompyy/exports/`: recent errors, your versions and settings, and the last 200 lines of each log. Leaves out ideas, blueprints, card titles, secrets, emails and your user name; folder and branch names stay, so read it before you share it. In the app: Settings › Export log |
 | `chompyy settings [<key> <value>] [--json]` | The settings in the Mac app's Settings pop-up: `language` (en, zh-Hant, system), `bedtime`, `run-model` (default, haiku, sonnet, opus), `keep-free` (% of the 5-hour window a card leaves) |
 | `chompyy quota [--refresh] [--allow-keychain\|--no-keychain]` | Read the live quota now and show `status`. The keychain flags allow or stop reading your Claude sign-in from the macOS keychain |
 | `chompyy usage [--period today\|7d\|30d\|month] [--days 7] [--json]` | Tokens and cost by day, project and kind of work, pull request costs, and how your plan compares with API prices |
@@ -286,6 +287,7 @@ Everything is plain JSON or Markdown in `~/.chompyy/`:
 |---|---|
 | `quota.json` | Last quota snapshot |
 | `board.json` | Cards, with blueprints, run info and ratings |
+| `errors.log`, `app.log` | Failed commands, and what the Mac app couldn't do. `chompyy logs` collects them |
 | `runs/<id>/<time>.log` | Prompt, output and errors of each run |
 | `worktrees/<id>/` | Git worktrees of cards that ran in a repo |
 | `signals.jsonl` | Everything you did that teaches taste: ratings, blueprint edits, keep/undo, answers, taste answers |

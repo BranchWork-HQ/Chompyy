@@ -53,7 +53,7 @@ body:
     id: broke
     attributes:
       label: Anything broken?
-      description: The card number and the last lines of ~/.chompyy/app-away.log help.
+      description: Settings › Export log (or `chompyy logs`) makes a file to attach. Add the card number.
       render: text
   - type: input
     id: setup
