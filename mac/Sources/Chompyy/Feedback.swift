@@ -54,6 +54,8 @@ struct FeedbackView: View {
             let learned = (store.state?.taste?.learned ?? []).sorted { ($0.since ?? "") > ($1.since ?? "") }
             if loaded && signals.isEmpty && waiting.isEmpty && learned.isEmpty {
                 ContentUnavailableView("Nothing yet", systemImage: "bubble.left", description: Text("Rate a card, edit a blueprint or answer a question, and it shows up here."))
+                    // Without this it's only as wide as its text, and the leading-aligned stack puts it left of the middle.
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List {
                     if !waiting.isEmpty {
