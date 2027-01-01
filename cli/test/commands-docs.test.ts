@@ -1,6 +1,7 @@
 // Every command `chompyy` handles has a row in cli/README.md's Commands table, so a new command can't ship
 // undocumented. Commands come from the `case '<name>'` lines of main()'s `switch (command)`; a command counts
-// as documented when a row of the Commands table mentions `chompyy <name>`.
+// as documented when a row of the Commands table mentions `chompyy <name>`. Each one that people type is also
+// listed by `chompyy help`.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +54,20 @@ export function undocumented(source: string, readme: string, internal: Record<st
   });
 }
 
+/** The text `chompyy help` prints: the `HELP` template in the CLI source. */
+export function helpText(source: string): string {
+  const start = source.indexOf('const HELP = `');
+  if (start < 0) throw new Error('No `const HELP` in the CLI source');
+  const end = source.indexOf('`;', start);
+  return source.slice(start, end < 0 ? undefined : end);
+}
+
+/** Commands the source handles that `chompyy help` doesn't list and aren't internal. `help` is the list itself. */
+export function missingFromHelp(source: string, internal: Record<string, string> = INTERNAL): string[] {
+  const help = helpText(source);
+  return handledCommands(source).filter((name) => name !== 'help' && !(name in internal) && !new RegExp(`^ +chompyy ${name}(?![a-z0-9-])`, 'm').test(help));
+}
+
 describe('CLI docs cover every command', () => {
   it('finds the commands in the real CLI', () => {
     const names = handledCommands(CLI_SOURCE);
@@ -80,5 +95,14 @@ describe('CLI docs cover every command', () => {
     const source = `switch (command) {\n    case 'keep': {}\n    case 'keep-history': {}\n    default:\n  }`;
     const readme = 'Run `chompyy keep 1`.\n\n## Commands\n\n| `chompyy keep-history <days>` | x |\n\n## Next\n';
     expect(undocumented(source, readme, {})).toEqual(['keep']);
+  });
+
+  it('every user-facing command is listed by `chompyy help`', () => {
+    expect(missingFromHelp(CLI_SOURCE)).toEqual([]);
+  });
+
+  it('fails on a command `chompyy help` leaves out', () => {
+    const source = "const HELP = `chompyy\n  chompyy status   quota\n  chompyy keep-history <days>   longer\n`;\nswitch (command) {\n    case 'status': {}\n    case 'keep': {}\n    case 'keep-history': {}\n    default:\n  }";
+    expect(missingFromHelp(source, {})).toEqual(['keep']);
   });
 });

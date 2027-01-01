@@ -123,6 +123,7 @@ Back
   chompyy recipe <id> [--json]  a kept card as a recipe: files, steps, when it landed
   chompyy keep <id>             merge its branch into the branch it started from (and update the live app, if set)
   chompyy send [--json]         open one PR on GitHub per kept card GitHub's main doesn't have yet
+  chompyy update-pr [<id>] [--start]   a sent card's PR clashes with GitHub's main: merge main in, run the checks, push the PR branch
   chompyy refresh [<id>]        bring cards in review up to date with main (Chompyy does this by itself after each Keep)
   chompyy undo <id>             throw it away (removes its branch; yours are untouched)
                                 a kept card: takes it back off your branch, or opens a revert PR on GitHub
@@ -188,6 +189,7 @@ App
   chompyy app                   install (or update) the Mac app in ~/Applications and open it
   chompyy live [set <repo>|update|off]   for Chompyy's own developers: the app runs from ~/.chompyy/live, which follows
                                 main and rebuilds (CLI, and the app if its code changed) after every Keep on main
+  chompyy update [--check] [--json]   install the newest Chompyy: the command, then the matching app (--check: only say if one is out)
   chompyy version               this CLI's version
   chompyy projects [--json]     recent project folders (from Claude Code history and past cards)
   chompyy state --json          everything the Mac app shows, in one JSON (board, show, status also take --json)
