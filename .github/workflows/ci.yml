@@ -27,6 +27,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: cli/package-lock.json
+      # Keep, Undo and Send create commits with plain git, which needs an identity; runners have none.
+      - run: git config --global user.name "Chompyy CI" && git config --global user.email "ci@users.noreply.github.com"
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
