@@ -34,7 +34,7 @@ import { nutritionLabel } from './label.js';
 import { recap, recapMonth } from './recap.js';
 import { menuFrom } from './menu.js';
 import { limitsState, READERS, refreshLimits } from './agentlimits.js';
-import { detect, detectFull, detectText, scan, type Finding } from './detect.js';
+import { detect, detectDays, detectFull, detectText, scan, type Finding } from './detect.js';
 import { savingsView } from './savings.js';
 import { punchcard } from './punchcard.js';
 import { approvalsPrompt, approvalStats, approvalsText, decisions, featureStats, loadArchive } from './approvals.js';
@@ -1348,7 +1348,7 @@ async function main(argv: string[]): Promise<void> {
       return;
     }
     case 'detect': {
-      const r = await detectFull({ days: values.days ? Number(values.days) : 30, now });
+      const r = await detectFull({ days: detectDays(values.days), now });
       if (values.json) return json(r);
       console.log(detectText(r, { all: Boolean(values.all), projects: projectsDir().replace(homedir(), '~') }).join('\n'));
       return;
