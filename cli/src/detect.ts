@@ -192,6 +192,14 @@ export function readSession(file: string): Session | null {
 type SessionWithCounts = Session & { skills: Map<string, number>; commands: Map<string, number>; mcp: Map<string, number>; errors: Map<string, number>; failed: number; interrupts: number };
 const sessionMemo = new Map<string, { key: string; s: SessionWithCounts | null }>();
 
+/** `--days` for `chompyy detect`: a whole number of days from 1 to 400, or 30 when the flag isn't given. */
+export function detectDays(value?: string): number {
+  if (value === undefined) return 30;
+  const days = Number(value);
+  if (value.trim() === '' || !Number.isInteger(days) || days < 1 || days > 400) throw new Error('Use a whole number of days from 1 to 400, e.g. chompyy detect --days 30.');
+  return days;
+}
+
 /** Your sessions from the last `days` days (by file time), automated runs left out. */
 export function scan(opts: { days?: number; now?: Date; root?: string } = {}): Scan {
   const now = (opts.now ?? new Date()).getTime();

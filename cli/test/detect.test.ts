@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { configuredMcp, detect, detectText, installedSkills, isAutomated, readSession, ruleC1, ruleS2, ruleS3, ruleS5, scan, type Scan } from '../src/detect.js';
+import { configuredMcp, detect, detectDays, detectText, installedSkills, isAutomated, readSession, ruleC1, ruleS2, ruleS3, ruleS5, scan, type Scan } from '../src/detect.js';
 
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -269,5 +269,23 @@ describe('the one-screen summary', () => {
     const text = detectText(r([], 0), { projects: '~/.claude/projects' }).join('\n');
     expect(text).toMatch(/No Claude Code sessions from the last 30 days in ~\/\.claude\/projects/);
     expect(text).not.toMatch(/Nothing to fix/);
+  });
+});
+
+describe('detect --days', () => {
+  it('is 30 when the flag is not given', () => {
+    expect(detectDays()).toBe(30);
+  });
+
+  it('takes a whole number of days from 1 to 400', () => {
+    expect(detectDays('1')).toBe(1);
+    expect(detectDays('7')).toBe(7);
+    expect(detectDays('400')).toBe(400);
+  });
+
+  it('rejects anything else with a message that says what to type', () => {
+    for (const bad of ['abc', '0', '1.5', '-3', '401', '', ' ', '7d']) {
+      expect(() => detectDays(bad), bad).toThrow('Use a whole number of days from 1 to 400, e.g. chompyy detect --days 30.');
+    }
   });
 });
