@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadBoard } from '../src/board.js';
 import { acceptColdStart, addTasteLines, forgetColdStart, loadColdStart, runColdStart, validateProposals } from '../src/coldstart.js';
-import { keepHistory } from '../src/claudesettings.js';
+import { historyDays, keepHistory } from '../src/claudesettings.js';
 import type { HistoryScan, Session } from '../src/history.js';
 import type { Runner } from '../src/runner.js';
 import { NOW, useTempHome } from './helpers.js';
@@ -113,6 +113,19 @@ describe('addTasteLines', () => {
       { id: 't2', scope: 'web', text: 'B', sessions: ['S1', 'S2', 'S3'], lastSeen: '2026-11-13', status: 'proposed' },
     ]);
     expect(out).toBe('# taste.md\n\n## Everywhere\n- mine\n- A  (from your history · seen in 3 sessions · last 2026-11-13)\n\n## go-repo\n- other\n\n## web\n- B  (from your history · seen in 3 sessions · last 2026-11-13)\n');
+  });
+});
+
+describe('historyDays', () => {
+  it('takes plain digits', () => {
+    expect(historyDays('1')).toBe(1);
+    expect(historyDays('365')).toBe(365);
+  });
+
+  it('rejects anything that is not plain digits', () => {
+    for (const bad of ['0x10', '1e2', '0', '-5', '1.5', '', ' 30', '30d', 'abc']) {
+      expect(() => historyDays(bad), bad).toThrow('Days must be a whole number, e.g. 365.');
+    }
   });
 });
 

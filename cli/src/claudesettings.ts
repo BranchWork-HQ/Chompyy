@@ -4,6 +4,13 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+/** The `<days>` of `chompyy keep-history`: plain digits only, at least 1. A typo such as `0x10` or `1e2` must not be written to settings. */
+export function historyDays(value: string): number {
+  const days = /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!Number.isSafeInteger(days) || days < 1) throw new Error('Days must be a whole number, e.g. 365.');
+  return days;
+}
+
 export function keepHistory(days: number, path = join(homedir(), '.claude', 'settings.json')): { path: string; before: number | null } {
   let settings: Record<string, unknown> = {};
   if (existsSync(path)) {
