@@ -45,7 +45,7 @@ import { cliVersion, installApp, installedVersion, isNewer } from './macapp.js';
 import { checkForUpdate, installedWithNpm, updateLine } from './update.js';
 import { buildDigest, historyRetention, scanHistory } from './history.js';
 import { acceptColdStart, forgetColdStart, formatColdStart, loadColdStart, runColdStart } from './coldstart.js';
-import { keepHistory } from './claudesettings.js';
+import { historyDays, keepHistory } from './claudesettings.js';
 import { blueprintHash, drawPicture } from './picture.js';
 import { receipt, receiptText } from './receipt.js';
 import { costRange, formatCostRange, hitRate, readRuns, tasteEffect, tasteEffectLine, trendLines } from './costs.js';
@@ -869,8 +869,7 @@ async function main(argv: string[]): Promise<void> {
       return;
     }
     case 'keep-history': {
-      const days = Number(need(args[0], 'chompyy keep-history <days>'));
-      if (!Number.isInteger(days) || days < 1) throw new Error('Days must be a whole number, e.g. 365.');
+      const days = historyDays(need(args[0], 'chompyy keep-history <days>'));
       const r = keepHistory(days);
       console.log(`Claude Code now keeps transcripts for ${days} days (was ${r.before ?? '30, the default'}). Changed ${r.path}.`);
       return;
