@@ -192,12 +192,23 @@ export function readSession(file: string): Session | null {
 type SessionWithCounts = Session & { skills: Map<string, number>; commands: Map<string, number>; mcp: Map<string, number>; errors: Map<string, number>; failed: number; interrupts: number };
 const sessionMemo = new Map<string, { key: string; s: SessionWithCounts | null }>();
 
+/** A `--days` value: plain digits only, from 1 to 400. Anything else (`1e1`, `0x10`, `1.5`, empty) throws `message`. */
+export function wholeDays(value: string, message: string): number {
+  const days = /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!(days >= 1 && days <= 400)) throw new Error(message);
+  return days;
+}
+
 /** `--days` for `chompyy detect`: a whole number of days from 1 to 400, or 30 when the flag isn't given. */
 export function detectDays(value?: string): number {
   if (value === undefined) return 30;
-  const days = Number(value);
-  if (value.trim() === '' || !Number.isInteger(days) || days < 1 || days > 400) throw new Error('Use a whole number of days from 1 to 400, e.g. chompyy detect --days 30.');
-  return days;
+  return wholeDays(value, 'Use a whole number of days from 1 to 400, e.g. chompyy detect --days 30.');
+}
+
+/** `--days` for `chompyy usage`: the same rule, or 7 when the flag isn't given. */
+export function usageDays(value?: string): number {
+  if (value === undefined) return 7;
+  return wholeDays(value, 'Usage: chompyy usage [--period today|7d|30d|month] [--days 7] [--json]');
 }
 
 /** Your sessions from the last `days` days (by file time), automated runs left out. */

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { configuredMcp, detect, detectDays, detectText, installedSkills, isAutomated, readSession, ruleC1, ruleS2, ruleS3, ruleS5, scan, type Scan } from '../src/detect.js';
+import { configuredMcp, detect, detectDays, detectText, usageDays, installedSkills, isAutomated, readSession, ruleC1, ruleS2, ruleS3, ruleS5, scan, type Scan } from '../src/detect.js';
 
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -284,8 +284,26 @@ describe('detect --days', () => {
   });
 
   it('rejects anything else with a message that says what to type', () => {
-    for (const bad of ['abc', '0', '1.5', '-3', '401', '', ' ', '7d']) {
+    for (const bad of ['abc', '0', '1.5', '-3', '401', '', ' ', '7d', '1e1', '0x10', ' 7']) {
       expect(() => detectDays(bad), bad).toThrow('Use a whole number of days from 1 to 400, e.g. chompyy detect --days 30.');
+    }
+  });
+});
+
+describe('usage --days', () => {
+  it('is 7 when the flag is not given', () => {
+    expect(usageDays()).toBe(7);
+  });
+
+  it('takes a whole number of days from 1 to 400', () => {
+    expect(usageDays('1')).toBe(1);
+    expect(usageDays('30')).toBe(30);
+    expect(usageDays('400')).toBe(400);
+  });
+
+  it('rejects anything else, an empty value included, with the usage line', () => {
+    for (const bad of ['1e1', '0x10', '', ' ', 'abc', '0', '1.5', '-3', '401']) {
+      expect(() => usageDays(bad), bad).toThrow('Usage: chompyy usage [--period today|7d|30d|month] [--days 7] [--json]');
     }
   });
 });
