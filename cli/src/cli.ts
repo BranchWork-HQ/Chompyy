@@ -34,7 +34,7 @@ import { nutritionLabel } from './label.js';
 import { recap, recapMonth } from './recap.js';
 import { menuFrom } from './menu.js';
 import { limitsState, READERS, refreshLimits } from './agentlimits.js';
-import { detect, detectDays, detectFull, detectText, scan, type Finding } from './detect.js';
+import { detect, detectDays, detectFull, detectText, scan, usageDays, type Finding } from './detect.js';
 import { savingsView } from './savings.js';
 import { punchcard } from './punchcard.js';
 import { approvalsPrompt, approvalStats, approvalsText, decisions, featureStats, loadArchive } from './approvals.js';
@@ -1304,8 +1304,7 @@ async function main(argv: string[]): Promise<void> {
     case 'usage': {
       const period = (values.period ?? '') as Period;
       if (values.period && !PERIODS.includes(period)) throw new Error(`Usage: chompyy usage [--period ${PERIODS.join('|')}] [--days 7] [--json]`);
-      const days = period ? periodDays(period, now) : values.days ? Number(values.days) : 7;
-      if (!Number.isInteger(days) || days < 1 || days > 400) throw new Error('Usage: chompyy usage [--period today|7d|30d|month] [--days 7] [--json]');
+      const days = period ? periodDays(period, now) : usageDays(values.days);
       // Titles only for workspaces the nightly read may see (your ticks); numbers count everywhere.
       const ticked = new Set(cachedWorkspaces(now).filter((w) => w.ticked).map((w) => w.path));
       const canShow = (ws: string) => ticked.has(ws);
