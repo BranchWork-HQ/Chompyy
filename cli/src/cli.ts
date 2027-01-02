@@ -37,6 +37,7 @@ import { limitsState, READERS, refreshLimits } from './agentlimits.js';
 import { detect, detectDays, detectFull, detectText, scan, usageDays, type Finding } from './detect.js';
 import { savingsView } from './savings.js';
 import { punchcard } from './punchcard.js';
+import { plainOptions } from './unknownoption.js';
 import { approvalsPrompt, approvalStats, approvalsText, decisions, featureStats, loadArchive } from './approvals.js';
 import { allWindowEnds, archiveWindowEnds, premise, premiseText } from './premise.js';
 import { keychainAllowed, loadLiveState, refreshLiveQuota } from './livequota.js';
@@ -522,7 +523,7 @@ async function runAway(ms: number, opts: { dryRun?: boolean; force?: boolean; tr
 }
 
 async function main(argv: string[]): Promise<void> {
-  const { values, positionals } = parseArgs({
+  const { values, positionals } = plainOptions(() => parseArgs({
     args: argv,
     allowPositionals: true,
     options: {
@@ -560,7 +561,7 @@ async function main(argv: string[]): Promise<void> {
       app: { type: 'boolean' },
       period: { type: 'string' },
     },
-  });
+  }));
   const [command, ...args] = values.help ? ["help"] : positionals;
   const now = new Date();
   const json = (data: unknown) => console.log(JSON.stringify(data, null, 2));
